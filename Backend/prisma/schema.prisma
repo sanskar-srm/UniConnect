@@ -1,0 +1,191 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  STUDENT
+  FACULTY
+  ALUMNI
+}
+
+enum VerificationStatus {
+  PENDING_OTP
+  VERIFIED_STUDENT
+  VERIFIED_FACULTY
+  PENDING_MANUAL_VERIFICATION
+  REJECTED
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+}
+
+enum OtpPurpose {
+  SIGNUP
+  LOGIN
+}
+
+enum PostCategory {
+  DSA
+  WEBDEV
+  APPDEV
+  AIML
+  CYBERSECURITY
+  CLOUD
+  RESEARCH
+  PLACEMENTS
+  HACKATHONS
+  PROJECTS
+  ACADEMICS
+  EVENTS
+  GENERAL
+}
+
+model University {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  shortName    String   @unique
+  emailDomains String[] @default([])
+  facultyEmailDomains String[] @default([])
+  city         String?
+  state        String?
+  country      String   @default("India")
+  isPlaceholder Boolean @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  departments Department[]
+  users       User[]
+  posts       Post[]
+
+  @@map("universities")
+}
+
+model Department {
+  id           String   @id @default(uuid()) @db.Uuid
+  universityId String   @db.Uuid
+  name         String
+  shortName    String
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  users      User[]
+
+  @@unique([universityId, shortName])
+  @@index([universityId])
+  @@map("departments")
+}
+
+model User {
+  id                 String             @id @default(uuid()) @db.Uuid
+  email              String             @unique
+  fullName           String
+  avatarUrl          String?
+  bio                String?
+  role               UserRole           @default(STUDENT)
+  verificationStatus VerificationStatus @default(PENDING_OTP)
+  universityId       String             @db.Uuid
+  departmentId       String?            @db.Uuid
+  graduationYear     Int?
+  authProviders      AuthProvider[]     @default([])
+  googleSub          String?            @unique
+  isActive           Boolean            @default(true)
+  lastLoginAt        DateTime?          @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(6)
+
+  university    University     @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  posts         Post[]
+  comments      Comment[]
+  refreshTokens RefreshToken[]
+
+  @@index([universityId])
+  @@index([departmentId])
+  @@map("users")
+}
+
+model OtpCode {
+  id         String     @id @default(uuid()) @db.Uuid
+  email      String
+  codeHash   String
+  purpose    OtpPurpose
+  attempts   Int        @default(0)
+  expiresAt  DateTime   @db.Timestamptz(6)
+  consumedAt DateTime?  @db.Timestamptz(6)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
+
+  @@index([email, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  tokenHash         String    @unique
+  familyId          String    @db.Uuid
+  expiresAt         DateTime  @db.Timestamptz(6)
+  revokedAt         DateTime? @db.Timestamptz(6)
+  replacedByTokenId String?   @db.Uuid
+  userAgent         String?
+  ipAddress         String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Post {
+  id           String       @id @default(uuid()) @db.Uuid
+  authorId     String       @db.Uuid
+  universityId String       @db.Uuid
+  category     PostCategory @default(GENERAL)
+  title        String?
+  content      String
+  tags         String[]     @default([])
+  likeCount    Int          @default(0)
+  commentCount Int          @default(0)
+  isDeleted    Boolean      @default(false)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+
+  author     User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  comments   Comment[]
+
+  @@index([universityId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([category, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId])
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  authorId  String   @db.Uuid
+  content   String
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt(sort: Asc), id(sort: Asc)])
+  @@index([authorId])
+  @@map("comments")
+}

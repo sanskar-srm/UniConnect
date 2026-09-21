@@ -1,0 +1,311 @@
+import { OAuth2Client, type TokenPayload } from "google-auth-library";
+import { env } from "../config/env";
+import { prisma } from "../db/prisma";
+import { ApiError } from "../lib/errors";
+import { logger } from "../lib/logger";
+import { generateOtpCode, hashOtpCode, otpExpiryDate, verifyOtpCode } from "../lib/otp";
+import { serializeUser } from "../lib/serializers";
+import { sendOtpEmail } from "./email";
+import { createSession, type RequestContext, type SessionTokens } from "./session.service";
+import { normalizeEmail, resolveVerification } from "./verification.service";
+import { AuthProvider, OtpPurpose, VerificationStatus } from "../generated/prisma/enums";
+import type { User } from "../generated/prisma/client";
+
+const userInclude = { university: true, department: true } as const;
+
+export interface RequestOtpInput {
+  email: string;
+  fullName?: string | undefined;
+  departmentId?: string | undefined;
+  graduationYear?: number | undefined;
+}
+
+export interface RequestOtpResult {
+  email: string;
+  purpose: OtpPurpose;
+  expiresAt: string;
+  resendAfterSeconds: number;
+  isNewAccount: boolean;
+  devCode?: string;
+}
+
+export interface AuthSessionResult {
+  user: ReturnType<typeof serializeUser>;
+  tokens: SessionTokens;
+}
+
+async function assertDepartmentBelongsToUniversity(
+  departmentId: string | undefined,
+  universityId: string,
+): Promise<string | null> {
+  if (!departmentId) return null;
+
+  const department = await prisma.department.findUnique({ where: { id: departmentId } });
+  if (!department || department.universityId !== universityId) {
+    throw ApiError.badRequest("Department does not belong to the resolved university");
+  }
+  return department.id;
+}
+
+/**
+ * Step 1 of the email flow. A brand-new email creates the user row up front (status
+ * PENDING_OTP) so FK constraints and department validation fail loudly here rather than
+ * halfway through verification.
+ */
+export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResult> {
+  const email = normalizeEmail(input.email);
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  const purpose = existing ? OtpPurpose.LOGIN : OtpPurpose.SIGNUP;
+
+  if (existing && !existing.isActive) {
+    throw ApiError.forbidden("Account is deactivated");
+  }
+
+  if (!existing && !input.fullName) {
+    throw ApiError.badRequest("fullName is required to create a new account");
+  }
+
+  const lastOtp = await prisma.otpCode.findFirst({
+    where: { email },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (lastOtp && !lastOtp.consumedAt) {
+    const elapsedSeconds = (Date.now() - lastOtp.createdAt.getTime()) / 1000;
+    if (elapsedSeconds < env.OTP_RESEND_COOLDOWN_SECONDS) {
+      const wait = Math.ceil(env.OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds);
+      throw ApiError.tooManyRequests("Please wait " + wait + "s before requesting another code");
+    }
+  }
+
+  let user = existing;
+
+  if (!user) {
+    const outcome = await resolveVerification(email);
+    const departmentId = await assertDepartmentBelongsToUniversity(
+      input.departmentId,
+      outcome.university.id,
+    );
+
+    user = await prisma.user.create({
+      data: {
+        email,
+        fullName: (input.fullName as string).trim(),
+        role: outcome.role,
+        verificationStatus: VerificationStatus.PENDING_OTP,
+        universityId: outcome.university.id,
+        departmentId,
+        graduationYear: input.graduationYear ?? null,
+        authProviders: [AuthProvider.EMAIL],
+      },
+    });
+  }
+
+  const code = generateOtpCode();
+  const codeHash = await hashOtpCode(code);
+  const expiresAt = otpExpiryDate();
+
+  // Only the newest code may ever be redeemed.
+  await prisma.$transaction([
+    prisma.otpCode.updateMany({
+      where: { email, consumedAt: null },
+      data: { consumedAt: new Date() },
+    }),
+    prisma.otpCode.create({ data: { email, codeHash, purpose, expiresAt } }),
+  ]);
+
+  await sendOtpEmail({ to: email, code, purpose, expiresInMinutes: env.OTP_TTL_MINUTES });
+
+  return {
+    email,
+    purpose,
+    expiresAt: expiresAt.toISOString(),
+    resendAfterSeconds: env.OTP_RESEND_COOLDOWN_SECONDS,
+    isNewAccount: !existing,
+    ...(env.exposeOtpInResponse ? { devCode: code } : {}),
+  };
+}
+
+/** Step 2 of the email flow: redeem the code, settle verification status, open a session. */
+export async function verifyOtp(
+  rawEmail: string,
+  code: string,
+  ctx: RequestContext,
+): Promise<AuthSessionResult> {
+  const email = normalizeEmail(rawEmail);
+
+  const otp = await prisma.otpCode.findFirst({
+    where: { email, consumedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!otp) throw ApiError.badRequest("No active verification code. Request a new one.");
+
+  if (otp.expiresAt.getTime() <= Date.now()) {
+    await prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
+    throw ApiError.badRequest("Verification code expired. Request a new one.");
+  }
+
+  if (otp.attempts >= env.OTP_MAX_ATTEMPTS) {
+    await prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
+    throw ApiError.tooManyRequests("Too many incorrect attempts. Request a new code.");
+  }
+
+  const matches = await verifyOtpCode(code, otp.codeHash);
+
+  if (!matches) {
+    await prisma.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
+    const remaining = env.OTP_MAX_ATTEMPTS - (otp.attempts + 1);
+    throw ApiError.badRequest(
+      remaining > 0
+        ? "Incorrect code. " + remaining + " attempt(s) left."
+        : "Incorrect code. Request a new one.",
+    );
+  }
+
+  await prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw ApiError.notFound("Account no longer exists");
+
+  const updated = await settleVerification(user, AuthProvider.EMAIL);
+  const tokens = await createSession(updated, ctx);
+
+  const withRelations = await prisma.user.findUniqueOrThrow({
+    where: { id: updated.id },
+    include: userInclude,
+  });
+
+  return { user: serializeUser(withRelations), tokens };
+}
+
+/**
+ * Applies the domain policy to a user who has just proven control of their inbox.
+ * Users parked in PENDING_MANUAL_VERIFICATION are re-evaluated too, so adding a university
+ * domain later upgrades them on their next login without manual intervention.
+ */
+async function settleVerification(user: User, provider: AuthProvider): Promise<User> {
+  const needsVerificationPass =
+    user.verificationStatus === VerificationStatus.PENDING_OTP ||
+    user.verificationStatus === VerificationStatus.PENDING_MANUAL_VERIFICATION;
+
+  const providers = user.authProviders.includes(provider)
+    ? user.authProviders
+    : [...user.authProviders, provider];
+
+  if (!needsVerificationPass) {
+    return prisma.user.update({
+      where: { id: user.id },
+      data: { authProviders: providers, lastLoginAt: new Date() },
+    });
+  }
+
+  const outcome = await resolveVerification(user.email);
+
+  return prisma.user.update({
+    where: { id: user.id },
+    data: {
+      role: outcome.role,
+      verificationStatus: outcome.verificationStatus,
+      universityId: outcome.university.id,
+      authProviders: providers,
+      lastLoginAt: new Date(),
+    },
+  });
+}
+
+let googleClient: OAuth2Client | null = null;
+
+function getGoogleClient(): OAuth2Client {
+  if (!googleClient) googleClient = new OAuth2Client();
+  return googleClient;
+}
+
+async function verifyGoogleIdToken(idToken: string): Promise<TokenPayload> {
+  try {
+    const ticket = await getGoogleClient().verifyIdToken({
+      idToken,
+      audience: env.googleClientIds,
+    });
+    const payload = ticket.getPayload();
+    if (!payload) throw ApiError.unauthorized("Google token carried no payload");
+    return payload;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    logger.warn("Google ID token verification failed", { error: (error as Error).message });
+    throw ApiError.unauthorized("Google sign-in could not be verified");
+  }
+}
+
+/**
+ * Google is a LOGIN METHOD ONLY. A verified Google account proves inbox ownership exactly
+ * like an OTP does - it does not grant university membership. The same domain policy runs.
+ */
+export async function loginWithGoogle(
+  idToken: string,
+  ctx: RequestContext,
+): Promise<AuthSessionResult> {
+  if (!env.GOOGLE_AUTH_ENABLED) {
+    throw ApiError.notImplemented(
+      "Google sign-in is disabled. Set GOOGLE_AUTH_ENABLED=true and GOOGLE_CLIENT_IDS in the server .env.",
+    );
+  }
+  if (env.googleClientIds.length === 0) {
+    throw ApiError.notImplemented("GOOGLE_CLIENT_IDS is empty; cannot validate Google tokens.");
+  }
+
+  const payload = await verifyGoogleIdToken(idToken);
+
+  if (!payload.email) throw ApiError.badRequest("Google account has no email address");
+  if (!payload.email_verified) {
+    throw ApiError.forbidden("Google account email is not verified");
+  }
+
+  const email = normalizeEmail(payload.email);
+  const googleSub = payload.sub;
+
+  let user =
+    (await prisma.user.findUnique({ where: { googleSub } })) ??
+    (await prisma.user.findUnique({ where: { email } }));
+
+  if (user && !user.isActive) throw ApiError.forbidden("Account is deactivated");
+
+  if (!user) {
+    const outcome = await resolveVerification(email);
+    const fallbackName = email.split("@")[0] as string;
+    user = await prisma.user.create({
+      data: {
+        email,
+        fullName: payload.name?.trim() || fallbackName,
+        avatarUrl: payload.picture ?? null,
+        role: outcome.role,
+        verificationStatus: VerificationStatus.PENDING_OTP,
+        universityId: outcome.university.id,
+        googleSub,
+        authProviders: [AuthProvider.GOOGLE],
+      },
+    });
+  } else if (!user.googleSub) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { googleSub, avatarUrl: user.avatarUrl ?? payload.picture ?? null },
+    });
+  }
+
+  const updated = await settleVerification(user, AuthProvider.GOOGLE);
+  const tokens = await createSession(updated, ctx);
+
+  const withRelations = await prisma.user.findUniqueOrThrow({
+    where: { id: updated.id },
+    include: userInclude,
+  });
+
+  return { user: serializeUser(withRelations), tokens };
+}
+
+export async function getCurrentUser(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: userInclude });
+  if (!user) throw ApiError.notFound("Account no longer exists");
+  return serializeUser(user);
+}

@@ -1,0 +1,60 @@
+import type { Request, Response } from "express";
+import rateLimit, { ipKeyGenerator, type Options } from "express-rate-limit";
+import { ApiError } from "../lib/errors";
+
+function rejectWith(message: string) {
+  return (_req: Request, _res: Response, next: (error: unknown) => void) => {
+    next(ApiError.tooManyRequests(message));
+  };
+}
+
+const base: Partial<Options> = {
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+};
+
+/** OTP request/verify are the two most abusable routes in an OTP system, so they get their
+ *  own buckets keyed by email AND caller IP - one abusive IP cannot lock out an address, and
+ *  one address cannot be brute-forced from many IPs. */
+function emailAndIpKey(req: Request): string {
+  const body = req.body as { email?: unknown } | undefined;
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "unknown";
+  return `${email}|${ipKeyGenerator(req.ip ?? "")}`;
+}
+
+export const otpRequestLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  keyGenerator: emailAndIpKey,
+  handler: rejectWith("Too many verification codes requested. Try again in a few minutes."),
+});
+
+export const otpVerifyLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  keyGenerator: emailAndIpKey,
+  handler: rejectWith("Too many verification attempts. Try again in a few minutes."),
+});
+
+export const authLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  handler: rejectWith("Too many authentication requests. Try again shortly."),
+});
+
+export const writeLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 20,
+  handler: rejectWith("You are posting too quickly. Slow down."),
+});
+
+export const globalLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 300,
+  handler: rejectWith("Too many requests."),
+});
