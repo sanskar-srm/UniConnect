@@ -16,6 +16,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "smoke": "tsx scripts/smoke-test.ts",
+    "smoke:chat": "tsx scripts/chat-smoke-test.ts",
+    "smoke:profile": "tsx scripts/profile-smoke-test.ts",
+    "smoke:features": "tsx scripts/feature-smoke-test.ts",
     "db:rls": "node scripts/apply-sql.cjs prisma/rls.sql --whole",
     "db:doctor": "node scripts/db-doctor.cjs",
     "db:apply": "node scripts/apply-sql.cjs",
@@ -39,6 +42,7 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
     "pg": "^8.23.0",
+    "ws": "^8.21.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -49,6 +53,7 @@
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.6.2",
     "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.1",
     "prisma": "^7.10.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

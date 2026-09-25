@@ -1,13 +1,15 @@
 import { Router } from "express";
 import { currentUser, requireAuth, requireVerified } from "../middleware/auth";
-import { writeLimiter } from "../middleware/rateLimit";
+import { reactionLimiter, writeLimiter } from "../middleware/rateLimit";
 import { validate, validatedBody, validatedParams, validatedQuery } from "../middleware/validate";
 import {
+  chooseOptionSchema,
   commentsQuerySchema,
   createCommentSchema,
   createPostSchema,
   feedQuerySchema,
   idParamSchema,
+  type ChooseOptionBody,
   type CommentsQuery,
   type CreateCommentBody,
   type CreatePostBody,
@@ -15,6 +17,7 @@ import {
   type IdParam,
 } from "../schemas/post.schema";
 import {
+  answerQuiz,
   createComment,
   createPost,
   deleteComment,
@@ -22,6 +25,9 @@ import {
   getPost,
   listComments,
   listFeed,
+  setLike,
+  setUprank,
+  votePoll,
 } from "../services/post.service";
 
 export const postRouter: Router = Router();
@@ -31,12 +37,13 @@ postRouter.use(requireAuth);
 
 postRouter.get("/", validate({ query: feedQuerySchema }), async (req, res) => {
   const query = validatedQuery<FeedQuery>(req);
-  const user = currentUser(req);
 
   const page = await listFeed({
-    universityId: user.universityId,
+    viewer: currentUser(req),
     category: query.category,
+    type: query.type,
     authorId: query.authorId,
+    sort: query.sort,
     limit: query.limit,
     cursor: query.cursor,
   });
@@ -44,31 +51,21 @@ postRouter.get("/", validate({ query: feedQuerySchema }), async (req, res) => {
   res.status(200).json({ data: page.items, pagination: { nextCursor: page.nextCursor, hasMore: page.hasMore } });
 });
 
+/** Any post type. Announcements are faculty-only - checked in the service and by a trigger. */
 postRouter.post(
   "/",
   requireVerified,
   writeLimiter,
   validate({ body: createPostSchema }),
   async (req, res) => {
-    const body = validatedBody<CreatePostBody>(req);
-    const user = currentUser(req);
-
-    const post = await createPost({
-      authorId: user.id,
-      universityId: user.universityId,
-      category: body.category,
-      title: body.title,
-      content: body.content,
-      tags: body.tags,
-    });
-
+    const post = await createPost(currentUser(req), validatedBody<CreatePostBody>(req));
     res.status(201).json({ data: post });
   },
 );
 
 postRouter.get("/:id", validate({ params: idParamSchema }), async (req, res) => {
   const { id } = validatedParams<IdParam>(req);
-  const post = await getPost(id, currentUser(req).universityId);
+  const post = await getPost(id, currentUser(req));
   res.status(200).json({ data: post });
 });
 
@@ -77,6 +74,52 @@ postRouter.delete("/:id", validate({ params: idParamSchema }), async (req, res) 
   await deletePost(id, currentUser(req).id);
   res.status(200).json({ data: { success: true } });
 });
+
+// PUT adds, DELETE removes: both are idempotent, so repeated taps cannot double count.
+postRouter.put("/:id/like", requireVerified, reactionLimiter, validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await setLike(id, currentUser(req), true) });
+});
+
+postRouter.delete("/:id/like", requireVerified, reactionLimiter, validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await setLike(id, currentUser(req), false) });
+});
+
+postRouter.put("/:id/uprank", requireVerified, reactionLimiter, validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await setUprank(id, currentUser(req), true) });
+});
+
+postRouter.delete("/:id/uprank", requireVerified, reactionLimiter, validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await setUprank(id, currentUser(req), false) });
+});
+
+/** Returns the updated post so the client can show the results straight away. */
+postRouter.post(
+  "/:id/vote",
+  requireVerified,
+  reactionLimiter,
+  validate({ params: idParamSchema, body: chooseOptionSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    const { optionId } = validatedBody<ChooseOptionBody>(req);
+    res.status(200).json({ data: await votePoll(id, currentUser(req), optionId) });
+  },
+);
+
+postRouter.post(
+  "/:id/answer",
+  requireVerified,
+  reactionLimiter,
+  validate({ params: idParamSchema, body: chooseOptionSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    const { optionId } = validatedBody<ChooseOptionBody>(req);
+    res.status(200).json({ data: await answerQuiz(id, currentUser(req), optionId) });
+  },
+);
 
 postRouter.get(
   "/:id/comments",
@@ -87,7 +130,7 @@ postRouter.get(
 
     const page = await listComments({
       postId: id,
-      viewerUniversityId: currentUser(req).universityId,
+      viewer: currentUser(req),
       limit: query.limit,
       cursor: query.cursor,
     });
@@ -104,14 +147,8 @@ postRouter.post(
   async (req, res) => {
     const { id } = validatedParams<IdParam>(req);
     const body = validatedBody<CreateCommentBody>(req);
-    const user = currentUser(req);
 
-    const comment = await createComment({
-      postId: id,
-      authorId: user.id,
-      viewerUniversityId: user.universityId,
-      content: body.content,
-    });
+    const comment = await createComment({ postId: id, viewer: currentUser(req), content: body.content });
 
     res.status(201).json({ data: comment });
   },

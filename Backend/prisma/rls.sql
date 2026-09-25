@@ -14,10 +14,32 @@ ALTER TABLE public.otp_codes      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.refresh_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.posts          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.conversations        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.conversation_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.message_requests     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.branches             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_likes           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_upranks         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_options         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_keys            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.poll_votes           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_attempts        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications        ENABLE ROW LEVEL SECURITY;
 
 -- Force RLS even for the table owner, so nothing but an explicit BYPASSRLS role gets through.
 ALTER TABLE public.otp_codes      FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.refresh_tokens FORCE ROW LEVEL SECURITY;
+-- Private conversations are as sensitive as credentials.
+ALTER TABLE public.conversations        FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.conversation_members FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.messages             FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.message_requests     FORCE ROW LEVEL SECURITY;
+-- Quiz answer keys, who voted/answered what, and personal notifications.
+ALTER TABLE public.quiz_keys            FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_attempts        FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.poll_votes           FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications        FORCE ROW LEVEL SECURITY;
 
 -- No CREATE POLICY statements: with RLS enabled and zero policies, every row is invisible
 -- and every write is rejected for any role that does not bypass RLS. That is exactly the
@@ -29,7 +51,11 @@ DECLARE
 BEGIN
   FOREACH target IN ARRAY ARRAY[
     'public.universities', 'public.departments', 'public.users',
-    'public.otp_codes', 'public.refresh_tokens', 'public.posts', 'public.comments'
+    'public.otp_codes', 'public.refresh_tokens', 'public.posts', 'public.comments',
+    'public.conversations', 'public.conversation_members', 'public.messages',
+    'public.message_requests', 'public.branches', 'public.post_likes', 'public.post_upranks',
+    'public.post_options', 'public.quiz_keys', 'public.poll_votes', 'public.quiz_attempts',
+    'public.notifications'
   ]
   LOOP
     BEGIN

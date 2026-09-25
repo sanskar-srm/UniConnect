@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, MessageSquare, Send, Trash2 } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Platform,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -13,10 +14,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatar';
-import { AuthorHeader } from '../components/AuthorHeader';
+import { FacultyBadge } from '../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
+import { PostCard, useOpenProfile } from '../components/PostCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
-import { TagPill } from '../components/TagPill';
 import { COLORS, FONTS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -26,7 +27,7 @@ import {
   usePost,
 } from '../hooks/useComments';
 import { ApiError } from '../lib/api';
-import { categoryColor, categoryLabel, isVerified, timeAgo } from '../lib/format';
+import { displayName, isVerified, timeAgo } from '../lib/format';
 import type { Comment } from '../types';
 
 export default function CommentsScreen() {
@@ -41,6 +42,8 @@ export default function CommentsScreen() {
 
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const composerRef = useRef<TextInput>(null);
+  const openProfile = useOpenProfile();
 
   const post = postQuery.data;
   const canComment = user ? isVerified(user.verificationStatus) : false;
@@ -58,15 +61,33 @@ export default function CommentsScreen() {
     }
   };
 
+  // Avatar and name both open the commenter's own profile (yours opens the Profile tab).
   const renderComment = ({ item }: { item: Comment }) => (
     <View style={styles.commentRow}>
-      <Avatar name={item.author.fullName} uri={item.author.avatarUrl} size={34} />
+      <TouchableOpacity
+        onPress={() => openProfile(item.author.id)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${displayName(item.author)}'s profile`}
+        hitSlop={4}
+      >
+        <Avatar name={item.author.fullName} uri={item.author.avatarUrl} size={34} role={item.author.role} />
+      </TouchableOpacity>
 
       <View style={styles.commentBody}>
         <View style={styles.commentHeader}>
-          <Text style={styles.commentAuthor} numberOfLines={1}>
-            {item.author.fullName}
-          </Text>
+          <TouchableOpacity
+            style={styles.commentAuthorRow}
+            onPress={() => openProfile(item.author.id)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${displayName(item.author)}'s profile`}
+          >
+            <Text style={styles.commentAuthor} numberOfLines={1}>
+              {displayName(item.author)}
+            </Text>
+            <FacultyBadge role={item.author.role} />
+          </TouchableOpacity>
           <Text style={styles.commentTime}>{timeAgo(item.createdAt)}</Text>
         </View>
 
@@ -112,6 +133,8 @@ export default function CommentsScreen() {
             renderItem={renderComment}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
             onEndReachedThreshold={0.4}
             onEndReached={() => {
               if (commentsQuery.hasNextPage && !commentsQuery.isFetchingNextPage) {
@@ -120,24 +143,16 @@ export default function CommentsScreen() {
             }}
             ListHeaderComponent={
               post ? (
-                <View style={styles.postCard}>
-                  <AuthorHeader
-                    author={post.author}
-                    createdAt={post.createdAt}
-                    badgeLabel={categoryLabel(post.category)}
-                    badgeColor={categoryColor(post.category)}
-                  />
-                  {post.title ? <Text style={styles.postTitle}>{post.title}</Text> : null}
-                  <Text style={styles.postContent}>{post.content}</Text>
-
-                  {post.tags.length > 0 && (
-                    <View style={styles.tagsRow}>
-                      {post.tags.map((tag) => (
-                        <TagPill key={tag} label={tag} />
-                      ))}
-                    </View>
-                  )}
-                </View>
+                <PostCard
+                  post={post}
+                  onComment={() => composerRef.current?.focus()}
+                  onShare={() =>
+                    void Share.share({
+                      title: post.title ?? 'UniConnect Post',
+                      message: `${post.author.fullName} on UniConnect:\n\n${post.content}`,
+                    })
+                  }
+                />
               ) : null
             }
             ListEmptyComponent={
@@ -172,8 +187,9 @@ export default function CommentsScreen() {
 
         {canComment ? (
           <View style={styles.composer}>
-            <Avatar name={user?.fullName ?? '?'} uri={user?.avatarUrl} size={34} />
+            <Avatar name={user?.fullName ?? '?'} uri={user?.avatarUrl} size={34} role={user?.role} />
             <TextInput
+              ref={composerRef}
               style={styles.composerInput}
               placeholder="Write a comment..."
               placeholderTextColor={COLORS.mutedText}
@@ -233,22 +249,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
   listContent: { padding: 16, paddingBottom: 20 },
-  postCard: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 16,
-    marginBottom: 16,
-  },
-  postTitle: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginBottom: 4,
-  },
-  postContent: { fontSize: 14, color: COLORS.darkText, lineHeight: 20 },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
   commentRow: { flexDirection: 'row', marginBottom: 16 },
   commentBody: {
     flex: 1,
@@ -260,6 +260,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   commentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  commentAuthorRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   commentAuthor: {
     fontSize: 13,
     fontWeight: FONTS.bold as any,

@@ -1,20 +1,39 @@
 import React, { createContext, useContext, useRef, useCallback } from 'react';
 import { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { useSharedValue, withTiming, Easing } from 'react-native-reanimated';
+import { useSharedValue, withTiming, Easing, SharedValue } from 'react-native-reanimated';
 
 interface ScrollContextType {
-  collapseProgress: any; // Animated SharedValue<number>: 0 = extended, 1 = collapsed
+  collapseProgress: SharedValue<number>; // Animated SharedValue<number>: 0 = extended, 1 = collapsed
   handleScroll: (event?: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onScrollHandler: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  expandNavbar: () => void;
+  collapseNavbar: () => void;
 }
 
 const ScrollContext = createContext<ScrollContextType | null>(null);
 
 const IDLE_TIMEOUT_MS = 3000;
+const SCROLL_THRESHOLD = 8;
 
 export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const collapseProgress = useSharedValue(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastOffsetY = useRef(0);
+
+  const expandNavbar = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    collapseProgress.value = withTiming(0, {
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [collapseProgress]);
+
+  const collapseNavbar = useCallback(() => {
+    collapseProgress.value = withTiming(1, {
+      duration: 250,
+      easing: Easing.out(Easing.quad),
+    });
+  }, [collapseProgress]);
 
   const resetIdleTimer = useCallback(() => {
     if (timerRef.current) {
@@ -22,27 +41,44 @@ export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     timerRef.current = setTimeout(() => {
-      // Re-expand navbar to centered, full-width state
-      collapseProgress.value = withTiming(0, {
-        duration: 400,
-        easing: Easing.out(Easing.cubic),
-      });
+      // Re-expand navbar after idle period
+      expandNavbar();
     }, IDLE_TIMEOUT_MS);
-  }, [collapseProgress]);
+  }, [expandNavbar]);
 
   const handleScroll = useCallback(
     (event?: NativeSyntheticEvent<NativeScrollEvent>) => {
-      // Collapse navbar to active-icon pill on left side
-      if (collapseProgress.value !== 1) {
-        collapseProgress.value = withTiming(1, {
-          duration: 250,
-          easing: Easing.out(Easing.quad),
-        });
+      if (!event?.nativeEvent) return;
+      const currentY = event.nativeEvent.contentOffset.y;
+      const diff = currentY - lastOffsetY.current;
+
+      // At top of scroll view, always ensure navbar is expanded
+      if (currentY <= 10) {
+        if (collapseProgress.value !== 0) {
+          expandNavbar();
+        }
+        lastOffsetY.current = Math.max(0, currentY);
+        return;
       }
 
-      resetIdleTimer();
+      // Scrolling down -> collapse
+      if (diff > SCROLL_THRESHOLD && currentY > 25) {
+        if (collapseProgress.value !== 1) {
+          collapseNavbar();
+        }
+        resetIdleTimer();
+      }
+      // Scrolling up -> expand
+      else if (diff < -SCROLL_THRESHOLD) {
+        if (collapseProgress.value !== 0) {
+          expandNavbar();
+        }
+        resetIdleTimer();
+      }
+
+      lastOffsetY.current = currentY;
     },
-    [collapseProgress, resetIdleTimer]
+    [collapseProgress, collapseNavbar, expandNavbar, resetIdleTimer]
   );
 
   const onScrollHandler = useCallback(
@@ -53,7 +89,15 @@ export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   return (
-    <ScrollContext.Provider value={{ collapseProgress, handleScroll, onScrollHandler }}>
+    <ScrollContext.Provider
+      value={{
+        collapseProgress,
+        handleScroll,
+        onScrollHandler,
+        expandNavbar,
+        collapseNavbar,
+      }}
+    >
       {children}
     </ScrollContext.Provider>
   );

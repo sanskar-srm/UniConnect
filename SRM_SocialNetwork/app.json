@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "SRM_SocialNetwork",
-    "slug": "SRM_SocialNetwork",
+    "name": "UniConnect",
+    "slug": "UniConnect",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/UniConnectIcon.png",
     "scheme": "srmsocialnetwork",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -35,7 +35,15 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "UniConnect needs access to your photos so you can choose a profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

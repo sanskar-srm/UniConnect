@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums"
-import type * as Prisma from "../internal/prismaNamespace"
+import type * as $Enums from "../enums.js"
+import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Post
@@ -28,11 +28,13 @@ export type AggregatePost = {
 
 export type PostAvgAggregateOutputType = {
   likeCount: number | null
+  uprankCount: number | null
   commentCount: number | null
 }
 
 export type PostSumAggregateOutputType = {
   likeCount: number | null
+  uprankCount: number | null
   commentCount: number | null
 }
 
@@ -40,11 +42,16 @@ export type PostMinAggregateOutputType = {
   id: string | null
   authorId: string | null
   universityId: string | null
+  type: $Enums.PostType | null
   category: $Enums.PostCategory | null
   title: string | null
   content: string | null
   likeCount: number | null
+  uprankCount: number | null
   commentCount: number | null
+  audience: $Enums.AnnouncementAudience | null
+  audienceDepartmentId: string | null
+  rankedAt: Date | null
   isDeleted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -54,11 +61,16 @@ export type PostMaxAggregateOutputType = {
   id: string | null
   authorId: string | null
   universityId: string | null
+  type: $Enums.PostType | null
   category: $Enums.PostCategory | null
   title: string | null
   content: string | null
   likeCount: number | null
+  uprankCount: number | null
   commentCount: number | null
+  audience: $Enums.AnnouncementAudience | null
+  audienceDepartmentId: string | null
+  rankedAt: Date | null
   isDeleted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -68,12 +80,17 @@ export type PostCountAggregateOutputType = {
   id: number
   authorId: number
   universityId: number
+  type: number
   category: number
   title: number
   content: number
   tags: number
   likeCount: number
+  uprankCount: number
   commentCount: number
+  audience: number
+  audienceDepartmentId: number
+  rankedAt: number
   isDeleted: number
   createdAt: number
   updatedAt: number
@@ -83,11 +100,13 @@ export type PostCountAggregateOutputType = {
 
 export type PostAvgAggregateInputType = {
   likeCount?: true
+  uprankCount?: true
   commentCount?: true
 }
 
 export type PostSumAggregateInputType = {
   likeCount?: true
+  uprankCount?: true
   commentCount?: true
 }
 
@@ -95,11 +114,16 @@ export type PostMinAggregateInputType = {
   id?: true
   authorId?: true
   universityId?: true
+  type?: true
   category?: true
   title?: true
   content?: true
   likeCount?: true
+  uprankCount?: true
   commentCount?: true
+  audience?: true
+  audienceDepartmentId?: true
+  rankedAt?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -109,11 +133,16 @@ export type PostMaxAggregateInputType = {
   id?: true
   authorId?: true
   universityId?: true
+  type?: true
   category?: true
   title?: true
   content?: true
   likeCount?: true
+  uprankCount?: true
   commentCount?: true
+  audience?: true
+  audienceDepartmentId?: true
+  rankedAt?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -123,12 +152,17 @@ export type PostCountAggregateInputType = {
   id?: true
   authorId?: true
   universityId?: true
+  type?: true
   category?: true
   title?: true
   content?: true
   tags?: true
   likeCount?: true
+  uprankCount?: true
   commentCount?: true
+  audience?: true
+  audienceDepartmentId?: true
+  rankedAt?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -225,12 +259,17 @@ export type PostGroupByOutputType = {
   id: string
   authorId: string
   universityId: string
+  type: $Enums.PostType
   category: $Enums.PostCategory
   title: string | null
   content: string
   tags: string[]
   likeCount: number
+  uprankCount: number
   commentCount: number
+  audience: $Enums.AnnouncementAudience | null
+  audienceDepartmentId: string | null
+  rankedAt: Date
   isDeleted: boolean
   createdAt: Date
   updatedAt: Date
@@ -263,36 +302,62 @@ export type PostWhereInput = {
   id?: Prisma.UuidFilter<"Post"> | string
   authorId?: Prisma.UuidFilter<"Post"> | string
   universityId?: Prisma.UuidFilter<"Post"> | string
+  type?: Prisma.EnumPostTypeFilter<"Post"> | $Enums.PostType
   category?: Prisma.EnumPostCategoryFilter<"Post"> | $Enums.PostCategory
   title?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   tags?: Prisma.StringNullableListFilter<"Post">
   likeCount?: Prisma.IntFilter<"Post"> | number
+  uprankCount?: Prisma.IntFilter<"Post"> | number
   commentCount?: Prisma.IntFilter<"Post"> | number
+  audience?: Prisma.EnumAnnouncementAudienceNullableFilter<"Post"> | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.UuidNullableFilter<"Post"> | string | null
+  rankedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   university?: Prisma.XOR<Prisma.UniversityScalarRelationFilter, Prisma.UniversityWhereInput>
+  audienceDepartment?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   comments?: Prisma.CommentListRelationFilter
+  likes?: Prisma.PostLikeListRelationFilter
+  upranks?: Prisma.PostUprankListRelationFilter
+  options?: Prisma.PostOptionListRelationFilter
+  quizKey?: Prisma.XOR<Prisma.QuizKeyNullableScalarRelationFilter, Prisma.QuizKeyWhereInput> | null
+  pollVotes?: Prisma.PollVoteListRelationFilter
+  quizAttempts?: Prisma.QuizAttemptListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
 }
 
 export type PostOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
+  audience?: Prisma.SortOrderInput | Prisma.SortOrder
+  audienceDepartmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  rankedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   author?: Prisma.UserOrderByWithRelationInput
   university?: Prisma.UniversityOrderByWithRelationInput
+  audienceDepartment?: Prisma.DepartmentOrderByWithRelationInput
   comments?: Prisma.CommentOrderByRelationAggregateInput
+  likes?: Prisma.PostLikeOrderByRelationAggregateInput
+  upranks?: Prisma.PostUprankOrderByRelationAggregateInput
+  options?: Prisma.PostOptionOrderByRelationAggregateInput
+  quizKey?: Prisma.QuizKeyOrderByWithRelationInput
+  pollVotes?: Prisma.PollVoteOrderByRelationAggregateInput
+  quizAttempts?: Prisma.QuizAttemptOrderByRelationAggregateInput
+  notifications?: Prisma.NotificationOrderByRelationAggregateInput
 }
 
 export type PostWhereUniqueInput = Prisma.AtLeast<{
@@ -302,30 +367,48 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PostWhereInput | Prisma.PostWhereInput[]
   authorId?: Prisma.UuidFilter<"Post"> | string
   universityId?: Prisma.UuidFilter<"Post"> | string
+  type?: Prisma.EnumPostTypeFilter<"Post"> | $Enums.PostType
   category?: Prisma.EnumPostCategoryFilter<"Post"> | $Enums.PostCategory
   title?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   tags?: Prisma.StringNullableListFilter<"Post">
   likeCount?: Prisma.IntFilter<"Post"> | number
+  uprankCount?: Prisma.IntFilter<"Post"> | number
   commentCount?: Prisma.IntFilter<"Post"> | number
+  audience?: Prisma.EnumAnnouncementAudienceNullableFilter<"Post"> | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.UuidNullableFilter<"Post"> | string | null
+  rankedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   university?: Prisma.XOR<Prisma.UniversityScalarRelationFilter, Prisma.UniversityWhereInput>
+  audienceDepartment?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   comments?: Prisma.CommentListRelationFilter
+  likes?: Prisma.PostLikeListRelationFilter
+  upranks?: Prisma.PostUprankListRelationFilter
+  options?: Prisma.PostOptionListRelationFilter
+  quizKey?: Prisma.XOR<Prisma.QuizKeyNullableScalarRelationFilter, Prisma.QuizKeyWhereInput> | null
+  pollVotes?: Prisma.PollVoteListRelationFilter
+  quizAttempts?: Prisma.QuizAttemptListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
 }, "id">
 
 export type PostOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
+  audience?: Prisma.SortOrderInput | Prisma.SortOrder
+  audienceDepartmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  rankedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -343,12 +426,17 @@ export type PostScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Post"> | string
   authorId?: Prisma.UuidWithAggregatesFilter<"Post"> | string
   universityId?: Prisma.UuidWithAggregatesFilter<"Post"> | string
+  type?: Prisma.EnumPostTypeWithAggregatesFilter<"Post"> | $Enums.PostType
   category?: Prisma.EnumPostCategoryWithAggregatesFilter<"Post"> | $Enums.PostCategory
   title?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   content?: Prisma.StringWithAggregatesFilter<"Post"> | string
   tags?: Prisma.StringNullableListFilter<"Post">
   likeCount?: Prisma.IntWithAggregatesFilter<"Post"> | number
+  uprankCount?: Prisma.IntWithAggregatesFilter<"Post"> | number
   commentCount?: Prisma.IntWithAggregatesFilter<"Post"> | number
+  audience?: Prisma.EnumAnnouncementAudienceNullableWithAggregatesFilter<"Post"> | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.UuidNullableWithAggregatesFilter<"Post"> | string | null
+  rankedAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   isDeleted?: Prisma.BoolWithAggregatesFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
@@ -356,78 +444,131 @@ export type PostScalarWhereWithAggregatesInput = {
 
 export type PostCreateInput = {
   id?: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
   university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
   comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateInput = {
   id?: string
   authorId: string
   universityId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
   university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
   comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateManyInput = {
   id?: string
   authorId: string
   universityId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -435,12 +576,16 @@ export type PostCreateManyInput = {
 
 export type PostUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -450,12 +595,17 @@ export type PostUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -475,12 +625,17 @@ export type PostCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   tags?: Prisma.SortOrder
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
+  audience?: Prisma.SortOrder
+  audienceDepartmentId?: Prisma.SortOrder
+  rankedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -488,6 +643,7 @@ export type PostCountOrderByAggregateInput = {
 
 export type PostAvgOrderByAggregateInput = {
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
 }
 
@@ -495,11 +651,16 @@ export type PostMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
+  audience?: Prisma.SortOrder
+  audienceDepartmentId?: Prisma.SortOrder
+  rankedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -509,11 +670,16 @@ export type PostMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   category?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
+  audience?: Prisma.SortOrder
+  audienceDepartmentId?: Prisma.SortOrder
+  rankedAt?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -521,6 +687,7 @@ export type PostMinOrderByAggregateInput = {
 
 export type PostSumOrderByAggregateInput = {
   likeCount?: Prisma.SortOrder
+  uprankCount?: Prisma.SortOrder
   commentCount?: Prisma.SortOrder
 }
 
@@ -571,6 +738,48 @@ export type PostUncheckedUpdateManyWithoutUniversityNestedInput = {
   deleteMany?: Prisma.PostScalarWhereInput | Prisma.PostScalarWhereInput[]
 }
 
+export type PostCreateNestedManyWithoutAudienceDepartmentInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput> | Prisma.PostCreateWithoutAudienceDepartmentInput[] | Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput[]
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput | Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput[]
+  createMany?: Prisma.PostCreateManyAudienceDepartmentInputEnvelope
+  connect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+}
+
+export type PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput> | Prisma.PostCreateWithoutAudienceDepartmentInput[] | Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput[]
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput | Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput[]
+  createMany?: Prisma.PostCreateManyAudienceDepartmentInputEnvelope
+  connect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+}
+
+export type PostUpdateManyWithoutAudienceDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput> | Prisma.PostCreateWithoutAudienceDepartmentInput[] | Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput[]
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput | Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput[]
+  upsert?: Prisma.PostUpsertWithWhereUniqueWithoutAudienceDepartmentInput | Prisma.PostUpsertWithWhereUniqueWithoutAudienceDepartmentInput[]
+  createMany?: Prisma.PostCreateManyAudienceDepartmentInputEnvelope
+  set?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  disconnect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  delete?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  connect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  update?: Prisma.PostUpdateWithWhereUniqueWithoutAudienceDepartmentInput | Prisma.PostUpdateWithWhereUniqueWithoutAudienceDepartmentInput[]
+  updateMany?: Prisma.PostUpdateManyWithWhereWithoutAudienceDepartmentInput | Prisma.PostUpdateManyWithWhereWithoutAudienceDepartmentInput[]
+  deleteMany?: Prisma.PostScalarWhereInput | Prisma.PostScalarWhereInput[]
+}
+
+export type PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput> | Prisma.PostCreateWithoutAudienceDepartmentInput[] | Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput[]
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput | Prisma.PostCreateOrConnectWithoutAudienceDepartmentInput[]
+  upsert?: Prisma.PostUpsertWithWhereUniqueWithoutAudienceDepartmentInput | Prisma.PostUpsertWithWhereUniqueWithoutAudienceDepartmentInput[]
+  createMany?: Prisma.PostCreateManyAudienceDepartmentInputEnvelope
+  set?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  disconnect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  delete?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  connect?: Prisma.PostWhereUniqueInput | Prisma.PostWhereUniqueInput[]
+  update?: Prisma.PostUpdateWithWhereUniqueWithoutAudienceDepartmentInput | Prisma.PostUpdateWithWhereUniqueWithoutAudienceDepartmentInput[]
+  updateMany?: Prisma.PostUpdateManyWithWhereWithoutAudienceDepartmentInput | Prisma.PostUpdateManyWithWhereWithoutAudienceDepartmentInput[]
+  deleteMany?: Prisma.PostScalarWhereInput | Prisma.PostScalarWhereInput[]
+}
+
 export type PostCreateNestedManyWithoutAuthorInput = {
   create?: Prisma.XOR<Prisma.PostCreateWithoutAuthorInput, Prisma.PostUncheckedCreateWithoutAuthorInput> | Prisma.PostCreateWithoutAuthorInput[] | Prisma.PostUncheckedCreateWithoutAuthorInput[]
   connectOrCreate?: Prisma.PostCreateOrConnectWithoutAuthorInput | Prisma.PostCreateOrConnectWithoutAuthorInput[]
@@ -617,6 +826,10 @@ export type PostCreatetagsInput = {
   set: string[]
 }
 
+export type EnumPostTypeFieldUpdateOperationsInput = {
+  set?: $Enums.PostType
+}
+
 export type EnumPostCategoryFieldUpdateOperationsInput = {
   set?: $Enums.PostCategory
 }
@@ -624,6 +837,108 @@ export type EnumPostCategoryFieldUpdateOperationsInput = {
 export type PostUpdatetagsInput = {
   set?: string[]
   push?: string | string[]
+}
+
+export type NullableEnumAnnouncementAudienceFieldUpdateOperationsInput = {
+  set?: $Enums.AnnouncementAudience | null
+}
+
+export type PostCreateNestedOneWithoutLikesInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutLikesInput, Prisma.PostUncheckedCreateWithoutLikesInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutLikesInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutLikesNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutLikesInput, Prisma.PostUncheckedCreateWithoutLikesInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutLikesInput
+  upsert?: Prisma.PostUpsertWithoutLikesInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutLikesInput, Prisma.PostUpdateWithoutLikesInput>, Prisma.PostUncheckedUpdateWithoutLikesInput>
+}
+
+export type PostCreateNestedOneWithoutUpranksInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutUpranksInput, Prisma.PostUncheckedCreateWithoutUpranksInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutUpranksInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutUpranksNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutUpranksInput, Prisma.PostUncheckedCreateWithoutUpranksInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutUpranksInput
+  upsert?: Prisma.PostUpsertWithoutUpranksInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutUpranksInput, Prisma.PostUpdateWithoutUpranksInput>, Prisma.PostUncheckedUpdateWithoutUpranksInput>
+}
+
+export type PostCreateNestedOneWithoutOptionsInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutOptionsInput, Prisma.PostUncheckedCreateWithoutOptionsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutOptionsInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutOptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutOptionsInput, Prisma.PostUncheckedCreateWithoutOptionsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutOptionsInput
+  upsert?: Prisma.PostUpsertWithoutOptionsInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutOptionsInput, Prisma.PostUpdateWithoutOptionsInput>, Prisma.PostUncheckedUpdateWithoutOptionsInput>
+}
+
+export type PostCreateNestedOneWithoutQuizKeyInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutQuizKeyInput, Prisma.PostUncheckedCreateWithoutQuizKeyInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutQuizKeyInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutQuizKeyNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutQuizKeyInput, Prisma.PostUncheckedCreateWithoutQuizKeyInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutQuizKeyInput
+  upsert?: Prisma.PostUpsertWithoutQuizKeyInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutQuizKeyInput, Prisma.PostUpdateWithoutQuizKeyInput>, Prisma.PostUncheckedUpdateWithoutQuizKeyInput>
+}
+
+export type PostCreateNestedOneWithoutPollVotesInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutPollVotesInput, Prisma.PostUncheckedCreateWithoutPollVotesInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutPollVotesInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutPollVotesNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutPollVotesInput, Prisma.PostUncheckedCreateWithoutPollVotesInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutPollVotesInput
+  upsert?: Prisma.PostUpsertWithoutPollVotesInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutPollVotesInput, Prisma.PostUpdateWithoutPollVotesInput>, Prisma.PostUncheckedUpdateWithoutPollVotesInput>
+}
+
+export type PostCreateNestedOneWithoutQuizAttemptsInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutQuizAttemptsInput, Prisma.PostUncheckedCreateWithoutQuizAttemptsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutQuizAttemptsInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutQuizAttemptsNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutQuizAttemptsInput, Prisma.PostUncheckedCreateWithoutQuizAttemptsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutQuizAttemptsInput
+  upsert?: Prisma.PostUpsertWithoutQuizAttemptsInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutQuizAttemptsInput, Prisma.PostUpdateWithoutQuizAttemptsInput>, Prisma.PostUncheckedUpdateWithoutQuizAttemptsInput>
+}
+
+export type PostCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutNotificationsInput, Prisma.PostUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutNotificationsInput, Prisma.PostUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.PostUpsertWithoutNotificationsInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutNotificationsInput, Prisma.PostUpdateWithoutNotificationsInput>, Prisma.PostUncheckedUpdateWithoutNotificationsInput>
 }
 
 export type PostCreateNestedOneWithoutCommentsInput = {
@@ -642,32 +957,56 @@ export type PostUpdateOneRequiredWithoutCommentsNestedInput = {
 
 export type PostCreateWithoutUniversityInput = {
   id?: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
   comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutUniversityInput = {
   id?: string
   authorId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutUniversityInput = {
@@ -703,45 +1042,154 @@ export type PostScalarWhereInput = {
   id?: Prisma.UuidFilter<"Post"> | string
   authorId?: Prisma.UuidFilter<"Post"> | string
   universityId?: Prisma.UuidFilter<"Post"> | string
+  type?: Prisma.EnumPostTypeFilter<"Post"> | $Enums.PostType
   category?: Prisma.EnumPostCategoryFilter<"Post"> | $Enums.PostCategory
   title?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   tags?: Prisma.StringNullableListFilter<"Post">
   likeCount?: Prisma.IntFilter<"Post"> | number
+  uprankCount?: Prisma.IntFilter<"Post"> | number
   commentCount?: Prisma.IntFilter<"Post"> | number
+  audience?: Prisma.EnumAnnouncementAudienceNullableFilter<"Post"> | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.UuidNullableFilter<"Post"> | string | null
+  rankedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
 }
 
-export type PostCreateWithoutAuthorInput = {
+export type PostCreateWithoutAudienceDepartmentInput = {
   id?: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutAudienceDepartmentInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutAudienceDepartmentInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput>
+}
+
+export type PostCreateManyAudienceDepartmentInputEnvelope = {
+  data: Prisma.PostCreateManyAudienceDepartmentInput | Prisma.PostCreateManyAudienceDepartmentInput[]
+  skipDuplicates?: boolean
+}
+
+export type PostUpsertWithWhereUniqueWithoutAudienceDepartmentInput = {
+  where: Prisma.PostWhereUniqueInput
+  update: Prisma.XOR<Prisma.PostUpdateWithoutAudienceDepartmentInput, Prisma.PostUncheckedUpdateWithoutAudienceDepartmentInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutAudienceDepartmentInput, Prisma.PostUncheckedCreateWithoutAudienceDepartmentInput>
+}
+
+export type PostUpdateWithWhereUniqueWithoutAudienceDepartmentInput = {
+  where: Prisma.PostWhereUniqueInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutAudienceDepartmentInput, Prisma.PostUncheckedUpdateWithoutAudienceDepartmentInput>
+}
+
+export type PostUpdateManyWithWhereWithoutAudienceDepartmentInput = {
+  where: Prisma.PostScalarWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateManyMutationInput, Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentInput>
+}
+
+export type PostCreateWithoutAuthorInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
   comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutAuthorInput = {
   id?: string
   universityId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutAuthorInput = {
@@ -770,34 +1218,926 @@ export type PostUpdateManyWithWhereWithoutAuthorInput = {
   data: Prisma.XOR<Prisma.PostUpdateManyMutationInput, Prisma.PostUncheckedUpdateManyWithoutAuthorInput>
 }
 
-export type PostCreateWithoutCommentsInput = {
+export type PostCreateWithoutLikesInput = {
   id?: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
   university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutLikesInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutLikesInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutLikesInput, Prisma.PostUncheckedCreateWithoutLikesInput>
+}
+
+export type PostUpsertWithoutLikesInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutLikesInput, Prisma.PostUncheckedUpdateWithoutLikesInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutLikesInput, Prisma.PostUncheckedCreateWithoutLikesInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutLikesInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutLikesInput, Prisma.PostUncheckedUpdateWithoutLikesInput>
+}
+
+export type PostUpdateWithoutLikesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutLikesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutUpranksInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutUpranksInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutUpranksInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutUpranksInput, Prisma.PostUncheckedCreateWithoutUpranksInput>
+}
+
+export type PostUpsertWithoutUpranksInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutUpranksInput, Prisma.PostUncheckedUpdateWithoutUpranksInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutUpranksInput, Prisma.PostUncheckedCreateWithoutUpranksInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutUpranksInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutUpranksInput, Prisma.PostUncheckedUpdateWithoutUpranksInput>
+}
+
+export type PostUpdateWithoutUpranksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutUpranksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutOptionsInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutOptionsInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutOptionsInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutOptionsInput, Prisma.PostUncheckedCreateWithoutOptionsInput>
+}
+
+export type PostUpsertWithoutOptionsInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutOptionsInput, Prisma.PostUncheckedUpdateWithoutOptionsInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutOptionsInput, Prisma.PostUncheckedCreateWithoutOptionsInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutOptionsInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutOptionsInput, Prisma.PostUncheckedUpdateWithoutOptionsInput>
+}
+
+export type PostUpdateWithoutOptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutOptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutQuizKeyInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutQuizKeyInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutQuizKeyInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutQuizKeyInput, Prisma.PostUncheckedCreateWithoutQuizKeyInput>
+}
+
+export type PostUpsertWithoutQuizKeyInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutQuizKeyInput, Prisma.PostUncheckedUpdateWithoutQuizKeyInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutQuizKeyInput, Prisma.PostUncheckedCreateWithoutQuizKeyInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutQuizKeyInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutQuizKeyInput, Prisma.PostUncheckedUpdateWithoutQuizKeyInput>
+}
+
+export type PostUpdateWithoutQuizKeyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutQuizKeyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutPollVotesInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutPollVotesInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutPollVotesInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutPollVotesInput, Prisma.PostUncheckedCreateWithoutPollVotesInput>
+}
+
+export type PostUpsertWithoutPollVotesInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutPollVotesInput, Prisma.PostUncheckedUpdateWithoutPollVotesInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutPollVotesInput, Prisma.PostUncheckedCreateWithoutPollVotesInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutPollVotesInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutPollVotesInput, Prisma.PostUncheckedUpdateWithoutPollVotesInput>
+}
+
+export type PostUpdateWithoutPollVotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutPollVotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutQuizAttemptsInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutQuizAttemptsInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutQuizAttemptsInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutQuizAttemptsInput, Prisma.PostUncheckedCreateWithoutQuizAttemptsInput>
+}
+
+export type PostUpsertWithoutQuizAttemptsInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutQuizAttemptsInput, Prisma.PostUncheckedUpdateWithoutQuizAttemptsInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutQuizAttemptsInput, Prisma.PostUncheckedCreateWithoutQuizAttemptsInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutQuizAttemptsInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutQuizAttemptsInput, Prisma.PostUncheckedUpdateWithoutQuizAttemptsInput>
+}
+
+export type PostUpdateWithoutQuizAttemptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutQuizAttemptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutNotificationsInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  comments?: Prisma.CommentCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutNotificationsInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutNotificationsInput, Prisma.PostUncheckedCreateWithoutNotificationsInput>
+}
+
+export type PostUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutNotificationsInput, Prisma.PostUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutNotificationsInput, Prisma.PostUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutNotificationsInput, Prisma.PostUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type PostUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutCommentsInput = {
+  id?: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  author: Prisma.UserCreateNestedOneWithoutPostsInput
+  university: Prisma.UniversityCreateNestedOneWithoutPostsInput
+  audienceDepartment?: Prisma.DepartmentCreateNestedOneWithoutAnnouncementsInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutCommentsInput = {
   id?: string
   authorId: string
   universityId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  upranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutPostInput
+  options?: Prisma.PostOptionUncheckedCreateNestedManyWithoutPostInput
+  quizKey?: Prisma.QuizKeyUncheckedCreateNestedOneWithoutPostInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutPostInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutPostInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutCommentsInput = {
@@ -818,43 +2158,72 @@ export type PostUpdateToOneWithWhereWithoutCommentsInput = {
 
 export type PostUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
   university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateManyUniversityInput = {
   id?: string
   authorId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -862,43 +2231,164 @@ export type PostCreateManyUniversityInput = {
 
 export type PostUpdateWithoutUniversityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
   comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutUniversityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateManyWithoutUniversityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type PostCreateManyAudienceDepartmentInput = {
+  id?: string
+  authorId: string
+  universityId: string
+  type?: $Enums.PostType
+  category?: $Enums.PostCategory
+  title?: string | null
+  content: string
+  tags?: Prisma.PostCreatetagsInput | string[]
+  likeCount?: number
+  uprankCount?: number
+  commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  rankedAt?: Date | string
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type PostUpdateWithoutAudienceDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
+  university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutAudienceDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateManyWithoutAudienceDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  authorId?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+  category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  tags?: Prisma.PostUpdatetagsInput | string[]
+  likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
+  commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -907,12 +2397,17 @@ export type PostUncheckedUpdateManyWithoutUniversityInput = {
 export type PostCreateManyAuthorInput = {
   id?: string
   universityId: string
+  type?: $Enums.PostType
   category?: $Enums.PostCategory
   title?: string | null
   content: string
   tags?: Prisma.PostCreatetagsInput | string[]
   likeCount?: number
+  uprankCount?: number
   commentCount?: number
+  audience?: $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: string | null
+  rankedAt?: Date | string
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -920,43 +2415,72 @@ export type PostCreateManyAuthorInput = {
 
 export type PostUpdateWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
+  audienceDepartment?: Prisma.DepartmentUpdateOneWithoutAnnouncementsNestedInput
   comments?: Prisma.CommentUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  upranks?: Prisma.PostUprankUncheckedUpdateManyWithoutPostNestedInput
+  options?: Prisma.PostOptionUncheckedUpdateManyWithoutPostNestedInput
+  quizKey?: Prisma.QuizKeyUncheckedUpdateOneWithoutPostNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutPostNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutPostNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateManyWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
   category?: Prisma.EnumPostCategoryFieldUpdateOperationsInput | $Enums.PostCategory
   title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   tags?: Prisma.PostUpdatetagsInput | string[]
   likeCount?: Prisma.IntFieldUpdateOperationsInput | number
+  uprankCount?: Prisma.IntFieldUpdateOperationsInput | number
   commentCount?: Prisma.IntFieldUpdateOperationsInput | number
+  audience?: Prisma.NullableEnumAnnouncementAudienceFieldUpdateOperationsInput | $Enums.AnnouncementAudience | null
+  audienceDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -969,10 +2493,22 @@ export type PostUncheckedUpdateManyWithoutAuthorInput = {
 
 export type PostCountOutputType = {
   comments: number
+  likes: number
+  upranks: number
+  options: number
+  pollVotes: number
+  quizAttempts: number
+  notifications: number
 }
 
 export type PostCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   comments?: boolean | PostCountOutputTypeCountCommentsArgs
+  likes?: boolean | PostCountOutputTypeCountLikesArgs
+  upranks?: boolean | PostCountOutputTypeCountUpranksArgs
+  options?: boolean | PostCountOutputTypeCountOptionsArgs
+  pollVotes?: boolean | PostCountOutputTypeCountPollVotesArgs
+  quizAttempts?: boolean | PostCountOutputTypeCountQuizAttemptsArgs
+  notifications?: boolean | PostCountOutputTypeCountNotificationsArgs
 }
 
 /**
@@ -992,23 +2528,78 @@ export type PostCountOutputTypeCountCommentsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.CommentWhereInput
 }
 
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountLikesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PostLikeWhereInput
+}
+
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountUpranksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PostUprankWhereInput
+}
+
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountOptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PostOptionWhereInput
+}
+
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountPollVotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PollVoteWhereInput
+}
+
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountQuizAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuizAttemptWhereInput
+}
+
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
 
 export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   authorId?: boolean
   universityId?: boolean
+  type?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
   tags?: boolean
   likeCount?: boolean
+  uprankCount?: boolean
   commentCount?: boolean
+  audience?: boolean
+  audienceDepartmentId?: boolean
+  rankedAt?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
   comments?: boolean | Prisma.Post$commentsArgs<ExtArgs>
+  likes?: boolean | Prisma.Post$likesArgs<ExtArgs>
+  upranks?: boolean | Prisma.Post$upranksArgs<ExtArgs>
+  options?: boolean | Prisma.Post$optionsArgs<ExtArgs>
+  quizKey?: boolean | Prisma.Post$quizKeyArgs<ExtArgs>
+  pollVotes?: boolean | Prisma.Post$pollVotesArgs<ExtArgs>
+  quizAttempts?: boolean | Prisma.Post$quizAttemptsArgs<ExtArgs>
+  notifications?: boolean | Prisma.Post$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.PostCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["post"]>
 
@@ -1016,65 +2607,92 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   authorId?: boolean
   universityId?: boolean
+  type?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
   tags?: boolean
   likeCount?: boolean
+  uprankCount?: boolean
   commentCount?: boolean
+  audience?: boolean
+  audienceDepartmentId?: boolean
+  rankedAt?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
 }, ExtArgs["result"]["post"]>
 
 export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   authorId?: boolean
   universityId?: boolean
+  type?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
   tags?: boolean
   likeCount?: boolean
+  uprankCount?: boolean
   commentCount?: boolean
+  audience?: boolean
+  audienceDepartmentId?: boolean
+  rankedAt?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
 }, ExtArgs["result"]["post"]>
 
 export type PostSelectScalar = {
   id?: boolean
   authorId?: boolean
   universityId?: boolean
+  type?: boolean
   category?: boolean
   title?: boolean
   content?: boolean
   tags?: boolean
   likeCount?: boolean
+  uprankCount?: boolean
   commentCount?: boolean
+  audience?: boolean
+  audienceDepartmentId?: boolean
+  rankedAt?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "category" | "title" | "content" | "tags" | "likeCount" | "commentCount" | "isDeleted" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "type" | "category" | "title" | "content" | "tags" | "likeCount" | "uprankCount" | "commentCount" | "audience" | "audienceDepartmentId" | "rankedAt" | "isDeleted" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
   comments?: boolean | Prisma.Post$commentsArgs<ExtArgs>
+  likes?: boolean | Prisma.Post$likesArgs<ExtArgs>
+  upranks?: boolean | Prisma.Post$upranksArgs<ExtArgs>
+  options?: boolean | Prisma.Post$optionsArgs<ExtArgs>
+  quizKey?: boolean | Prisma.Post$quizKeyArgs<ExtArgs>
+  pollVotes?: boolean | Prisma.Post$pollVotesArgs<ExtArgs>
+  quizAttempts?: boolean | Prisma.Post$quizAttemptsArgs<ExtArgs>
+  notifications?: boolean | Prisma.Post$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.PostCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PostIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
 }
 export type PostIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
+  audienceDepartment?: boolean | Prisma.Post$audienceDepartmentArgs<ExtArgs>
 }
 
 export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1082,18 +2700,45 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     author: Prisma.$UserPayload<ExtArgs>
     university: Prisma.$UniversityPayload<ExtArgs>
+    audienceDepartment: Prisma.$DepartmentPayload<ExtArgs> | null
     comments: Prisma.$CommentPayload<ExtArgs>[]
+    likes: Prisma.$PostLikePayload<ExtArgs>[]
+    upranks: Prisma.$PostUprankPayload<ExtArgs>[]
+    options: Prisma.$PostOptionPayload<ExtArgs>[]
+    quizKey: Prisma.$QuizKeyPayload<ExtArgs> | null
+    pollVotes: Prisma.$PollVotePayload<ExtArgs>[]
+    quizAttempts: Prisma.$QuizAttemptPayload<ExtArgs>[]
+    notifications: Prisma.$NotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     authorId: string
     universityId: string
+    type: $Enums.PostType
     category: $Enums.PostCategory
     title: string | null
+    /**
+     * The body of a post, or the question of a poll / quiz.
+     */
     content: string
     tags: string[]
+    /**
+     * likeCount and uprankCount are maintained by triggers on post_likes / post_upranks.
+     */
     likeCount: number
+    uprankCount: number
     commentCount: number
+    /**
+     * Announcements only: who it is for. DEPARTMENT targets audienceDepartmentId, which a
+     * trigger pins to the author's own department.
+     */
+    audience: $Enums.AnnouncementAudience | null
+    audienceDepartmentId: string | null
+    /**
+     * The ranked feed's sort key: createdAt pushed forward by upranks (post_rank_time() in
+     * migration 20260924000000_post_types). Stored, so the ranked feed pages on a stable keyset.
+     */
+    rankedAt: Date
     isDeleted: boolean
     createdAt: Date
     updatedAt: Date
@@ -1493,7 +3138,15 @@ export interface Prisma__PostClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   author<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   university<T extends Prisma.UniversityDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UniversityDefaultArgs<ExtArgs>>): Prisma.Prisma__UniversityClient<runtime.Types.Result.GetResult<Prisma.$UniversityPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  audienceDepartment<T extends Prisma.Post$audienceDepartmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$audienceDepartmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   comments<T extends Prisma.Post$commentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  likes<T extends Prisma.Post$likesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$likesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostLikePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  upranks<T extends Prisma.Post$upranksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$upranksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostUprankPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  options<T extends Prisma.Post$optionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$optionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostOptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quizKey<T extends Prisma.Post$quizKeyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$quizKeyArgs<ExtArgs>>): Prisma.Prisma__QuizKeyClient<runtime.Types.Result.GetResult<Prisma.$QuizKeyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  pollVotes<T extends Prisma.Post$pollVotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$pollVotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PollVotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quizAttempts<T extends Prisma.Post$quizAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$quizAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuizAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notifications<T extends Prisma.Post$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1526,12 +3179,17 @@ export interface PostFieldRefs {
   readonly id: Prisma.FieldRef<"Post", 'String'>
   readonly authorId: Prisma.FieldRef<"Post", 'String'>
   readonly universityId: Prisma.FieldRef<"Post", 'String'>
+  readonly type: Prisma.FieldRef<"Post", 'PostType'>
   readonly category: Prisma.FieldRef<"Post", 'PostCategory'>
   readonly title: Prisma.FieldRef<"Post", 'String'>
   readonly content: Prisma.FieldRef<"Post", 'String'>
   readonly tags: Prisma.FieldRef<"Post", 'String[]'>
   readonly likeCount: Prisma.FieldRef<"Post", 'Int'>
+  readonly uprankCount: Prisma.FieldRef<"Post", 'Int'>
   readonly commentCount: Prisma.FieldRef<"Post", 'Int'>
+  readonly audience: Prisma.FieldRef<"Post", 'AnnouncementAudience'>
+  readonly audienceDepartmentId: Prisma.FieldRef<"Post", 'String'>
+  readonly rankedAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly isDeleted: Prisma.FieldRef<"Post", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Post", 'DateTime'>
@@ -1936,6 +3594,25 @@ export type PostDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
 }
 
 /**
+ * Post.audienceDepartment
+ */
+export type Post$audienceDepartmentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Department
+   */
+  select?: Prisma.DepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Department
+   */
+  omit?: Prisma.DepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentInclude<ExtArgs> | null
+  where?: Prisma.DepartmentWhereInput
+}
+
+/**
  * Post.comments
  */
 export type Post$commentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1957,6 +3634,169 @@ export type Post$commentsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.CommentScalarFieldEnum | Prisma.CommentScalarFieldEnum[]
+}
+
+/**
+ * Post.likes
+ */
+export type Post$likesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PostLike
+   */
+  select?: Prisma.PostLikeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PostLike
+   */
+  omit?: Prisma.PostLikeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PostLikeInclude<ExtArgs> | null
+  where?: Prisma.PostLikeWhereInput
+  orderBy?: Prisma.PostLikeOrderByWithRelationInput | Prisma.PostLikeOrderByWithRelationInput[]
+  cursor?: Prisma.PostLikeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PostLikeScalarFieldEnum | Prisma.PostLikeScalarFieldEnum[]
+}
+
+/**
+ * Post.upranks
+ */
+export type Post$upranksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PostUprank
+   */
+  select?: Prisma.PostUprankSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PostUprank
+   */
+  omit?: Prisma.PostUprankOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PostUprankInclude<ExtArgs> | null
+  where?: Prisma.PostUprankWhereInput
+  orderBy?: Prisma.PostUprankOrderByWithRelationInput | Prisma.PostUprankOrderByWithRelationInput[]
+  cursor?: Prisma.PostUprankWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PostUprankScalarFieldEnum | Prisma.PostUprankScalarFieldEnum[]
+}
+
+/**
+ * Post.options
+ */
+export type Post$optionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PostOption
+   */
+  select?: Prisma.PostOptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PostOption
+   */
+  omit?: Prisma.PostOptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PostOptionInclude<ExtArgs> | null
+  where?: Prisma.PostOptionWhereInput
+  orderBy?: Prisma.PostOptionOrderByWithRelationInput | Prisma.PostOptionOrderByWithRelationInput[]
+  cursor?: Prisma.PostOptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PostOptionScalarFieldEnum | Prisma.PostOptionScalarFieldEnum[]
+}
+
+/**
+ * Post.quizKey
+ */
+export type Post$quizKeyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuizKey
+   */
+  select?: Prisma.QuizKeySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuizKey
+   */
+  omit?: Prisma.QuizKeyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuizKeyInclude<ExtArgs> | null
+  where?: Prisma.QuizKeyWhereInput
+}
+
+/**
+ * Post.pollVotes
+ */
+export type Post$pollVotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PollVote
+   */
+  select?: Prisma.PollVoteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PollVote
+   */
+  omit?: Prisma.PollVoteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PollVoteInclude<ExtArgs> | null
+  where?: Prisma.PollVoteWhereInput
+  orderBy?: Prisma.PollVoteOrderByWithRelationInput | Prisma.PollVoteOrderByWithRelationInput[]
+  cursor?: Prisma.PollVoteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PollVoteScalarFieldEnum | Prisma.PollVoteScalarFieldEnum[]
+}
+
+/**
+ * Post.quizAttempts
+ */
+export type Post$quizAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuizAttempt
+   */
+  select?: Prisma.QuizAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuizAttempt
+   */
+  omit?: Prisma.QuizAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuizAttemptInclude<ExtArgs> | null
+  where?: Prisma.QuizAttemptWhereInput
+  orderBy?: Prisma.QuizAttemptOrderByWithRelationInput | Prisma.QuizAttemptOrderByWithRelationInput[]
+  cursor?: Prisma.QuizAttemptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuizAttemptScalarFieldEnum | Prisma.QuizAttemptScalarFieldEnum[]
+}
+
+/**
+ * Post.notifications
+ */
+export type Post$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
 }
 
 /**

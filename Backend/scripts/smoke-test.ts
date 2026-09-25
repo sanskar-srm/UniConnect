@@ -7,6 +7,8 @@
  * refresh rotation -> logout -> proof that the revoked refresh token is dead.
  */
 import "dotenv/config";
+import { Client } from "pg";
+import { createLegacyOutsider } from "./smoke-kit";
 
 const BASE = process.env.SMOKE_BASE_URL ?? `http://localhost:${process.env.PORT ?? 4000}`;
 const PREFIX = process.env.API_PREFIX ?? "/api/v1";
@@ -119,20 +121,21 @@ async function main() {
   const me = await call("GET", "/auth/me", { token: accessToken });
   check("GET /auth/me returns the signed-in user", me.json?.data?.user?.email === studentEmail);
 
-  await section("non-university domain lands in manual verification");
+  await section("non-university domains are turned away; legacy unverified accounts stay read-only");
   const outsiderRequest = await call("POST", "/auth/otp/request", {
     body: { email: outsiderEmail, fullName: "Smoke Outsider" },
   });
-  const outsiderVerify = await call("POST", "/auth/otp/verify", {
-    body: { email: outsiderEmail, code: outsiderRequest.json?.data?.devCode },
-  });
   check(
-    "gmail.com produced PENDING_MANUAL_VERIFICATION",
-    outsiderVerify.json?.data?.user?.verificationStatus === "PENDING_MANUAL_VERIFICATION",
-    outsiderVerify.json?.data?.user,
+    "gmail.com cannot sign up (400, unsupported domain)",
+    outsiderRequest.status === 400 && outsiderRequest.json?.error?.details?.reason === "UNSUPPORTED_EMAIL_DOMAIN",
+    outsiderRequest.json,
   );
 
-  const outsiderToken = outsiderVerify.json?.data?.tokens?.accessToken as string;
+  // Accounts created before the domain rule can still exist; they must stay unable to post.
+  const db = new Client({ connectionString: process.env.DIRECT_URL || process.env.DATABASE_URL });
+  await db.connect();
+  const outsiderToken = (await createLegacyOutsider(db, outsiderEmail, "Smoke Outsider")).token;
+  await db.end();
   const outsiderPost = await call("POST", "/posts", {
     token: outsiderToken,
     body: { category: "GENERAL", content: "should be blocked" },

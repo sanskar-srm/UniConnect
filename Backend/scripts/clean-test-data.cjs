@@ -1,5 +1,5 @@
 /**
- * Deletes accounts created by `npm run smoke` and their posts/comments.
+ * Deletes accounts created by `npm run smoke` / `npm run smoke:chat` and everything they own.
  * Safe to run any time: it only matches the smoke-test email pattern.
  *
  * Usage: node scripts/clean-test-data.cjs [--also <email>]
@@ -29,11 +29,18 @@ const { Client } = require('pg');
     const posts = await client.query('DELETE FROM posts WHERE "authorId" = ANY($1::uuid[])', [ids]);
     const comments = await client.query('DELETE FROM comments WHERE "authorId" = ANY($1::uuid[])', [ids]);
     await client.query('DELETE FROM otp_codes WHERE email = ANY($1::text[])', [rows.map((r) => r.email)]);
+    // Memberships, messages and message requests cascade with the user rows.
     const users = await client.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [ids]);
+    // A conversation whose every member was a test account is left with no members at all.
+    const conversations = await client.query(
+      `DELETE FROM conversations c
+        WHERE NOT EXISTS (SELECT 1 FROM conversation_members m WHERE m."conversationId" = c.id)`,
+    );
 
     rows.forEach((r) => console.log('  removed', r.email));
     console.log(
-      `Deleted ${users.rowCount} user(s), ${posts.rowCount} post(s), ${comments.rowCount} comment(s).`,
+      `Deleted ${users.rowCount} user(s), ${posts.rowCount} post(s), ${comments.rowCount} comment(s), ` +
+        `${conversations.rowCount} orphaned conversation(s).`,
     );
   }
 

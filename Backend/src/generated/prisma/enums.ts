@@ -37,12 +37,92 @@ export const AuthProvider = {
 export type AuthProvider = (typeof AuthProvider)[keyof typeof AuthProvider]
 
 
+export const Gender = {
+  MALE: 'MALE',
+  FEMALE: 'FEMALE',
+  NON_BINARY: 'NON_BINARY',
+  PREFER_NOT_TO_SAY: 'PREFER_NOT_TO_SAY'
+} as const
+
+export type Gender = (typeof Gender)[keyof typeof Gender]
+
+
 export const OtpPurpose = {
   SIGNUP: 'SIGNUP',
   LOGIN: 'LOGIN'
 } as const
 
 export type OtpPurpose = (typeof OtpPurpose)[keyof typeof OtpPurpose]
+
+
+export const ConversationType = {
+  DIRECT: 'DIRECT',
+  GROUP: 'GROUP'
+} as const
+
+export type ConversationType = (typeof ConversationType)[keyof typeof ConversationType]
+
+
+export const ConversationRole = {
+  OWNER: 'OWNER',
+  MEMBER: 'MEMBER'
+} as const
+
+export type ConversationRole = (typeof ConversationRole)[keyof typeof ConversationRole]
+
+
+export const MessageRequestStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type MessageRequestStatus = (typeof MessageRequestStatus)[keyof typeof MessageRequestStatus]
+
+
+export const PostType = {
+  POST: 'POST',
+  POLL: 'POLL',
+  QUIZ: 'QUIZ',
+  ANNOUNCEMENT: 'ANNOUNCEMENT'
+} as const
+
+export type PostType = (typeof PostType)[keyof typeof PostType]
+
+
+export const AnnouncementAudience = {
+  ALL: 'ALL',
+  DEPARTMENT: 'DEPARTMENT'
+} as const
+
+export type AnnouncementAudience = (typeof AnnouncementAudience)[keyof typeof AnnouncementAudience]
+
+
+export const NamePrefix = {
+  MR: 'MR',
+  MS: 'MS',
+  DR: 'DR',
+  PROF: 'PROF'
+} as const
+
+export type NamePrefix = (typeof NamePrefix)[keyof typeof NamePrefix]
+
+
+export const FacultyDesignation = {
+  ASSISTANT_PROFESSOR: 'ASSISTANT_PROFESSOR',
+  ASSOCIATE_PROFESSOR: 'ASSOCIATE_PROFESSOR',
+  HOD: 'HOD',
+  DEAN: 'DEAN'
+} as const
+
+export type FacultyDesignation = (typeof FacultyDesignation)[keyof typeof FacultyDesignation]
+
+
+export const NotificationType = {
+  ANNOUNCEMENT: 'ANNOUNCEMENT'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
 
 
 export const PostCategory = {

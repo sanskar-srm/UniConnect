@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
-import { GraduationCap, Plus, ShieldAlert, Sparkles } from 'lucide-react-native';
+import { GraduationCap, Menu, ShieldAlert, Sparkles } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -13,26 +12,42 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FilterChip } from '../../components/FilterChip';
+import {
+  describeFilter,
+  FeedFilterSheet,
+  isFiltered,
+  NO_FILTER,
+  type FeedFilter,
+} from '../../components/FeedFilterSheet';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { PostCard } from '../../components/PostCard';
+import { SearchBar } from '../../components/SearchBar';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
+import { UserSearchResults } from '../../components/UserSearchResults';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
+import { useDrawer } from '../../context/DrawerContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
-import { useCategories } from '../../hooks/useMeta';
-import { categoryLabel, isVerified, verificationLabel } from '../../lib/format';
-import type { Post, PostCategory } from '../../types';
+import { useCategories, usePostTypes } from '../../hooks/useMeta';
+import { isVerified, verificationLabel } from '../../lib/format';
+import type { Post } from '../../types';
 
 export default function FeedScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { openDrawer } = useDrawer();
   const { onScrollHandler } = useNavbarScroll();
 
-  const [category, setCategory] = useState<PostCategory | null>(null);
+  // Kept while the tab is mounted, so leaving Home and coming back keeps the filter.
+  const [filter, setFilter] = useState<FeedFilter>(NO_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [peopleQuery, setPeopleQuery] = useState('');
+  const searching = peopleQuery.trim().length > 0;
   const { data: categories } = useCategories();
+  const { data: postTypes } = usePostTypes();
   const deletePost = useDeletePost();
+  const filtered = isFiltered(filter);
 
   const {
     posts,
@@ -44,12 +59,13 @@ export default function FeedScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useFeed({ category });
+  } = useFeed({ category: filter.category, type: filter.type, live: true });
 
   const canPost = user ? isVerified(user.verificationStatus) : false;
 
-  const handleShare = useCallback(async (post: Post) => {
-    await Share.share({
+  const handleShare = useCallback((post: Post) => {
+    void Share.share({
+      title: post.title ?? 'UniConnect Post',
       message: `${post.author.fullName} on UniConnect:\n\n${post.content}`,
     });
   }, []);
@@ -58,9 +74,19 @@ export default function FeedScreen() {
     ({ item }: { item: Post }) => (
       <PostCard
         post={item}
-        onComment={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
-        onPress={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
-        onShare={() => void handleShare(item)}
+        onComment={() =>
+          router.push({
+            pathname: '/comments',
+            params: { postId: item.id },
+          })
+        }
+        onPress={() =>
+          router.push({
+            pathname: '/comments',
+            params: { postId: item.id },
+          })
+        }
+        onShare={() => handleShare(item)}
         {...(item.author.id === user?.id
           ? {
               onDelete: () => deletePost.mutate(item.id),
@@ -90,17 +116,36 @@ export default function FeedScreen() {
           </View>
         </View>
 
-        {canPost && (
-          <TouchableOpacity
-            style={styles.composeBtn}
-            onPress={() => router.push('/create-post')}
-            activeOpacity={0.85}
-          >
-            <Plus size={18} color={COLORS.whiteText} />
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={styles.menuBtn}
+          onPress={openDrawer}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Open navigation menu"
+        >
+          <Menu size={20} color={COLORS.primaryDark} strokeWidth={2.2} />
+        </TouchableOpacity>
       </View>
 
+      <View style={styles.searchWrapper}>
+        <SearchBar
+          value={peopleQuery}
+          onChangeText={setPeopleQuery}
+          placeholder="Search people by name, department, university..."
+          onFilterPress={() => setFilterOpen(true)}
+          isFilterActive={filtered}
+        />
+      </View>
+
+      {searching ? (
+        <UserSearchResults
+          query={peopleQuery}
+          onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
+          contentContainerStyle={styles.listContent}
+          onScroll={onScrollHandler}
+        />
+      ) : (
+      <>
       {user && !canPost && (
         <View style={styles.verificationBanner}>
           <ShieldAlert size={16} color={COLORS.grantText} />
@@ -133,27 +178,17 @@ export default function FeedScreen() {
         }}
         ListHeaderComponent={
           <View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.filterScroll}
-              contentContainerStyle={{ paddingRight: 16 }}
-            >
-              <FilterChip label="All" isActive={category === null} onPress={() => setCategory(null)} />
-              {(categories ?? []).map((item) => (
-                <FilterChip
-                  key={item}
-                  label={categoryLabel(item)}
-                  isActive={category === item}
-                  onPress={() => setCategory(category === item ? null : item)}
-                />
-              ))}
-            </ScrollView>
-
             <View style={styles.feedHeaderRow}>
-              <Text style={styles.feedTitle}>
-                {category ? `${categoryLabel(category)} feed` : 'Academic feed'}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.feedTitle} numberOfLines={1}>
+                  {filtered ? describeFilter(filter) : 'Academic feed'}
+                </Text>
+                {filtered ? (
+                  <TouchableOpacity onPress={() => setFilter(NO_FILTER)} accessibilityRole="button">
+                    <Text style={styles.clearFilter}>Clear filter</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
               {posts.length > 0 && (
                 <Text style={styles.feedCount}>
                   {posts.length}
@@ -171,11 +206,13 @@ export default function FeedScreen() {
           ) : (
             <EmptyState
               icon={<Sparkles size={30} color={COLORS.mutedText} />}
-              title={category ? 'Nothing in this category yet' : 'The feed is empty'}
+              title={filtered ? 'Nothing matches this filter yet' : 'The feed is empty'}
               subtitle={
-                canPost
-                  ? 'Be the first to post something for your university.'
-                  : 'Posts from your university will show up here.'
+                filtered
+                  ? 'Try another type or topic, or clear the filter.'
+                  : canPost
+                    ? 'Be the first to post something for your university.'
+                    : 'Posts from your university will show up here.'
               }
             />
           )
@@ -188,7 +225,21 @@ export default function FeedScreen() {
           ) : null
         }
       />
+      </>
+      )}
       </KeyboardAvoidingWrapper>
+
+      <FeedFilterSheet
+        visible={filterOpen}
+        value={filter}
+        types={postTypes ?? []}
+        categories={categories ?? []}
+        onApply={(next) => {
+          setFilter(next);
+          setFilterOpen(false);
+        }}
+        onClose={() => setFilterOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -228,13 +279,20 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
     letterSpacing: 0.8,
   },
-  composeBtn: {
+  menuBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primaryBrown,
+    backgroundColor: COLORS.cardBackground,
+    borderWidth: 1,
+    borderColor: COLORS.borderBeige,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  searchWrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: '#FAF7F2',
   },
   verificationBanner: {
     flexDirection: 'row',
@@ -253,7 +311,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   listContent: { padding: 16, paddingBottom: 110 },
-  filterScroll: { marginBottom: 14 },
+  clearFilter: { fontSize: 12, color: COLORS.accentOrange, fontWeight: FONTS.semibold as any, marginTop: 2 },
   feedHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import { env } from "./config/env";
 import { connectDatabase, disconnectDatabase } from "./db/prisma";
 import { logger } from "./lib/logger";
+import { attachRealtime } from "./realtime/server";
 import { getEmailProvider } from "./services/email";
 
 async function main() {
@@ -15,11 +16,16 @@ async function main() {
       env: env.NODE_ENV,
       emailProvider: getEmailProvider().name,
       googleAuth: env.GOOGLE_AUTH_ENABLED ? "enabled" : "disabled",
+      realtime: `ws://localhost:${env.PORT}${env.API_PREFIX}/realtime`,
     });
   });
 
+  const realtime = attachRealtime(server);
+
   const shutdown = async (signal: string) => {
     logger.info(`Received ${signal}, shutting down`);
+    // Open sockets would otherwise keep server.close() from ever completing.
+    await realtime.close();
     server.close(async () => {
       await disconnectDatabase();
       process.exit(0);

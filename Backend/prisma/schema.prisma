@@ -28,9 +28,66 @@ enum AuthProvider {
   GOOGLE
 }
 
+/// Collected at profile setup. Kept to four options; nothing else about gender is stored.
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+}
+
 enum OtpPurpose {
   SIGNUP
   LOGIN
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum ConversationRole {
+  OWNER
+  MEMBER
+}
+
+enum MessageRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+/// What kind of post a row is. The topic is the separate `category`.
+enum PostType {
+  POST
+  POLL
+  QUIZ
+  ANNOUNCEMENT
+}
+
+/// Who a faculty announcement is addressed to.
+enum AnnouncementAudience {
+  ALL
+  DEPARTMENT
+}
+
+/// Faculty name prefix, collected at faculty registration.
+enum NamePrefix {
+  MR
+  MS
+  DR
+  PROF
+}
+
+enum FacultyDesignation {
+  ASSISTANT_PROFESSOR
+  ASSOCIATE_PROFESSOR
+  HOD
+  DEAN
+}
+
+enum NotificationType {
+  ANNOUNCEMENT
 }
 
 enum PostCategory {
@@ -50,18 +107,18 @@ enum PostCategory {
 }
 
 model University {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String
-  shortName    String   @unique
-  emailDomains String[] @default([])
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  shortName           String   @unique
+  emailDomains        String[] @default([])
   facultyEmailDomains String[] @default([])
-  city         String?
-  state        String?
-  country      String   @default("India")
-  isPlaceholder Boolean @default(false)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+  city                String?
+  state               String?
+  country             String   @default("India")
+  isPlaceholder       Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
 
   departments Department[]
   users       User[]
@@ -75,14 +132,38 @@ model Department {
   universityId String   @db.Uuid
   name         String
   shortName    String
+  /// Display order in pickers (the registration form lists departments in a fixed order).
+  sortOrder    Int      @default(0)
   createdAt    DateTime @default(now()) @db.Timestamptz(6)
 
-  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
-  users      User[]
+  university    University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  users         User[]
+  branches      Branch[]
+  announcements Post[]     @relation("AnnouncementDepartment")
 
   @@unique([universityId, shortName])
   @@index([universityId])
   @@map("departments")
+}
+
+/// A branch within a department (e.g. Engineering -> CSE CORE). A department with no
+/// branches simply has none, and its students leave branch empty.
+model Branch {
+  id           String   @id @default(uuid()) @db.Uuid
+  departmentId String   @db.Uuid
+  name         String
+  shortName    String
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  users      User[]
+
+  @@unique([departmentId, shortName])
+  /// Target of users' (branchId, departmentId) foreign key: a user's branch must belong to
+  /// the user's own department.
+  @@unique([id, departmentId])
+  @@map("branches")
 }
 
 model User {
@@ -96,6 +177,19 @@ model User {
   universityId       String             @db.Uuid
   departmentId       String?            @db.Uuid
   graduationYear     Int?
+  /// Profile fields collected at setup. Nullable because accounts created before profile
+  /// setup existed have none of them; profileCompletedAt marks when setup was finished.
+  dateOfBirth        DateTime?          @db.Date
+  gender             Gender?
+  /// Students only; must belong to departmentId (composite foreign key).
+  branchId           String?             @db.Uuid
+  /// Faculty only (CHECK users_faculty_fields_check).
+  namePrefix         NamePrefix?
+  designation        FacultyDesignation?
+  /// Cloudinary public_id of avatarUrl when we host the photo; null for external photos
+  /// (e.g. a Google account picture). Needed to delete the old asset on replacement.
+  avatarPublicId     String?
+  profileCompletedAt DateTime?          @db.Timestamptz(6)
   authProviders      AuthProvider[]     @default([])
   googleSub          String?            @unique
   isActive           Boolean            @default(true)
@@ -105,12 +199,29 @@ model User {
 
   university    University     @relation(fields: [universityId], references: [id], onDelete: Restrict)
   department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  branch        Branch?        @relation(fields: [branchId, departmentId], references: [id, departmentId], onDelete: Restrict)
   posts         Post[]
   comments      Comment[]
   refreshTokens RefreshToken[]
+  postLikes     PostLike[]
+  postUpranks   PostUprank[]
+  pollVotes     PollVote[]
+  quizAttempts  QuizAttempt[]
+
+  notifications      Notification[] @relation("NotificationRecipient")
+  notificationsActed Notification[] @relation("NotificationActor")
+
+  createdConversations    Conversation[]       @relation("ConversationCreator")
+  conversationMemberships ConversationMember[]
+  messages                Message[]
+  sentMessageRequests     MessageRequest[]     @relation("MessageRequestSender")
+  receivedMessageRequests MessageRequest[]     @relation("MessageRequestReceiver")
 
   @@index([universityId])
   @@index([departmentId])
+  @@index([branchId, departmentId])
+  // Trigram index: user search is a substring ILIKE on the name, which a b-tree cannot serve.
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_fullName_trgm_idx")
   @@map("users")
 }
 
@@ -150,27 +261,169 @@ model RefreshToken {
 }
 
 model Post {
-  id           String       @id @default(uuid()) @db.Uuid
-  authorId     String       @db.Uuid
-  universityId String       @db.Uuid
-  category     PostCategory @default(GENERAL)
-  title        String?
-  content      String
-  tags         String[]     @default([])
-  likeCount    Int          @default(0)
-  commentCount Int          @default(0)
-  isDeleted    Boolean      @default(false)
-  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  id                   String                @id @default(uuid()) @db.Uuid
+  authorId             String                @db.Uuid
+  universityId         String                @db.Uuid
+  type                 PostType              @default(POST)
+  category             PostCategory          @default(GENERAL)
+  title                String?
+  /// The body of a post, or the question of a poll / quiz.
+  content              String
+  tags                 String[]              @default([])
+  /// likeCount and uprankCount are maintained by triggers on post_likes / post_upranks.
+  likeCount            Int                   @default(0)
+  uprankCount          Int                   @default(0)
+  commentCount         Int                   @default(0)
+  /// Announcements only: who it is for. DEPARTMENT targets audienceDepartmentId, which a
+  /// trigger pins to the author's own department.
+  audience             AnnouncementAudience?
+  audienceDepartmentId String?               @db.Uuid
+  /// The ranked feed's sort key: createdAt pushed forward by upranks (post_rank_time() in
+  /// migration 20260924000000_post_types). Stored, so the ranked feed pages on a stable keyset.
+  rankedAt             DateTime              @default(now()) @db.Timestamptz(6)
+  isDeleted            Boolean               @default(false)
+  createdAt            DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime              @updatedAt @db.Timestamptz(6)
 
-  author     User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
-  comments   Comment[]
+  author             User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  university         University     @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  audienceDepartment Department?    @relation("AnnouncementDepartment", fields: [audienceDepartmentId], references: [id], onDelete: Restrict)
+  comments           Comment[]
+  likes              PostLike[]
+  upranks            PostUprank[]
+  options            PostOption[]
+  quizKey            QuizKey?
+  pollVotes          PollVote[]
+  quizAttempts       QuizAttempt[]
+  notifications      Notification[]
 
   @@index([universityId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([universityId, rankedAt(sort: Desc), id(sort: Desc)])
+  @@index([universityId, type, rankedAt(sort: Desc), id(sort: Desc)])
   @@index([category, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId])
+  @@index([audienceDepartmentId])
   @@map("posts")
+}
+
+/// One row per (post, user): the primary key is what makes a second like impossible.
+model PostLike {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_likes")
+}
+
+/// One row per (post, user). A trigger refuses upranking your own post.
+model PostUprank {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_upranks")
+}
+
+/// An answer choice of a POLL or QUIZ post. voteCount is maintained by triggers on
+/// poll_votes / quiz_attempts. Whether a quiz option is correct is NOT stored here.
+model PostOption {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  position  Int
+  text      String
+  voteCount Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post     Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  votes    PollVote[]
+  attempts QuizAttempt[]
+  quizKeys QuizKey[]
+
+  @@unique([postId, position])
+  /// Target of the (optionId, postId) foreign keys: an answer must belong to its own post.
+  @@unique([id, postId])
+  @@map("post_options")
+}
+
+/// The correct answer of a quiz, kept in its own table so nothing that reads options for
+/// the feed can pick it up by accident. Exactly one row per quiz (postId is the key).
+model QuizKey {
+  postId          String @id @db.Uuid
+  correctOptionId String @db.Uuid
+
+  post          Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  correctOption PostOption @relation(fields: [correctOptionId, postId], references: [id, postId], onDelete: Cascade)
+
+  @@index([correctOptionId, postId])
+  @@map("quiz_keys")
+}
+
+/// One vote per (poll, user) - the primary key.
+model PollVote {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  optionId  String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post   Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option PostOption @relation(fields: [optionId, postId], references: [id, postId], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@index([optionId, postId])
+  @@map("poll_votes")
+}
+
+/// One attempt per (quiz, user) - the primary key. isCorrect is computed by a trigger from
+/// quiz_keys; whatever a caller writes into it is overwritten.
+model QuizAttempt {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  optionId  String   @db.Uuid
+  isCorrect Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post   Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option PostOption @relation(fields: [optionId, postId], references: [id, postId], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@index([optionId, postId])
+  @@map("quiz_attempts")
+}
+
+/// Activity-tab notifications. The unique key makes a second notification for the same
+/// recipient, type and post impossible.
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @db.Uuid
+  actorId     String?          @db.Uuid
+  type        NotificationType
+  postId      String           @db.Uuid
+  readAt      DateTime?        @db.Timestamptz(6)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  post      Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, type, postId])
+  @@index([recipientId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([postId])
+  @@index([actorId])
+  @@map("notifications")
 }
 
 model Comment {
@@ -188,4 +441,83 @@ model Comment {
   @@index([postId, createdAt(sort: Asc), id(sort: Asc)])
   @@index([authorId])
   @@map("comments")
+}
+
+/// One table for both 1-to-1 and group chats. A DIRECT conversation carries a directKey -
+/// the two member ids sorted and joined with ":" - and the unique index on it is what makes
+/// a second direct chat between the same pair impossible, even under concurrent requests.
+model Conversation {
+  id             String           @id @default(uuid()) @db.Uuid
+  type           ConversationType
+  name           String?
+  directKey      String?          @unique
+  createdById    String?          @db.Uuid
+  /// Bumped by a trigger on every message insert; drives inbox ordering.
+  lastActivityAt DateTime         @default(now()) @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(6)
+
+  createdBy User?                @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members   ConversationMember[]
+  messages  Message[]
+  requests  MessageRequest[]
+
+  @@index([lastActivityAt(sort: Desc), id(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String           @db.Uuid
+  userId         String           @db.Uuid
+  role           ConversationRole @default(MEMBER)
+  joinedAt       DateTime         @default(now()) @db.Timestamptz(6)
+  /// Everything newer than this (and not sent by the member) counts as unread.
+  lastReadAt     DateTime?        @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @db.Uuid
+  senderId       String   @db.Uuid
+  content        String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([senderId])
+  @@map("messages")
+}
+
+/// A first-contact gate: two users with no direct conversation can only reach each other
+/// through a request. There is exactly one row per unordered pair (pairKey is unique), so a
+/// duplicate pending request - in either direction - cannot exist. A rejected row is reused
+/// if the pair ever tries again.
+model MessageRequest {
+  id             String               @id @default(uuid()) @db.Uuid
+  senderId       String               @db.Uuid
+  receiverId     String               @db.Uuid
+  pairKey        String               @unique
+  initialMessage String
+  status         MessageRequestStatus @default(PENDING)
+  conversationId String?              @db.Uuid
+  respondedAt    DateTime?            @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(6)
+
+  sender       User          @relation("MessageRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver     User          @relation("MessageRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([receiverId, status, createdAt(sort: Desc)])
+  @@index([senderId, status, createdAt(sort: Desc)])
+  @@map("message_requests")
 }

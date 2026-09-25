@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models'
-export type * from './prismaNamespace'
+export type * from '../models.js'
+export type * from './prismaNamespace.js'
 
 export const Decimal = runtime.Decimal
 
@@ -53,11 +53,23 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   University: 'University',
   Department: 'Department',
+  Branch: 'Branch',
   User: 'User',
   OtpCode: 'OtpCode',
   RefreshToken: 'RefreshToken',
   Post: 'Post',
-  Comment: 'Comment'
+  PostLike: 'PostLike',
+  PostUprank: 'PostUprank',
+  PostOption: 'PostOption',
+  QuizKey: 'QuizKey',
+  PollVote: 'PollVote',
+  QuizAttempt: 'QuizAttempt',
+  Notification: 'Notification',
+  Comment: 'Comment',
+  Conversation: 'Conversation',
+  ConversationMember: 'ConversationMember',
+  Message: 'Message',
+  MessageRequest: 'MessageRequest'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -99,10 +111,23 @@ export const DepartmentScalarFieldEnum = {
   universityId: 'universityId',
   name: 'name',
   shortName: 'shortName',
+  sortOrder: 'sortOrder',
   createdAt: 'createdAt'
 } as const
 
 export type DepartmentScalarFieldEnum = (typeof DepartmentScalarFieldEnum)[keyof typeof DepartmentScalarFieldEnum]
+
+
+export const BranchScalarFieldEnum = {
+  id: 'id',
+  departmentId: 'departmentId',
+  name: 'name',
+  shortName: 'shortName',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt'
+} as const
+
+export type BranchScalarFieldEnum = (typeof BranchScalarFieldEnum)[keyof typeof BranchScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -116,6 +141,13 @@ export const UserScalarFieldEnum = {
   universityId: 'universityId',
   departmentId: 'departmentId',
   graduationYear: 'graduationYear',
+  dateOfBirth: 'dateOfBirth',
+  gender: 'gender',
+  branchId: 'branchId',
+  namePrefix: 'namePrefix',
+  designation: 'designation',
+  avatarPublicId: 'avatarPublicId',
+  profileCompletedAt: 'profileCompletedAt',
   authProviders: 'authProviders',
   googleSub: 'googleSub',
   isActive: 'isActive',
@@ -161,18 +193,95 @@ export const PostScalarFieldEnum = {
   id: 'id',
   authorId: 'authorId',
   universityId: 'universityId',
+  type: 'type',
   category: 'category',
   title: 'title',
   content: 'content',
   tags: 'tags',
   likeCount: 'likeCount',
+  uprankCount: 'uprankCount',
   commentCount: 'commentCount',
+  audience: 'audience',
+  audienceDepartmentId: 'audienceDepartmentId',
+  rankedAt: 'rankedAt',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type PostScalarFieldEnum = (typeof PostScalarFieldEnum)[keyof typeof PostScalarFieldEnum]
+
+
+export const PostLikeScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type PostLikeScalarFieldEnum = (typeof PostLikeScalarFieldEnum)[keyof typeof PostLikeScalarFieldEnum]
+
+
+export const PostUprankScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type PostUprankScalarFieldEnum = (typeof PostUprankScalarFieldEnum)[keyof typeof PostUprankScalarFieldEnum]
+
+
+export const PostOptionScalarFieldEnum = {
+  id: 'id',
+  postId: 'postId',
+  position: 'position',
+  text: 'text',
+  voteCount: 'voteCount',
+  createdAt: 'createdAt'
+} as const
+
+export type PostOptionScalarFieldEnum = (typeof PostOptionScalarFieldEnum)[keyof typeof PostOptionScalarFieldEnum]
+
+
+export const QuizKeyScalarFieldEnum = {
+  postId: 'postId',
+  correctOptionId: 'correctOptionId'
+} as const
+
+export type QuizKeyScalarFieldEnum = (typeof QuizKeyScalarFieldEnum)[keyof typeof QuizKeyScalarFieldEnum]
+
+
+export const PollVoteScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  optionId: 'optionId',
+  createdAt: 'createdAt'
+} as const
+
+export type PollVoteScalarFieldEnum = (typeof PollVoteScalarFieldEnum)[keyof typeof PollVoteScalarFieldEnum]
+
+
+export const QuizAttemptScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  optionId: 'optionId',
+  isCorrect: 'isCorrect',
+  createdAt: 'createdAt'
+} as const
+
+export type QuizAttemptScalarFieldEnum = (typeof QuizAttemptScalarFieldEnum)[keyof typeof QuizAttemptScalarFieldEnum]
+
+
+export const NotificationScalarFieldEnum = {
+  id: 'id',
+  recipientId: 'recipientId',
+  actorId: 'actorId',
+  type: 'type',
+  postId: 'postId',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+} as const
+
+export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
 
 
 export const CommentScalarFieldEnum = {
@@ -186,6 +295,58 @@ export const CommentScalarFieldEnum = {
 } as const
 
 export type CommentScalarFieldEnum = (typeof CommentScalarFieldEnum)[keyof typeof CommentScalarFieldEnum]
+
+
+export const ConversationScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  name: 'name',
+  directKey: 'directKey',
+  createdById: 'createdById',
+  lastActivityAt: 'lastActivityAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
+
+
+export const ConversationMemberScalarFieldEnum = {
+  conversationId: 'conversationId',
+  userId: 'userId',
+  role: 'role',
+  joinedAt: 'joinedAt',
+  lastReadAt: 'lastReadAt'
+} as const
+
+export type ConversationMemberScalarFieldEnum = (typeof ConversationMemberScalarFieldEnum)[keyof typeof ConversationMemberScalarFieldEnum]
+
+
+export const MessageScalarFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  senderId: 'senderId',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
+
+
+export const MessageRequestScalarFieldEnum = {
+  id: 'id',
+  senderId: 'senderId',
+  receiverId: 'receiverId',
+  pairKey: 'pairKey',
+  initialMessage: 'initialMessage',
+  status: 'status',
+  conversationId: 'conversationId',
+  respondedAt: 'respondedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MessageRequestScalarFieldEnum = (typeof MessageRequestScalarFieldEnum)[keyof typeof MessageRequestScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { BadgeCheck, LogOut, Mail, ShieldAlert } from 'lucide-react-native';
+import { BadgeCheck, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
 import React, { useCallback } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../../components/Avatar';
+import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { PostCard } from '../../components/PostCard';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
@@ -21,7 +22,15 @@ import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
-import { isVerified, roleLabel, verificationLabel } from '../../lib/format';
+import {
+  designationLabel,
+  displayName,
+  formatDateOnly,
+  genderLabel,
+  isVerified,
+  roleLabel,
+  verificationLabel,
+} from '../../lib/format';
 import type { Post } from '../../types';
 
 export default function ProfileScreen() {
@@ -55,6 +64,7 @@ export default function ProfileScreen() {
 
   const renderPost = ({ item }: { item: Post }) => (
     <PostCard
+      authorLink={false}
       post={item}
       onComment={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
       onPress={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
@@ -96,19 +106,31 @@ export default function ProfileScreen() {
           <View>
             <View style={styles.profileCard}>
               <View style={styles.profileTop}>
-                <Avatar name={user.fullName} uri={user.avatarUrl} size={68} />
+                <Avatar name={user.fullName} uri={user.avatarUrl} size={68} role={user.role} />
 
-                <TouchableOpacity onPress={handleSignOut} style={styles.signOutBtn}>
-                  <LogOut size={15} color="#B23A3A" />
-                  <Text style={styles.signOutText}>Sign out</Text>
-                </TouchableOpacity>
+                <View style={styles.profileActions}>
+                  <TouchableOpacity
+                    onPress={() => router.push('/edit-profile')}
+                    style={styles.editBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit profile"
+                  >
+                    <PencilLine size={14} color={COLORS.primaryBrown} />
+                    <Text style={styles.editText}>Edit profile</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={handleSignOut} style={styles.signOutBtn}>
+                    <LogOut size={15} color="#B23A3A" />
+                    <Text style={styles.signOutText}>Sign out</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <View style={styles.nameRow}>
-                <Text style={styles.name}>{user.fullName}</Text>
+                <Text style={styles.name}>{displayName(user)}</Text>
                 {verified && (
                   <BadgeCheck size={17} color={COLORS.accentOrange} fill={COLORS.accentOrange} />
                 )}
+                <FacultyBadge role={user.role} size="md" />
               </View>
 
               <View style={styles.emailRow}>
@@ -124,7 +146,20 @@ export default function ProfileScreen() {
                   label="University"
                   value={user.university.shortName ?? user.university.name ?? '-'}
                 />
-                <MetaItem label="Department" value={user.department?.shortName ?? 'Not set'} />
+                <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
+                {user.role === 'FACULTY' ? (
+                  <MetaItem
+                    label="Designation"
+                    value={user.designation ? designationLabel(user.designation) : 'Not set'}
+                  />
+                ) : (
+                  <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
+                )}
+                <MetaItem
+                  label="Date of birth"
+                  value={user.dateOfBirth ? formatDateOnly(user.dateOfBirth) : 'Not set'}
+                />
+                <MetaItem label="Gender" value={user.gender ? genderLabel(user.gender) : 'Not set'} />
                 <MetaItem
                   label="Graduation"
                   value={user.graduationYear ? String(user.graduationYear) : 'Not set'}
@@ -207,6 +242,23 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
+  profileActions: { alignItems: 'flex-end', gap: 8 },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.borderBeige,
+    backgroundColor: COLORS.lightBeige,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
+  },
+  editText: {
+    fontSize: 12,
+    color: COLORS.primaryBrown,
+    fontWeight: FONTS.bold as any,
+    marginLeft: 5,
+  },
   signOutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -223,7 +275,7 @@ const styles = StyleSheet.create({
     fontWeight: FONTS.bold as any,
     marginLeft: 5,
   },
-  nameRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 12, rowGap: 4 },
   name: {
     fontSize: 19,
     fontWeight: FONTS.bold as any,

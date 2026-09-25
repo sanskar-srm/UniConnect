@@ -1,84 +1,206 @@
-import { useRouter } from 'expo-router';
-import { BellOff, MessageSquare } from 'lucide-react-native';
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { BellOff, Megaphone, MessageSquare } from 'lucide-react-native';
+import React, { useCallback } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Avatar } from '../../components/Avatar';
+import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
+import { ErrorState } from '../../components/StateViews';
 import { COLORS, FONTS } from '../../constants/theme';
+import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useFeed } from '../../hooks/useFeed';
-import { useAuth } from '../../context/AuthContext';
-import { timeAgo } from '../../lib/format';
+import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from '../../hooks/useNotifications';
+import { audienceLabel, displayName, timeAgo } from '../../lib/format';
+import type { ActivityNotification } from '../../types';
 
 /**
- * There is no notifications endpoint yet, so this screen shows nothing invented. What it
- * can show honestly is real activity on the current user's own posts, read from the feed API.
+ * Activity: notifications the server wrote for this account (faculty announcements, sent to
+ * their audience when posted), then discussion on the account's own posts. Nothing here is
+ * invented; opening the tab marks notifications read, and unread rows stay highlighted for
+ * this visit.
  */
 export default function ActivityScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { onScrollHandler } = useNavbarScroll();
 
-  const { posts, isLoading } = useFeed({ authorId: user?.id ?? null, live: false });
+  const notificationsQuery = useNotifications();
+  const unread = useUnreadNotificationCount();
+  const markRead = useMarkNotificationsRead();
+  const { notifications } = notificationsQuery;
+
+  const { posts, isLoading: repliesLoading, refetch: refetchReplies } = useFeed({
+    authorId: user?.id ?? null,
+    live: false,
+  });
   const discussed = posts.filter((post) => post.commentCount > 0);
+
+  const unreadCount = unread.data ?? 0;
+  const markReadNow = markRead.mutate;
+  // Mark read only once the list is on screen, so the rows that were new keep their
+  // highlight for this visit (they arrived with readAt still empty).
+  const listReady = notificationsQuery.isSuccess && !notificationsQuery.isFetching;
+  useFocusEffect(
+    useCallback(() => {
+      if (unreadCount > 0 && listReady) markReadNow();
+    }, [unreadCount, listReady, markReadNow]),
+  );
+
+  const openPost = (postId: string) => router.push({ pathname: '/comments', params: { postId } });
+
+  const renderNotification = ({ item }: { item: ActivityNotification }) => {
+    const actor = item.actor;
+    const audience = item.post.audience
+      ? audienceLabel(item.post.audience, item.post.audienceDepartment?.name).toLowerCase()
+      : null;
+    return (
+      <TouchableOpacity
+        style={[styles.row, !item.readAt && styles.rowUnread]}
+        activeOpacity={0.85}
+        onPress={() => openPost(item.post.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`${actor ? displayName(actor) : 'Faculty'} posted an announcement${item.readAt ? '' : ', unread'}`}
+      >
+        <View style={styles.avatarWrap}>
+          {actor ? (
+            <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} />
+          ) : (
+            <View style={styles.rowIcon}>
+              <Megaphone size={16} color={COLORS.facultyBlue} />
+            </View>
+          )}
+          <View style={styles.kindBadge}>
+            <Megaphone size={10} color={COLORS.whiteText} />
+          </View>
+        </View>
+
+        <View style={{ flex: 1 }}>
+          <View style={styles.titleRow}>
+            <Text style={styles.rowTitle} numberOfLines={1}>
+              {actor ? displayName(actor) : 'A faculty member'}
+            </Text>
+            {actor ? <FacultyBadge role={actor.role} /> : null}
+          </View>
+          <Text style={styles.rowAction}>
+            posted an announcement{audience ? ` for ${audience}` : ''}
+          </Text>
+          {item.post.title ? (
+            <Text style={styles.rowHeadline} numberOfLines={1}>
+              {item.post.title}
+            </Text>
+          ) : null}
+          <Text style={styles.rowBody} numberOfLines={2}>
+            {item.post.excerpt}
+          </Text>
+          <Text style={styles.rowTime}>{timeAgo(item.createdAt)}</Text>
+        </View>
+        {!item.readAt ? <View style={styles.unreadDot} /> : null}
+      </TouchableOpacity>
+    );
+  };
+
+  const header = (
+    <Text style={styles.sectionTitle}>Announcements</Text>
+  );
+
+  const footer = (
+    <View>
+      {notificationsQuery.isFetchingNextPage ? (
+        <ActivityIndicator style={{ marginVertical: 14 }} color={COLORS.accentOrange} />
+      ) : null}
+
+      <Text style={[styles.sectionTitle, { marginTop: 18 }]}>Replies on your posts</Text>
+      {discussed.length > 0 ? (
+        discussed.map((post) => (
+          <TouchableOpacity
+            key={post.id}
+            style={styles.row}
+            activeOpacity={0.85}
+            onPress={() => openPost(post.id)}
+          >
+            <View style={styles.rowIcon}>
+              <MessageSquare size={16} color={COLORS.primaryBrown} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>
+                {post.commentCount} {post.commentCount === 1 ? 'reply' : 'replies'} on your post
+              </Text>
+              <Text style={styles.rowBody} numberOfLines={2}>
+                {post.title ?? post.content}
+              </Text>
+              <Text style={styles.rowTime}>{timeAgo(post.updatedAt)}</Text>
+            </View>
+          </TouchableOpacity>
+        ))
+      ) : (
+        <Text style={styles.emptyLine}>
+          {repliesLoading ? 'Loading...' : 'When someone comments on your posts, it shows up here.'}
+        </Text>
+      )}
+
+      <View style={styles.noticeCard}>
+        <Text style={styles.noticeTitle}>Not built yet</Text>
+        <Text style={styles.noticeBody}>
+          Push notifications (alerts while the app is closed), mentions and follow requests are
+          not part of this build. Announcements arrive here while the app is open. Messages and
+          message requests live in Chats.
+        </Text>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingWrapper>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Activity</Text>
-          <Text style={styles.headerSubtitle}>Discussion on the posts you wrote</Text>
+          <Text style={styles.headerSubtitle}>Announcements for you, and discussion on your posts</Text>
         </View>
 
-        <ScrollView
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => item.id}
+          renderItem={renderNotification}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
-        >
-          {discussed.length > 0 ? (
-            discussed.map((post) => (
-              <TouchableOpacity
-                key={post.id}
-                style={styles.row}
-                activeOpacity={0.85}
-                onPress={() => router.push({ pathname: '/comments', params: { postId: post.id } })}
-              >
-                <View style={styles.rowIcon}>
-                  <MessageSquare size={16} color={COLORS.primaryBrown} />
-                </View>
-
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>
-                    {post.commentCount} {post.commentCount === 1 ? 'reply' : 'replies'} on your post
-                  </Text>
-                  <Text style={styles.rowBody} numberOfLines={2}>
-                    {post.title ?? post.content}
-                  </Text>
-                  <Text style={styles.rowTime}>{timeAgo(post.updatedAt)}</Text>
-                </View>
-              </TouchableOpacity>
-            ))
-          ) : (
-            <View style={styles.empty}>
-              <BellOff size={30} color={COLORS.mutedText} />
-              <Text style={styles.emptyTitle}>
-                {isLoading ? 'Loading activity...' : 'Nothing here yet'}
-              </Text>
-              <Text style={styles.emptyText}>
-                When someone comments on your posts, it shows up here.
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.noticeCard}>
-            <Text style={styles.noticeTitle}>Not built yet</Text>
-            <Text style={styles.noticeBody}>
-              Push notifications, mentions, direct messages and follow requests need API
-              endpoints that do not exist in this build. Nothing on this screen is mocked.
-            </Text>
-          </View>
-        </ScrollView>
+          refreshControl={
+            <RefreshControl
+              refreshing={notificationsQuery.isRefetching && !notificationsQuery.isFetchingNextPage}
+              onRefresh={() => {
+                void notificationsQuery.refetch();
+                void refetchReplies();
+              }}
+              tintColor={COLORS.accentOrange}
+              colors={[COLORS.accentOrange]}
+            />
+          }
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (notificationsQuery.hasNextPage && !notificationsQuery.isFetchingNextPage) {
+              void notificationsQuery.fetchNextPage();
+            }
+          }}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            notificationsQuery.isLoading ? (
+              <ActivityIndicator style={{ marginVertical: 18 }} color={COLORS.accentOrange} />
+            ) : notificationsQuery.isError ? (
+              <ErrorState error={notificationsQuery.error} onRetry={() => void notificationsQuery.refetch()} />
+            ) : (
+              <View style={styles.empty}>
+                <BellOff size={26} color={COLORS.mutedText} />
+                <Text style={styles.emptyText}>
+                  No announcements yet. When faculty post one for you, it shows up here.
+                </Text>
+              </View>
+            )
+          }
+          ListFooterComponent={footer}
+        />
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
@@ -96,6 +218,14 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: FONTS.bold as any, color: COLORS.primaryDark },
   headerSubtitle: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
   content: { padding: 16, paddingBottom: 110 },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: FONTS.bold as any,
+    color: COLORS.mutedText,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    marginBottom: 10,
+  },
   row: {
     flexDirection: 'row',
     backgroundColor: COLORS.cardBackground,
@@ -104,6 +234,21 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderBeige,
     padding: 14,
     marginBottom: 10,
+  },
+  rowUnread: { borderColor: COLORS.facultyBlueBorder, backgroundColor: COLORS.facultyBlueSoft },
+  avatarWrap: { marginRight: 12, position: 'relative' },
+  kindBadge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.facultyBlue,
+    borderWidth: 2,
+    borderColor: COLORS.cardBackground,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rowIcon: {
     width: 34,
@@ -114,24 +259,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  rowTitle: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.darkText },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  rowTitle: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.darkText, flexShrink: 1 },
+  rowAction: { fontSize: 12.5, color: COLORS.secondaryText, marginTop: 1 },
+  rowHeadline: { fontSize: 13, fontWeight: FONTS.semibold as any, color: COLORS.darkText, marginTop: 5 },
   rowBody: { fontSize: 12.5, color: COLORS.secondaryText, marginTop: 3, lineHeight: 18 },
   rowTime: { fontSize: 11, color: COLORS.mutedText, marginTop: 5 },
-  empty: { alignItems: 'center', paddingVertical: 40 },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginTop: 12,
+  unreadDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.facultyBlue,
+    marginLeft: 8,
+    marginTop: 4,
   },
+  empty: { alignItems: 'center', paddingVertical: 22 },
   emptyText: {
     fontSize: 12.5,
     color: COLORS.mutedText,
-    marginTop: 4,
+    marginTop: 8,
     textAlign: 'center',
-    paddingHorizontal: 30,
+    paddingHorizontal: 24,
     lineHeight: 18,
   },
+  emptyLine: { fontSize: 12.5, color: COLORS.mutedText, lineHeight: 18, marginBottom: 6 },
   noticeCard: {
     marginTop: 18,
     backgroundColor: COLORS.subCardBackground,

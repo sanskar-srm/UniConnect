@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { GraduationCap, Mail, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, GraduationCap, Mail } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,32 +13,53 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
+import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig, useUniversities } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
 import { API_URL } from '../../lib/config';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Step 1: the university email. Only the two university domains get a code - the server
+ * enforces that and decides Student or Faculty from the domain; this screen just says so
+ * up front. New and returning users use the same step: the server knows which they are.
+ */
 export default function SignInScreen() {
   const router = useRouter();
-  const { requestOtp, sessionExpired } = useAuth();
+  const { requestOtp } = useAuth();
   const { data: config } = useAuthConfig();
   const { data: universities } = useUniversities();
 
   const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [needsName, setNeedsName] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const verifiedDomains = (universities ?? [])
-    .flatMap((university) => university.emailDomains)
-    .slice(0, 3);
+  const studentDomains = [...new Set((universities ?? []).flatMap((university) => university.emailDomains))];
+  const facultyDomains = [...new Set((universities ?? []).flatMap((university) => university.facultyEmailDomains))];
+  const knownDomains = [...studentDomains, ...facultyDomains];
 
   const handleContinue = async () => {
+    // Same normalisation the server applies: surrounding spaces and case never matter.
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
       setError('Enter your university email address.');
+      return;
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError('That does not look like an email address.');
+      return;
+    }
+    const domain = trimmedEmail.slice(trimmedEmail.lastIndexOf('@') + 1);
+    if (knownDomains.length > 0 && !knownDomains.includes(domain)) {
+      setError(
+        `Use your university email: ${[
+          ...studentDomains.map((item) => `@${item} (students)`),
+          ...facultyDomains.map((item) => `@${item} (faculty)`),
+        ].join(' or ')}.`,
+      );
       return;
     }
 
@@ -47,10 +67,7 @@ export default function SignInScreen() {
     setError(null);
 
     try {
-      const result = await requestOtp({
-        email: trimmedEmail,
-        ...(needsName && fullName.trim() ? { fullName: fullName.trim() } : {}),
-      });
+      const result = await requestOtp({ email: trimmedEmail });
 
       router.push({
         pathname: '/(auth)/verify',
@@ -62,17 +79,7 @@ export default function SignInScreen() {
         },
       });
     } catch (caught) {
-      if (caught instanceof ApiError) {
-        // The server is the one that knows whether this email already has an account.
-        if (caught.message.toLowerCase().includes('fullname')) {
-          setNeedsName(true);
-          setError('First time here - tell us your name to create your account.');
-        } else {
-          setError(caught.message);
-        }
-      } else {
-        setError('Something went wrong. Try again.');
-      }
+      setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -80,12 +87,18 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingWrapper dismissOnTouchOutside>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'))}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
+          <ArrowLeft size={20} color={COLORS.primaryDark} />
+        </TouchableOpacity>
+      </View>
+      <KeyboardAvoidingWrapper dismissOnTouchOutside>
+        <KeyboardAwareScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.logoBadge}>
             <GraduationCap size={28} color={COLORS.whiteText} />
           </View>
@@ -95,18 +108,11 @@ export default function SignInScreen() {
           </Text>
           <Text style={styles.subtitle}>VERIFIED ACADEMIC NETWORK</Text>
 
-          {sessionExpired && (
-            <View style={styles.noticeBanner}>
-              <Text style={styles.noticeText}>
-                Your session expired. Sign in again to continue.
-              </Text>
-            </View>
-          )}
-
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Sign in with your university email</Text>
+            <Text style={styles.cardTitle}>Enter your university email</Text>
             <Text style={styles.cardSubtitle}>
-              We send a {config?.otpLength ?? 6}-digit code. No passwords, ever.
+              We send a {config?.otpLength ?? 6}-digit code. New here? The same code creates your
+              account.
             </Text>
 
             <View style={styles.inputWrapper}>
@@ -124,24 +130,12 @@ export default function SignInScreen() {
                 autoCorrect={false}
                 keyboardType="email-address"
                 textContentType="emailAddress"
+                autoComplete="email"
+                returnKeyType="send"
+                onSubmitEditing={() => void handleContinue()}
                 editable={!submitting}
               />
             </View>
-
-            {needsName && (
-              <View style={styles.inputWrapper}>
-                <ShieldCheck size={16} color={COLORS.mutedText} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Your full name"
-                  placeholderTextColor={COLORS.mutedText}
-                  value={fullName}
-                  onChangeText={setFullName}
-                  autoCapitalize="words"
-                  editable={!submitting}
-                />
-              </View>
-            )}
 
             {error && <Text style={styles.errorText}>{error}</Text>}
 
@@ -161,15 +155,23 @@ export default function SignInScreen() {
             <GoogleSignInButton />
           </View>
 
-          {verifiedDomains.length > 0 && (
-            <Text style={styles.footerNote}>
-              Verified domains: {verifiedDomains.join(', ')}. Other addresses can sign in but
-              stay limited until manually verified.
-            </Text>
+          {knownDomains.length > 0 && (
+            <View style={styles.domainCard}>
+              {studentDomains.map((domain) => (
+                <Text key={`s-${domain}`} style={styles.domainLine}>
+                  <Text style={styles.domainRole}>Students </Text>@{domain}
+                </Text>
+              ))}
+              {facultyDomains.map((domain) => (
+                <Text key={`f-${domain}`} style={styles.domainLine}>
+                  <Text style={styles.domainRole}>Faculty </Text>@{domain}
+                </Text>
+              ))}
+            </View>
           )}
 
           <Text style={styles.apiNote}>API: {API_URL}</Text>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
@@ -177,6 +179,17 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF7F2' },
+  header: { paddingHorizontal: 16, paddingTop: 8 },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.cardBackground,
+    borderWidth: 1,
+    borderColor: COLORS.borderBeige,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   logoBadge: {
     width: 56,
@@ -205,15 +218,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginBottom: 24,
   },
-  noticeBanner: {
-    backgroundColor: COLORS.subCardBackground,
-    borderColor: '#F5DCA8',
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 14,
-  },
-  noticeText: { fontSize: 12, color: COLORS.grantText, fontWeight: FONTS.semibold as any },
   card: {
     backgroundColor: COLORS.cardBackground,
     borderRadius: 18,
@@ -255,13 +259,13 @@ const styles = StyleSheet.create({
     fontWeight: FONTS.bold as any,
     fontSize: 14,
   },
-  footerNote: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    textAlign: 'center',
-    marginTop: 18,
-    lineHeight: 16,
+  domainCard: {
+    marginTop: 16,
+    alignSelf: 'center',
+    alignItems: 'center',
   },
+  domainLine: { fontSize: 11.5, color: COLORS.secondaryText, lineHeight: 18 },
+  domainRole: { fontWeight: FONTS.bold as any, color: COLORS.mutedText },
   apiNote: {
     fontSize: 10,
     color: COLORS.mutedText,

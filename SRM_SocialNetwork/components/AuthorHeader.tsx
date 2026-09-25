@@ -2,9 +2,10 @@ import { BadgeCheck } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS, FONTS } from '../constants/theme';
-import { isVerified, roleLabel, timeAgo } from '../lib/format';
+import { designationLabel, displayName, isVerified, roleLabel, timeAgo } from '../lib/format';
 import type { PostAuthor } from '../types';
 import { Avatar } from './Avatar';
+import { FacultyBadge } from './FacultyBadge';
 
 interface AuthorHeaderProps {
   author: PostAuthor;
@@ -25,13 +26,15 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
 
   return (
     <TouchableOpacity
-      activeOpacity={onPress ? 0.9 : 1}
+      activeOpacity={onPress ? 0.7 : 1}
       onPress={onPress}
       disabled={!onPress}
       style={styles.container}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `Open ${displayName(author)}'s profile` : undefined}
     >
       <View style={styles.avatarWrapper}>
-        <Avatar name={author.fullName} uri={author.avatarUrl} size={44} />
+        <Avatar name={author.fullName} uri={author.avatarUrl} size={44} role={author.role} />
         {verified && (
           <View style={styles.verifiedBadgeContainer}>
             <BadgeCheck size={14} color="#FFFFFF" fill={COLORS.accentOrange} />
@@ -41,9 +44,12 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
 
       <View style={styles.infoContainer}>
         <View style={styles.nameRow}>
-          <Text style={styles.nameText} numberOfLines={1}>
-            {author.fullName}
-          </Text>
+          <View style={styles.nameGroup}>
+            <Text style={styles.nameText} numberOfLines={1}>
+              {displayName(author)}
+            </Text>
+            <FacultyBadge role={author.role} />
+          </View>
           {badgeLabel && (
             <View
               style={[
@@ -58,7 +64,9 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
 
         <Text style={styles.deptText} numberOfLines={1}>
           {author.department?.shortName ?? 'No department'} •{' '}
-          <Text style={styles.roleText}>{roleLabel(author.role).toUpperCase()}</Text>
+          <Text style={styles.roleText}>
+            {(author.designation ? designationLabel(author.designation) : roleLabel(author.role)).toUpperCase()}
+          </Text>
         </Text>
 
         <Text style={styles.timeText}>{timeAgo(createdAt)}</Text>
@@ -79,6 +87,7 @@ const styles = StyleSheet.create({
   },
   infoContainer: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  nameGroup: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   nameText: {
     fontSize: 15,
     fontWeight: FONTS.bold as any,

@@ -3,8 +3,6 @@ import { ArrowLeft, MailCheck } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
+import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig } from '../../hooks/useMeta';
@@ -62,7 +61,8 @@ export default function VerifyScreen() {
 
     try {
       await verifyOtp(params.email, value);
-      // The root navigator swaps to (tabs) as soon as auth status flips.
+      // The root navigator takes it from here: registration for an account that has not
+      // finished it (Student or Faculty form, by email domain), otherwise the app.
     } catch (caught) {
       setCode('');
       setError(caught instanceof ApiError ? caught.message : 'Verification failed. Try again.');
@@ -105,7 +105,7 @@ export default function VerifyScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.iconBadge}>
             <MailCheck size={26} color={COLORS.whiteText} />
           </View>
@@ -172,7 +172,7 @@ export default function VerifyScreen() {
                   : 'Resend code'}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );

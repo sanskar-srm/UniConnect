@@ -24,6 +24,8 @@ interface AuthContextValue {
   signInWithGoogle: (idToken: string) => Promise<CurrentUser>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Adopt the user object returned by a profile save, without another round trip. */
+  applyUser: (user: CurrentUser) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -125,6 +127,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
         await clearSession(false);
+      },
+
+      applyUser: (next) => {
+        if (mounted.current) setUser(next);
       },
 
       refreshUser: async () => {

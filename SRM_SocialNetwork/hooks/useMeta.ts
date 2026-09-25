@@ -11,6 +11,15 @@ export function useCategories() {
   });
 }
 
+/** Post types for the feed filter - from the server enum, so new types appear without an app change. */
+export function usePostTypes() {
+  return useQuery({
+    queryKey: queryKeys.postTypes,
+    queryFn: () => api.listPostTypes(),
+    staleTime: 60 * 60_000,
+  });
+}
+
 export function useAuthConfig() {
   return useQuery({
     queryKey: queryKeys.authConfig,
@@ -24,6 +33,20 @@ export function useUniversities() {
   return useQuery({
     queryKey: queryKeys.universities,
     queryFn: () => api.listUniversities(),
+    staleTime: 60 * 60_000,
+  });
+}
+
+/**
+ * Departments (in form order) with their branches, from the database for the user's own
+ * university - never a local list. Branch is a dependent field: only a department with
+ * branches offers one.
+ */
+export function useDepartments(universityId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.departments(universityId ?? 'none'),
+    queryFn: () => api.listDepartments(universityId as string),
+    enabled: Boolean(universityId),
     staleTime: 60 * 60_000,
   });
 }

@@ -14,12 +14,12 @@ import * as process from 'node:process'
 import * as path from 'node:path'
 
 import * as runtime from "@prisma/client/runtime/client"
-import * as $Enums from "./enums"
-import * as $Class from "./internal/class"
-import * as Prisma from "./internal/prismaNamespace"
+import * as $Enums from "./enums.js"
+import * as $Class from "./internal/class.js"
+import * as Prisma from "./internal/prismaNamespace.js"
 
-export * as $Enums from './enums'
-export * from "./enums"
+export * as $Enums from './enums.js'
+export * from "./enums.js"
 /**
  * ## Prisma Client
  * 
@@ -50,6 +50,12 @@ export type University = Prisma.UniversityModel
  */
 export type Department = Prisma.DepartmentModel
 /**
+ * Model Branch
+ * A branch within a department (e.g. Engineering -> CSE CORE). A department with no
+ * branches simply has none, and its students leave branch empty.
+ */
+export type Branch = Prisma.BranchModel
+/**
  * Model User
  * 
  */
@@ -70,7 +76,71 @@ export type RefreshToken = Prisma.RefreshTokenModel
  */
 export type Post = Prisma.PostModel
 /**
+ * Model PostLike
+ * One row per (post, user): the primary key is what makes a second like impossible.
+ */
+export type PostLike = Prisma.PostLikeModel
+/**
+ * Model PostUprank
+ * One row per (post, user). A trigger refuses upranking your own post.
+ */
+export type PostUprank = Prisma.PostUprankModel
+/**
+ * Model PostOption
+ * An answer choice of a POLL or QUIZ post. voteCount is maintained by triggers on
+ * poll_votes / quiz_attempts. Whether a quiz option is correct is NOT stored here.
+ */
+export type PostOption = Prisma.PostOptionModel
+/**
+ * Model QuizKey
+ * The correct answer of a quiz, kept in its own table so nothing that reads options for
+ * the feed can pick it up by accident. Exactly one row per quiz (postId is the key).
+ */
+export type QuizKey = Prisma.QuizKeyModel
+/**
+ * Model PollVote
+ * One vote per (poll, user) - the primary key.
+ */
+export type PollVote = Prisma.PollVoteModel
+/**
+ * Model QuizAttempt
+ * One attempt per (quiz, user) - the primary key. isCorrect is computed by a trigger from
+ * quiz_keys; whatever a caller writes into it is overwritten.
+ */
+export type QuizAttempt = Prisma.QuizAttemptModel
+/**
+ * Model Notification
+ * Activity-tab notifications. The unique key makes a second notification for the same
+ * recipient, type and post impossible.
+ */
+export type Notification = Prisma.NotificationModel
+/**
  * Model Comment
  * 
  */
 export type Comment = Prisma.CommentModel
+/**
+ * Model Conversation
+ * One table for both 1-to-1 and group chats. A DIRECT conversation carries a directKey -
+ * the two member ids sorted and joined with ":" - and the unique index on it is what makes
+ * a second direct chat between the same pair impossible, even under concurrent requests.
+ */
+export type Conversation = Prisma.ConversationModel
+/**
+ * Model ConversationMember
+ * 
+ */
+export type ConversationMember = Prisma.ConversationMemberModel
+/**
+ * Model Message
+ * 
+ */
+export type Message = Prisma.MessageModel
+/**
+ * Model MessageRequest
+ * A first-contact gate: two users with no direct conversation can only reach each other
+ * through a request. There is exactly one row per unordered pair (pairKey is unique), so a
+ * duplicate pending request - in either direction - cannot exist. A rejected row is reused
+ * if the pair ever tries again.
+ */
+export type MessageRequest = Prisma.MessageRequestModel

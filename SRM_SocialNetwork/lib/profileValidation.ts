@@ -1,0 +1,95 @@
+import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../types';
+
+/**
+ * One set of rules for Student registration, Faculty registration and Edit Profile. They
+ * mirror the server (Backend/src/services/profile.service.ts and schemas/profile.schema.ts);
+ * the server re-checks all of them, this just lets the form say what is wrong before a round
+ * trip.
+ *
+ *   Student: name, department, branch (when the department has branches), gender
+ *   Faculty: name, prefix, department, designation, gender
+ */
+
+export const MIN_PROFILE_AGE_YEARS = 15;
+export const EARLIEST_BIRTH_YEAR = 1900;
+
+export interface ProfileFormValues {
+  fullName: string;
+  /** YYYY-MM-DD, or '' when not chosen. Optional; only offered in Edit Profile. */
+  dateOfBirth: string;
+  departmentId: string | null;
+  /** Students only; cleared whenever the department changes. */
+  branchId: string | null;
+  /** Faculty only. */
+  namePrefix: NamePrefix | null;
+  designation: FacultyDesignation | null;
+  gender: Gender | null;
+  /** True when a photo is already on the profile or a new one has been picked. */
+  hasPhoto: boolean;
+}
+
+export interface ProfileRuleOptions {
+  /** The account's role, as the server set it from the verified email domain. */
+  role: ProfileRole;
+  requireDepartment: boolean;
+  /** Whether the chosen department has branches (Engineering does, the others do not). */
+  departmentHasBranches: boolean;
+  requirePhoto: boolean;
+}
+
+export type ProfileFieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
+
+export function toDateOnly(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** The most recent date of birth allowed today. */
+export function latestBirthDate(): Date {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - MIN_PROFILE_AGE_YEARS);
+  return date;
+}
+
+function validateDateOfBirth(value: string): string | undefined {
+  if (!value) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Choose your date of birth';
+
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return 'That date does not exist';
+  }
+  if (year < EARLIEST_BIRTH_YEAR) return 'Date of birth is too far in the past';
+  if (value > toDateOnly(latestBirthDate())) return `You must be at least ${MIN_PROFILE_AGE_YEARS} years old`;
+  return undefined;
+}
+
+export function validateProfile(values: ProfileFormValues, rules: ProfileRuleOptions): ProfileFieldErrors {
+  const errors: ProfileFieldErrors = {};
+  const name = values.fullName.trim();
+
+  if (name.length < 2) errors.fullName = 'Enter your full name';
+  else if (name.length > 120) errors.fullName = 'Name is too long';
+
+  const dob = validateDateOfBirth(values.dateOfBirth);
+  if (dob) errors.dateOfBirth = dob;
+
+  if (rules.requireDepartment && !values.departmentId) errors.departmentId = 'Choose your department';
+
+  if (rules.role === 'FACULTY') {
+    if (!values.namePrefix) errors.namePrefix = 'Choose your prefix';
+    if (!values.designation) errors.designation = 'Choose your designation';
+  } else if (rules.departmentHasBranches && !values.branchId) {
+    errors.branchId = 'Choose your branch';
+  }
+
+  if (!values.gender) errors.gender = 'Choose an option';
+  if (rules.requirePhoto && !values.hasPhoto) errors.hasPhoto = 'Add a profile photo';
+  return errors;
+}
+
+export function hasErrors(errors: ProfileFieldErrors): boolean {
+  return Object.keys(errors).length > 0;
+}

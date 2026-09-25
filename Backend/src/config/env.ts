@@ -40,6 +40,22 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   GOOGLE_CLIENT_IDS: z.string().default(""),
 
+  // Profile photos. All three credentials together enable uploads; none of them means photo
+  // upload is switched off. There are deliberately no defaults - these come from the
+  // Cloudinary dashboard and must never be guessed.
+  CLOUDINARY_CLOUD_NAME: z.string().trim().default(""),
+  CLOUDINARY_API_KEY: z.string().trim().default(""),
+  CLOUDINARY_API_SECRET: z.string().trim().default(""),
+  /** Optional folder prefix for profile photos, e.g. "uniconnect/avatars". Empty = none. */
+  CLOUDINARY_AVATAR_FOLDER: z
+    .string()
+    .trim()
+    .default("")
+    .transform((v) => v.replace(/^\/+|\/+$/g, "")),
+  /** Only ever changed to point tests at a local stand-in for Cloudinary. */
+  CLOUDINARY_API_BASE_URL: z.string().url().default("https://api.cloudinary.com/v1_1"),
+  PROFILE_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
+
   CORS_ORIGINS: z.string().default("*"),
   TRUST_PROXY: z
     .string()
@@ -60,6 +76,18 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 
+const cloudinaryKeys = [raw.CLOUDINARY_CLOUD_NAME, raw.CLOUDINARY_API_KEY, raw.CLOUDINARY_API_SECRET];
+const cloudinarySet = cloudinaryKeys.filter(Boolean).length;
+if (cloudinarySet !== 0 && cloudinarySet !== 3) {
+  // A half-configured Cloudinary would fail on the first photo upload, far from the cause.
+  // eslint-disable-next-line no-console
+  console.error(
+    "Invalid environment configuration:\n  - CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and " +
+      "CLOUDINARY_API_SECRET must be set together (or all left empty to disable photo upload).",
+  );
+  process.exit(1);
+}
+
 export const env = {
   ...raw,
   isProduction: raw.NODE_ENV === "production",
@@ -68,6 +96,8 @@ export const env = {
   corsOrigins: raw.CORS_ORIGINS === "*" ? "*" : csv(raw.CORS_ORIGINS),
   /** OTP codes are only ever echoed back to the client outside production. */
   exposeOtpInResponse: raw.OTP_EXPOSE_IN_RESPONSE && raw.NODE_ENV !== "production",
+  /** Profile photo upload is available only when Cloudinary is fully configured. */
+  photoUploadsEnabled: cloudinarySet === 3,
 } as const;
 
 export type Env = typeof env;

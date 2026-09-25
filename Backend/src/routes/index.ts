@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { authRouter } from "./auth.routes";
+import { conversationRouter, messageRequestRouter, userRouter } from "./chat.routes";
+import { notificationRouter } from "./notification.routes";
 import { commentRouter, postRouter } from "./post.routes";
+import { profileRouter } from "./profile.routes";
 import { metaRouter, universityRouter } from "./university.routes";
 
 export const apiRouter: Router = Router();
@@ -10,3 +13,9 @@ apiRouter.use("/posts", postRouter);
 apiRouter.use("/comments", commentRouter);
 apiRouter.use("/universities", universityRouter);
 apiRouter.use("/meta", metaRouter);
+// Before /users so "/users/me/..." never reaches the "/users/:id" route.
+apiRouter.use("/users/me", profileRouter);
+apiRouter.use("/users", userRouter);
+apiRouter.use("/conversations", conversationRouter);
+apiRouter.use("/message-requests", messageRequestRouter);
+apiRouter.use("/notifications", notificationRouter);

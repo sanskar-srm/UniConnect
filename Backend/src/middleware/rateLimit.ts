@@ -58,3 +58,58 @@ export const globalLimiter = rateLimit({
   limit: 300,
   handler: rejectWith("Too many requests."),
 });
+
+/** Keyed per account rather than per IP: a campus Wi-Fi NAT puts many students on one IP.
+ *  These limiters run after requireAuth, so currentUser is always set. */
+function userKey(req: Request): string {
+  return req.currentUser?.id ?? ipKeyGenerator(req.ip ?? "");
+}
+
+export const messageLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 60,
+  keyGenerator: userKey,
+  handler: rejectWith("You are sending messages too quickly. Slow down."),
+});
+
+export const messageRequestLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many message requests. Try again later."),
+});
+
+export const searchLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 90,
+  keyGenerator: userKey,
+  handler: rejectWith("Searching too quickly. Slow down."),
+});
+
+export const photoUploadLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many photo uploads. Try again later."),
+});
+
+export const profileWriteLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 30,
+  keyGenerator: userKey,
+  handler: rejectWith("You are saving your profile too quickly. Slow down."),
+});
+
+/** Likes, upranks, poll votes and quiz answers: quick taps, so a generous per-user bucket. */
+export const reactionLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 1000,
+  limit: 120,
+  keyGenerator: userKey,
+  handler: rejectWith("You are reacting too quickly. Slow down."),
+});

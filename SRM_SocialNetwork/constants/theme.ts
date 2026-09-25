@@ -22,6 +22,18 @@ export const COLORS = {
   cardBackground: '#FFFFFF',
   shadow: 'rgba(56,39,30,0.04)',
   shadowHover: 'rgba(56,39,30,0.06)',
+
+  // Faculty identity - the one deliberate non-brown accent, so it reads at a glance.
+  facultyBlue: '#2563EB',
+  facultyBlueSoft: '#EAF1FE',
+  facultyBlueBorder: '#BFD3FB',
+
+  // Reactions and results.
+  likeRed: '#D6456B',
+  successGreen: '#2E7D4F',
+  successGreenSoft: '#E7F4EC',
+  errorRed: '#B23A3A',
+  errorRedSoft: '#FDF4F4',
 };
 
 export const FONTS = {

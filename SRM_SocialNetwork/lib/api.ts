@@ -1,16 +1,29 @@
 import { API_URL } from './config';
 import { tokenStorage } from './storage';
 import type {
+  ActivityNotification,
   AuthConfig,
   AuthSession,
+  ChatMessage,
   Comment,
+  ConversationDetail,
+  ConversationSummary,
+  CreatePostInput,
+  CreateRequestResult,
   CurrentUser,
+  DepartmentRef,
+  MessageRequest,
   OtpRequestResult,
   Paginated,
+  PhotoUploadTicket,
   Post,
   PostCategory,
+  PostType,
+  SaveProfileInput,
   SessionTokens,
   University,
+  UserCard,
+  UserProfileResponse,
 } from '../types';
 
 export class ApiError extends Error {
@@ -44,7 +57,7 @@ export function setSessionExpiredHandler(handler: SessionExpiredHandler | null) 
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Set false for the public endpoints (auth, universities, categories). */
   auth?: boolean;
@@ -110,6 +123,17 @@ async function refreshAccessToken(): Promise<string | null> {
   })();
 
   return refreshInFlight;
+}
+
+/**
+ * For callers outside `request()` - the realtime socket - that need a token to present.
+ * `forceRefresh` goes through the same single-flight refresh, so it can never race the
+ * HTTP client into tripping refresh-token reuse detection.
+ */
+export async function getAccessToken(forceRefresh = false): Promise<string | null> {
+  if (forceRefresh) return refreshAccessToken();
+  const stored = await tokenStorage.read();
+  return stored?.accessToken ?? null;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -185,12 +209,8 @@ export const api = {
     return res.data;
   },
 
-  async requestOtp(input: {
-    email: string;
-    fullName?: string;
-    departmentId?: string;
-    graduationYear?: number;
-  }): Promise<OtpRequestResult> {
+  /** Only university addresses get a code; the server says which domains it accepts. */
+  async requestOtp(input: { email: string }): Promise<OtpRequestResult> {
     const res = await request<Envelope<OtpRequestResult>>('/auth/otp/request', {
       method: 'POST',
       body: input,
@@ -227,17 +247,22 @@ export const api = {
   },
 
   // ---------------------------------------------------------------- feed
+  /** `sort`: ranked (upranks lift posts - the home feed) or latest (profiles). */
   async listPosts(params: {
     limit?: number;
     cursor?: string | null;
     category?: PostCategory | null;
+    type?: PostType | null;
     authorId?: string | null;
+    sort?: 'ranked' | 'latest';
   } = {}): Promise<Paginated<Post>> {
     const search = new URLSearchParams();
     if (params.limit) search.set('limit', String(params.limit));
     if (params.cursor) search.set('cursor', params.cursor);
     if (params.category) search.set('category', params.category);
+    if (params.type) search.set('type', params.type);
     if (params.authorId) search.set('authorId', params.authorId);
+    if (params.sort) search.set('sort', params.sort);
 
     const qs = search.toString();
     return request<Paginated<Post>>(`/posts${qs ? `?${qs}` : ''}`);
@@ -248,14 +273,61 @@ export const api = {
     return res.data;
   },
 
-  async createPost(input: {
-    category: PostCategory;
-    title?: string;
-    content: string;
-    tags?: string[];
-  }): Promise<Post> {
+  async createPost(input: CreatePostInput): Promise<Post> {
     const res = await request<Envelope<Post>>('/posts', { method: 'POST', body: input });
     return res.data;
+  },
+
+  /** Idempotent: PUT sets, DELETE clears. Returns the server's count. */
+  async setLike(postId: string, liked: boolean): Promise<{ postId: string; liked: boolean; likeCount: number }> {
+    const res = await request<Envelope<{ postId: string; liked: boolean; likeCount: number }>>(
+      `/posts/${postId}/like`,
+      { method: liked ? 'PUT' : 'DELETE' },
+    );
+    return res.data;
+  },
+
+  async setUprank(
+    postId: string,
+    upranked: boolean,
+  ): Promise<{ postId: string; upranked: boolean; uprankCount: number }> {
+    const res = await request<Envelope<{ postId: string; upranked: boolean; uprankCount: number }>>(
+      `/posts/${postId}/uprank`,
+      { method: upranked ? 'PUT' : 'DELETE' },
+    );
+    return res.data;
+  },
+
+  /** Returns the post with results now visible. */
+  async votePoll(postId: string, optionId: string): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/vote`, { method: 'POST', body: { optionId } });
+    return res.data;
+  },
+
+  /** Returns the post with the verdict and the correct option. */
+  async answerQuiz(postId: string, optionId: string): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/answer`, { method: 'POST', body: { optionId } });
+    return res.data;
+  },
+
+  // -------------------------------------------------------- notifications
+  async listNotifications(params: { cursor?: string | null; limit?: number } = {}): Promise<
+    Paginated<ActivityNotification>
+  > {
+    const search = new URLSearchParams();
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.cursor) search.set('cursor', params.cursor);
+    const qs = search.toString();
+    return request<Paginated<ActivityNotification>>(`/notifications${qs ? `?${qs}` : ''}`);
+  },
+
+  async unreadNotificationCount(): Promise<number> {
+    const res = await request<Envelope<{ count: number }>>('/notifications/unread-count');
+    return res.data.count;
+  },
+
+  async markNotificationsRead(): Promise<void> {
+    await request('/notifications/read', { method: 'POST' });
   },
 
   async deletePost(id: string): Promise<void> {
@@ -287,14 +359,142 @@ export const api = {
     await request(`/comments/${commentId}`, { method: 'DELETE' });
   },
 
+  // -------------------------------------------------------------- profile
+  /** Signed permission to upload one photo to Cloudinary. 503 until the server is configured. */
+  async createPhotoUploadTicket(): Promise<PhotoUploadTicket> {
+    const res = await request<Envelope<PhotoUploadTicket>>('/users/me/photo-upload', { method: 'POST' });
+    return res.data;
+  },
+
+  /** Always the signed-in account's own profile - there is no way to name another user. */
+  async saveProfile(input: SaveProfileInput): Promise<CurrentUser> {
+    const res = await request<Envelope<{ user: CurrentUser }>>('/users/me/profile', {
+      method: 'PUT',
+      body: input,
+    });
+    return res.data.user;
+  },
+
+  // --------------------------------------------------------------- people
+  async searchUsers(q: string, options: { limit?: number; signal?: AbortSignal } = {}): Promise<UserCard[]> {
+    const search = new URLSearchParams({ q });
+    if (options.limit) search.set('limit', String(options.limit));
+    const res = await request<Envelope<UserCard[]>>(`/users/search?${search.toString()}`, {
+      ...(options.signal ? { signal: options.signal } : {}),
+    });
+    return res.data;
+  },
+
+  async getUserProfile(id: string): Promise<UserProfileResponse> {
+    const res = await request<Envelope<UserProfileResponse>>(`/users/${id}`);
+    return res.data;
+  },
+
+  // ----------------------------------------------------------------- chat
+  async listConversations(params: { cursor?: string | null; limit?: number } = {}): Promise<
+    Paginated<ConversationSummary>
+  > {
+    const search = new URLSearchParams();
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.cursor) search.set('cursor', params.cursor);
+    const qs = search.toString();
+    return request<Paginated<ConversationSummary>>(`/conversations${qs ? `?${qs}` : ''}`);
+  },
+
+  async getConversation(id: string): Promise<ConversationDetail> {
+    const res = await request<Envelope<ConversationDetail>>(`/conversations/${id}`);
+    return res.data;
+  },
+
+  /** Newest first - the chat screen renders an inverted list. */
+  async listMessages(
+    conversationId: string,
+    params: { cursor?: string | null; limit?: number } = {},
+  ): Promise<Paginated<ChatMessage>> {
+    const search = new URLSearchParams();
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.cursor) search.set('cursor', params.cursor);
+    const qs = search.toString();
+    return request<Paginated<ChatMessage>>(`/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`);
+  },
+
+  async sendMessage(conversationId: string, content: string, clientId: string): Promise<ChatMessage> {
+    const res = await request<Envelope<ChatMessage>>(`/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      body: { content, clientId },
+    });
+    return res.data;
+  },
+
+  async markConversationRead(conversationId: string): Promise<void> {
+    await request(`/conversations/${conversationId}/read`, { method: 'POST' });
+  },
+
+  async createGroup(input: { name: string; memberIds: string[] }): Promise<ConversationDetail> {
+    const res = await request<Envelope<ConversationDetail>>('/conversations/groups', {
+      method: 'POST',
+      body: input,
+    });
+    return res.data;
+  },
+
+  async addGroupMembers(conversationId: string, userIds: string[]): Promise<ConversationDetail> {
+    const res = await request<Envelope<ConversationDetail>>(`/conversations/${conversationId}/members`, {
+      method: 'POST',
+      body: { userIds },
+    });
+    return res.data;
+  },
+
+  async leaveGroup(conversationId: string): Promise<void> {
+    await request(`/conversations/${conversationId}/members/me`, { method: 'DELETE' });
+  },
+
+  // ------------------------------------------------------ message requests
+  async listMessageRequests(box: 'incoming' | 'outgoing'): Promise<MessageRequest[]> {
+    const res = await request<Envelope<MessageRequest[]>>(`/message-requests?box=${box}`);
+    return res.data;
+  },
+
+  async createMessageRequest(receiverId: string, message: string): Promise<CreateRequestResult> {
+    const res = await request<Envelope<CreateRequestResult>>('/message-requests', {
+      method: 'POST',
+      body: { receiverId, message },
+    });
+    return res.data;
+  },
+
+  async acceptMessageRequest(requestId: string): Promise<{ conversationId: string }> {
+    const res = await request<Envelope<{ conversationId: string }>>(`/message-requests/${requestId}/accept`, {
+      method: 'POST',
+    });
+    return res.data;
+  },
+
+  async rejectMessageRequest(requestId: string): Promise<void> {
+    await request(`/message-requests/${requestId}/reject`, { method: 'POST' });
+  },
+
   // ------------------------------------------------------------ reference
   async listUniversities(): Promise<University[]> {
     const res = await request<Envelope<University[]>>('/universities', { auth: false });
     return res.data;
   },
 
+  async listDepartments(universityId: string): Promise<DepartmentRef[]> {
+    const res = await request<Envelope<DepartmentRef[]>>(`/universities/${universityId}/departments`, {
+      auth: false,
+    });
+    return res.data;
+  },
+
   async listCategories(): Promise<PostCategory[]> {
     const res = await request<Envelope<PostCategory[]>>('/meta/categories', { auth: false });
+    return res.data;
+  },
+
+  async listPostTypes(): Promise<PostType[]> {
+    const res = await request<Envelope<PostType[]>>('/meta/post-types', { auth: false });
     return res.data;
   },
 };

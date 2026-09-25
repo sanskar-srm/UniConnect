@@ -7,11 +7,18 @@ import { generateOtpCode, hashOtpCode, otpExpiryDate, verifyOtpCode } from "../l
 import { serializeUser } from "../lib/serializers";
 import { sendOtpEmail } from "./email";
 import { createSession, type RequestContext, type SessionTokens } from "./session.service";
-import { normalizeEmail, resolveVerification } from "./verification.service";
+import { normalizeEmail, requireSupportedDomain } from "./verification.service";
 import { AuthProvider, OtpPurpose, VerificationStatus } from "../generated/prisma/enums";
 import type { User } from "../generated/prisma/client";
 
-const userInclude = { university: true, department: true } as const;
+const userInclude = { university: true, department: true, branch: true } as const;
+
+/**
+ * The name an account carries between its first code and registration. Names are collected
+ * by the Student / Faculty registration form, and search excludes unregistered accounts,
+ * so this is never shown to anyone else.
+ */
+export const UNREGISTERED_NAME = "New member";
 
 export interface RequestOtpInput {
   email: string;
@@ -48,22 +55,25 @@ async function assertDepartmentBelongsToUniversity(
 }
 
 /**
- * Step 1 of the email flow. A brand-new email creates the user row up front (status
- * PENDING_OTP) so FK constraints and department validation fail loudly here rather than
- * halfway through verification.
+ * Step 1 of the email flow. Only university domains get a code at all - the domain decides
+ * the account's university and role, server-side. A brand-new email creates the user row
+ * up front (status PENDING_OTP) so FK constraints and department validation fail loudly
+ * here rather than halfway through verification. The name and the rest of the profile come
+ * from the registration form after the code is verified.
  */
 export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResult> {
   const email = normalizeEmail(input.email);
+  const outcome = await requireSupportedDomain(email);
 
   const existing = await prisma.user.findUnique({ where: { email } });
-  const purpose = existing ? OtpPurpose.LOGIN : OtpPurpose.SIGNUP;
+  // An account that never redeemed a code is still signing up, not logging in.
+  const purpose =
+    existing && existing.verificationStatus !== VerificationStatus.PENDING_OTP
+      ? OtpPurpose.LOGIN
+      : OtpPurpose.SIGNUP;
 
   if (existing && !existing.isActive) {
     throw ApiError.forbidden("Account is deactivated");
-  }
-
-  if (!existing && !input.fullName) {
-    throw ApiError.badRequest("fullName is required to create a new account");
   }
 
   const lastOtp = await prisma.otpCode.findFirst({
@@ -82,7 +92,6 @@ export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResu
   let user = existing;
 
   if (!user) {
-    const outcome = await resolveVerification(email);
     const departmentId = await assertDepartmentBelongsToUniversity(
       input.departmentId,
       outcome.university.id,
@@ -91,7 +100,7 @@ export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResu
     user = await prisma.user.create({
       data: {
         email,
-        fullName: (input.fullName as string).trim(),
+        fullName: input.fullName?.trim() || UNREGISTERED_NAME,
         role: outcome.role,
         verificationStatus: VerificationStatus.PENDING_OTP,
         universityId: outcome.university.id,
@@ -201,7 +210,7 @@ async function settleVerification(user: User, provider: AuthProvider): Promise<U
     });
   }
 
-  const outcome = await resolveVerification(user.email);
+  const outcome = await requireSupportedDomain(user.email);
 
   return prisma.user.update({
     where: { id: user.id },
@@ -264,6 +273,7 @@ export async function loginWithGoogle(
 
   const email = normalizeEmail(payload.email);
   const googleSub = payload.sub;
+  const outcome = await requireSupportedDomain(email);
 
   let user =
     (await prisma.user.findUnique({ where: { googleSub } })) ??
@@ -272,12 +282,10 @@ export async function loginWithGoogle(
   if (user && !user.isActive) throw ApiError.forbidden("Account is deactivated");
 
   if (!user) {
-    const outcome = await resolveVerification(email);
-    const fallbackName = email.split("@")[0] as string;
     user = await prisma.user.create({
       data: {
         email,
-        fullName: payload.name?.trim() || fallbackName,
+        fullName: payload.name?.trim() || UNREGISTERED_NAME,
         avatarUrl: payload.picture ?? null,
         role: outcome.role,
         verificationStatus: VerificationStatus.PENDING_OTP,

@@ -14,6 +14,19 @@ export type VerificationStatus =
 
 export type AuthProvider = 'EMAIL' | 'GOOGLE';
 
+export type Gender = 'MALE' | 'FEMALE' | 'NON_BINARY' | 'PREFER_NOT_TO_SAY';
+
+/** The two roles a profile can be set up as. ALUMNI exists server-side but is not offered. */
+export type ProfileRole = Extract<UserRole, 'STUDENT' | 'FACULTY'>;
+
+/** Faculty registration fields. */
+export type NamePrefix = 'MR' | 'MS' | 'DR' | 'PROF';
+export type FacultyDesignation = 'ASSISTANT_PROFESSOR' | 'ASSOCIATE_PROFESSOR' | 'HOD' | 'DEAN';
+
+/** What kind of post it is. The topic is the separate `category`. */
+export type PostType = 'POST' | 'POLL' | 'QUIZ' | 'ANNOUNCEMENT';
+export type AnnouncementAudience = 'ALL' | 'DEPARTMENT';
+
 export type PostCategory =
   | 'DSA'
   | 'WEBDEV'
@@ -35,10 +48,18 @@ export interface UniversityRef {
   shortName?: string;
 }
 
+export interface BranchRef {
+  id: string;
+  name: string;
+  shortName: string;
+}
+
 export interface DepartmentRef {
   id: string;
   name?: string;
   shortName: string;
+  /** Present on the registration list. Empty when the department has no branches. */
+  branches?: BranchRef[];
 }
 
 export interface CurrentUser {
@@ -51,6 +72,18 @@ export interface CurrentUser {
   verificationStatus: VerificationStatus;
   graduationYear: number | null;
   authProviders: AuthProvider[];
+  /** YYYY-MM-DD. Private: only ever sent to the account itself. */
+  dateOfBirth: string | null;
+  /** Private: only ever sent to the account itself. */
+  gender: Gender | null;
+  /** Students only. */
+  branch: BranchRef | null;
+  /** Faculty only. */
+  namePrefix: NamePrefix | null;
+  designation: FacultyDesignation | null;
+  profileCompletedAt: string | null;
+  /** False until profile setup is saved (and a photo exists, when uploads are available). */
+  profileComplete: boolean;
   createdAt: string;
   university: UniversityRef;
   department: DepartmentRef | null;
@@ -63,20 +96,93 @@ export interface PostAuthor {
   avatarUrl: string | null;
   role: UserRole;
   verificationStatus: VerificationStatus;
+  namePrefix: NamePrefix | null;
+  designation: FacultyDesignation | null;
   department: Pick<DepartmentRef, 'id' | 'shortName'> | null;
+}
+
+export interface PostOption {
+  id: string;
+  text: string;
+  position: number;
+  /** null until results are visible to the viewer. */
+  voteCount: number | null;
+}
+
+export interface PollState {
+  options: PostOption[];
+  totalVotes: number;
+  myVoteOptionId: string | null;
+  /** True once the viewer voted (or wrote the poll). */
+  resultsVisible: boolean;
+}
+
+export interface QuizState {
+  options: PostOption[];
+  totalAnswers: number;
+  myAnswer: { optionId: string; isCorrect: boolean } | null;
+  resultsVisible: boolean;
+  /** Only sent after the viewer answered, or to the quiz's author. */
+  correctOptionId: string | null;
 }
 
 export interface Post {
   id: string;
+  type: PostType;
   category: PostCategory;
   title: string | null;
   content: string;
   tags: string[];
   likeCount: number;
+  uprankCount: number;
   commentCount: number;
   createdAt: string;
   updatedAt: string;
   author: PostAuthor;
+  /** Announcements only. */
+  audience: AnnouncementAudience | null;
+  audienceDepartment: { id: string; name: string; shortName: string } | null;
+  /** What the signed-in viewer has done to this post. */
+  viewer: { liked: boolean; upranked: boolean; isAuthor: boolean };
+  poll: PollState | null;
+  quiz: QuizState | null;
+}
+
+export type CreatePostInput =
+  | { type: 'POST'; category: PostCategory; title?: string; content: string; tags?: string[] }
+  | { type: 'POLL'; category: PostCategory; title?: string; content: string; options: string[]; tags?: string[] }
+  | {
+      type: 'QUIZ';
+      category: PostCategory;
+      title?: string;
+      content: string;
+      options: string[];
+      correctOptionIndex: number;
+      tags?: string[];
+    }
+  | {
+      type: 'ANNOUNCEMENT';
+      category: PostCategory;
+      title?: string;
+      content: string;
+      audience: AnnouncementAudience;
+      tags?: string[];
+    };
+
+export interface ActivityNotification {
+  id: string;
+  type: 'ANNOUNCEMENT';
+  createdAt: string;
+  readAt: string | null;
+  actor: PostAuthor | null;
+  post: {
+    id: string;
+    type: PostType;
+    title: string | null;
+    excerpt: string;
+    audience: AnnouncementAudience | null;
+    audienceDepartment: { id: string; name: string; shortName: string } | null;
+  };
 }
 
 export interface Comment {
@@ -130,6 +236,37 @@ export interface AuthConfig {
   otpTtlMinutes: number;
   otpResendCooldownSeconds: number;
   otpExposedInResponse: boolean;
+  /** False until the server has Cloudinary credentials. */
+  photoUploadsEnabled: boolean;
+  photoMaxBytes: number;
+}
+
+/** A signed, single-use permission to upload one profile photo straight to Cloudinary. */
+export interface PhotoUploadTicket {
+  uploadUrl: string;
+  fields: Record<string, string>;
+  publicId: string;
+  maxBytes: number;
+  allowedFormats: string[];
+  expiresAt: string;
+}
+
+/**
+ * Student: fullName, departmentId, branchId (when the department has branches), gender.
+ * Faculty: fullName, namePrefix, departmentId, designation, gender.
+ */
+export interface SaveProfileInput {
+  /** Sent as a confirmation; the server decides the role from the verified email domain. */
+  role?: ProfileRole;
+  fullName: string;
+  /** Optional (Edit Profile). Omit to leave unchanged, null to clear. */
+  dateOfBirth?: string | null;
+  departmentId: string | null;
+  branchId?: string | null;
+  namePrefix?: NamePrefix | null;
+  designation?: FacultyDesignation | null;
+  gender: Gender;
+  photoPublicId?: string;
 }
 
 export interface Paginated<T> {
@@ -139,3 +276,126 @@ export interface Paginated<T> {
     hasMore: boolean;
   };
 }
+
+// ------------------------------------------------------------------------------ people
+
+/** Another member as the API shows them - never their email address. */
+export interface UserCard {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  role: UserRole;
+  verificationStatus: VerificationStatus;
+  graduationYear: number | null;
+  branch: BranchRef | null;
+  namePrefix: NamePrefix | null;
+  designation: FacultyDesignation | null;
+  university: UniversityRef;
+  department: DepartmentRef | null;
+}
+
+export interface UserProfile extends UserCard {
+  bio: string | null;
+  createdAt: string;
+}
+
+/** The minimal identity next to a chat message, request, or member row. */
+export interface Participant {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  role: UserRole;
+  verificationStatus: VerificationStatus;
+}
+
+export type MessageRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+export interface MessageRequest {
+  id: string;
+  status: MessageRequestStatus;
+  initialMessage: string;
+  conversationId: string | null;
+  createdAt: string;
+  respondedAt: string | null;
+  sender: Participant;
+  receiver: Participant;
+}
+
+/** Where the viewer stands with another user; drives the profile's Message button. */
+export type Relationship =
+  | { status: 'self' }
+  | { status: 'conversation'; conversationId: string }
+  | { status: 'request_sent'; requestId: string }
+  | { status: 'request_received'; requestId: string; request: MessageRequest }
+  | { status: 'request_declined'; retryAfter: string }
+  | { status: 'none' };
+
+export interface UserProfileResponse {
+  user: UserProfile;
+  relationship: Relationship;
+  canMessage: boolean;
+}
+
+// ------------------------------------------------------------------------------- chat
+
+export type ConversationType = 'DIRECT' | 'GROUP';
+export type ConversationRole = 'OWNER' | 'MEMBER';
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  content: string;
+  createdAt: string;
+  sender: Participant;
+}
+
+export interface ConversationSummary {
+  id: string;
+  type: ConversationType;
+  /** Group name; null for direct chats, which are shown as `otherUser`. */
+  name: string | null;
+  createdById: string | null;
+  createdAt: string;
+  lastActivityAt: string;
+  memberCount: number;
+  myRole: ConversationRole;
+  otherUser: Participant | null;
+  lastMessage: {
+    id: string;
+    content: string;
+    createdAt: string;
+    senderId: string;
+    senderName: string;
+  } | null;
+  unreadCount: number;
+}
+
+export interface ConversationMemberInfo {
+  user: Participant;
+  role: ConversationRole;
+  joinedAt: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  members: ConversationMemberInfo[];
+}
+
+export type CreateRequestResult =
+  | { outcome: 'conversation_exists'; conversationId: string }
+  | { outcome: 'request_sent'; request: MessageRequest }
+  | { outcome: 'request_pending'; request: MessageRequest }
+  | { outcome: 'incoming_request'; request: MessageRequest };
+
+/** Frames pushed by the server over the realtime socket. */
+export type RealtimeEvent =
+  | { type: 'message.created'; conversationId: string; message: ChatMessage; clientId?: string }
+  | { type: 'conversation.updated'; conversationId: string }
+  | { type: 'conversation.removed'; conversationId: string }
+  | { type: 'request.created'; request: MessageRequest }
+  | {
+      type: 'request.updated';
+      requestId: string;
+      status: MessageRequestStatus;
+      conversationId: string | null;
+    }
+  | { type: 'notification.created'; notificationType: 'ANNOUNCEMENT'; postId: string };

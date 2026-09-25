@@ -25,9 +25,29 @@ export const queryKeys = {
   me: ['me'] as const,
   authConfig: ['auth-config'] as const,
   categories: ['categories'] as const,
+  postTypes: ['post-types'] as const,
   universities: ['universities'] as const,
-  feed: (category: string | null, authorId: string | null) =>
-    ['feed', category ?? 'ALL', authorId ?? 'ANY'] as const,
+  departments: (universityId: string) => ['departments', universityId] as const,
+  feed: (
+    category: string | null,
+    authorId: string | null,
+    type: string | null = null,
+    sort: 'ranked' | 'latest' = 'ranked',
+  ) => ['feed', category ?? 'ALL', authorId ?? 'ANY', type ?? 'ANY_TYPE', sort] as const,
   post: (id: string) => ['post', id] as const,
   comments: (postId: string) => ['comments', postId] as const,
+  userSearch: (q: string) => ['user-search', q] as const,
+  userProfile: (id: string) => ['user-profile', id] as const,
+  /** Prefix for every user profile - their relationship state changes with chat events. */
+  userProfiles: ['user-profile'] as const,
+  conversations: ['conversations'] as const,
+  conversation: (id: string) => ['conversation', id] as const,
+  messages: (conversationId: string) => ['messages', conversationId] as const,
+  messageRequests: (box: 'incoming' | 'outgoing') => ['message-requests', box] as const,
+  /** Prefix for both request boxes. */
+  allMessageRequests: ['message-requests'] as const,
+  /** Prefix for everything Activity shows. */
+  allNotifications: ['notifications'] as const,
+  notifications: ['notifications', 'list'] as const,
+  unreadNotifications: ['notifications', 'unread'] as const,
 };

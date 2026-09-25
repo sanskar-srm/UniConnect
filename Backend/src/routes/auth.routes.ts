@@ -91,6 +91,8 @@ authRouter.get("/config", (_req, res) => {
       otpTtlMinutes: env.OTP_TTL_MINUTES,
       otpResendCooldownSeconds: env.OTP_RESEND_COOLDOWN_SECONDS,
       otpExposedInResponse: env.exposeOtpInResponse,
+      photoUploadsEnabled: env.photoUploadsEnabled,
+      photoMaxBytes: env.PROFILE_PHOTO_MAX_BYTES,
     },
   });
 });

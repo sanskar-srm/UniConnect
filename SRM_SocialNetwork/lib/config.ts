@@ -38,5 +38,8 @@ export const API_BASE_URL = resolveBaseUrl();
 export const API_PREFIX = process.env.EXPO_PUBLIC_API_PREFIX ?? '/api/v1';
 export const API_URL = `${API_BASE_URL}${API_PREFIX}`;
 
-/** How often live screens re-poll the API. Swap for websockets later without touching screens. */
+/** How often live screens re-poll the API. */
 export const LIVE_REFRESH_INTERVAL_MS = 30_000;
+
+/** The chat socket lives on the API server itself, e.g. ws://192.168.1.7:4000/api/v1/realtime. */
+export const REALTIME_URL = `${API_BASE_URL.replace(/^http/, 'ws')}${API_PREFIX}/realtime`;

@@ -15,9 +15,13 @@
 >    deliberately deleted. If an endpoint does not exist, the UI must say so plainly rather
 >    than render invented content. This is a hard project rule.
 > 5. Verify claims against the running system rather than assuming. `npm run db:doctor`,
->    `npm run smoke` and `npx tsc --noEmit` are cheap and will tell you the truth.
+>    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
+>    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 21 September 2026.
+> Last updated: 24 September 2026 (phase 10: domain-gated onboarding with Student / Faculty
+> registration, likes, upranks + ranked feed, feed filter, polls, MCQ quizzes, faculty
+> announcements + Activity notifications, profile links from comments, device-independent
+> keyboard handling). Earlier: 23 September (profile setup, Faculty badge, Cloudinary photos).
 
 ---
 
@@ -25,8 +29,9 @@
 
 **UniConnect** — a verified-university academic social network. A student signs up with a
 university email address, receives a one-time code, and once verified can post to and
-comment on a feed scoped to their own university. Nobody outside a recognised university
-domain can post.
+comment on a feed scoped to their own university, search for other members, and message them
+(1-to-1 via a message-request gate, or in groups) with realtime delivery. Nobody outside a
+recognised university domain can post or message.
 
 The deployment target university is **SRM University Delhi-NCR, Sonepat, Haryana (SRMUH)**.
 Student addresses look like `10323210264@stu.srmuniversity.ac.in` (registration number as
@@ -43,22 +48,29 @@ enabled with deny-by-default policies, but purely as defense in depth against a 
 Supabase anon key — *Express is the actual authorization boundary*. Any future work must
 respect this: put authorization logic in Express, not in Postgres policies.
 
+The same reasoning applies to **realtime**: users are not Supabase Auth users (the app issues
+its own JWTs and has no Supabase client), so Supabase Realtime - which authorizes subscribers
+via Supabase-Auth JWTs and RLS on `auth.uid()` - cannot be used without a second auth system.
+Realtime is instead a WebSocket served by the Express process, authenticated with the app's
+own access token. Where the database *can* enforce a rule regardless of role (uniqueness,
+membership, shape), it does, via constraints and triggers - see section 8.
+
 ---
 
 ## 2. Repository layout
 
-`C:\Projects\AppDev\oxiq\` contains **two independent git repositories** plus these docs.
-There is no repository at the `oxiq` root itself.
+`C:\Projects\AppDev\oxiq\` is now **one git repository** (root commit `f88f63d`, "Initial
+commit: UniConnect full stack"). The two per-folder repositories described in earlier versions
+of this file no longer exist; the commit hashes quoted in section 4 refer to that old history.
 
 ```
 C:\Projects\AppDev\oxiq\
-├─ Progress.md          <- this file (not in any repo)
-├─ Working.pdf          <- deep technical documentation (not in any repo)
-├─ Backend\             <- git repo #1 — the API server
-└─ SRM_SocialNetwork\   <- git repo #2 — the Expo mobile app
+├─ Progress.md          <- this file
+├─ Working.pdf          <- deep technical documentation
+├─ UniConnect_PRD.md    <- original product requirements
+├─ Backend\             <- the API server
+└─ SRM_SocialNetwork\   <- the Expo mobile app
 ```
-
-Commit in the repo you are changing. Do not try to commit both at once.
 
 ---
 
@@ -66,16 +78,30 @@ Commit in the repo you are changing. Do not try to commit both at once.
 
 | Area | State |
 |---|---|
-| Database schema on Supabase | **Live and verified** — 7 tables, 5 enums, 8 FKs, 25 indexes |
-| Seed data (SRMUH + departments) | **Live** |
-| Row Level Security | **Enabled, deny-by-default, proven blocking the anon role** |
-| Auth: email OTP signup/login | **Working end to end** |
+| Database schema on Supabase | **Live and verified** — 19 tables, 14 enums, 35 FKs, 18 CHECKs, 14 triggers, 66 indexes, 4 migrations |
+| Seed data (SRMUH + 4 departments + 8 Engineering branches) | **Live** |
+| Row Level Security | **Enabled on all 19 tables, deny-by-default, no anon/authenticated grants** |
+| Auth: email OTP signup/login | **Working end to end** — university domains only; the domain decides Student / Faculty |
+| Registration (Welcome -> email -> code -> Student / Faculty form) | **Working** — verified by `smoke:features` and in the web build |
+| Likes, upranks, ranked feed, feed filter | **Working** — persisted, race-safe, server-side filtering and ranking |
+| Polls and MCQ quizzes | **Working** — one vote / one attempt enforced by the database; quiz answers never sent early |
+| Faculty announcements + Activity notifications | **Working** — in-app and live over the socket; **no push notifications** |
+| Keyboard handling (all screens) | **Rewritten, type-checked, bundles — not yet tried on a physical device** (web has no software keyboard) |
 | Auth: JWT access + refresh rotation | **Working, with reuse detection** |
 | Auth: Google OAuth | **Built, disabled by feature flag** — needs client IDs |
 | Feed CRUD + flat comments | **Working end to end** |
 | Mobile app wired to the API | **Working on a real Android device** |
-| Mock data in the mobile app | **Fully removed** |
-| Backend automated smoke suite | **37/37 passing** |
+| People search (Home + Chat `+`) | **Working** — debounced, trigram-indexed, verified members only |
+| Other users' profiles + Message action | **Working** |
+| Message requests (send / accept / reject) | **Working**, duplicate-proof at the database level |
+| 1-to-1 messaging | **Working**, persisted, realtime |
+| Group chat (create / message / add / leave) | **Working**, persisted, realtime |
+| Realtime (WebSocket on the API) | **Working** — verified in the web build and by the test suite |
+| Profile setup (Student / Faculty) + Edit Profile | **Working** — verified in the web build and by the test suite |
+| Faculty badge + blue avatar ring | **Working** on every identity surface, derived from `role` |
+| Profile photos (Cloudinary) | **Built and tested against a local stand-in; switched OFF** until real Cloudinary credentials are supplied |
+| Mock data in the mobile app | **Fully removed** (the last piece, `SAMPLE_CHATS`, removed 22 Sep) |
+| Backend automated smoke suites | **170/170** (`npm run smoke:features`) + **37/37** (`npm run smoke`) + **102/102** (`npm run smoke:chat`) + **75/75** (`npm run smoke:profile`, uploads off; 50/50 with uploads on) |
 | Implementation report | **Not written yet** — see Next steps |
 
 ### Proof the whole stack works
@@ -96,7 +122,8 @@ write → Supabase row — is confirmed working.
 
 ## 4. Chronological log of work completed
 
-All of this happened on 21 September 2026.
+Phases 1-7 happened on 21 September 2026; phase 8 on 22 September; phase 9 on 23 September;
+phase 10 on 24 September 2026.
 
 ### Phase 1 — Requirements and survey
 
@@ -167,6 +194,519 @@ Final verification: seed applied, RLS applied and proven, smoke suite 37/37, and
 registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 `VERIFIED_STUDENT` at SRMUH.
 
+### Phase 8 — Chat, message requests, groups, people search, realtime (22 September 2026)
+
+Starting point: the Chats tab (`app/(tabs)/chats.tsx`, then untracked) rendered a hardcoded
+`SAMPLE_CHATS` array (six invented conversations, a fake "Channels" filter, fake online dots and
+read ticks, and a banner promising a WebSocket backend "soon"). No user search, no way to view
+another user's profile, and no chat tables existed. The working tree also held uncommitted UI
+work from before this session (side drawer, settings/about screens, reworked bottom nav bar,
+removal of the Explore tab); that work was left untouched.
+
+**Design decisions**
+
+| Question | Decision | Why |
+|---|---|---|
+| Realtime transport | WebSocket on the Express server (`ws` package) | Users are not Supabase Auth users; Supabase Realtime would need a second auth system. See section 1 |
+| Schema shape | One `conversations` table for direct and group chats, plus `conversation_members`, `messages`, `message_requests` | Conversation-centric, no per-type tables |
+| Direct-chat uniqueness | `conversations.directKey` UNIQUE = the two user ids sorted and joined with `:` | The database makes a second direct chat for a pair impossible, including under races |
+| Request uniqueness | `message_requests.pairKey` UNIQUE, one row per unordered pair; a rejected row is reused | Duplicate pending requests impossible in either direction; Prisma-expressible (no partial indexes) |
+| Who can message | Verified members (`VERIFIED_STUDENT`/`VERIFIED_FACULTY`) only, both ends | Consistent with posting rules |
+| After a rejection | The sender may ask the same person again after 7 days; the person who declined may reach out any time | Stops reject-and-resend spam without a block list |
+| Group size | 3-50 members (creator + at least 2) | "Multiple members"; bounded fan-out |
+| Group admin | Owner can add members; anyone can leave; ownership passes to the longest-standing member; an emptied group is deleted | Minimal - no admin UI existed to extend |
+| Report on message requests | **Not built, by explicit user instruction** | Accept / Reject only |
+| Unread state | `conversation_members.lastReadAt`; unread = others' messages newer than it | No per-message receipts table needed |
+
+**Database** — migration `20260922000000_chat` (generated with `prisma migrate diff`, applied
+with `node scripts/apply-sql.cjs ... --whole` as one transaction, recorded with `db:record`,
+drift re-checked afterwards: empty diff):
+
+- 3 enums: `ConversationType` (`DIRECT`/`GROUP`), `ConversationRole` (`OWNER`/`MEMBER`),
+  `MessageRequestStatus` (`PENDING`/`ACCEPTED`/`REJECTED`).
+- 4 tables: `conversations`, `conversation_members`, `messages`, `message_requests` (details in
+  `Backend/DATABASE.md`).
+- `pg_trgm` extension (in the `extensions` schema) + GIN trigram index on `users.fullName`.
+- 5 CHECK constraints: conversation shape, message length/non-blank, request not-to-self,
+  canonical pair key, request message length.
+- 3 triggers: sender-must-be-member on `messages`; only-the-two-named-users on direct-chat
+  membership; `lastActivityAt` bump on message insert.
+- RLS enabled **and forced** on all four tables, zero policies, all grants revoked from
+  `anon`/`authenticated`. `prisma/rls.sql` updated to include them. The chat tables are not in
+  the `supabase_realtime` publication.
+
+**Backend** — new files:
+
+- `src/services/chat.service.ts` — inbox (keyset on `lastActivityAt`), conversation detail,
+  message history (keyset), send, mark read, create group, add members, leave. Membership is
+  checked on every call; non-members get **404**, never 403.
+- `src/services/messageRequest.service.ts` — create (resolves to `request_sent` /
+  `request_pending` / `incoming_request` / `conversation_exists`; retries on unique-violation
+  races), list, accept (one transaction with a conditional PENDING->ACCEPTED claim; the request
+  message becomes the conversation's first message with its original timestamp), reject.
+- `src/services/user.service.ts` — people search (name first via the trigram index, then
+  department/university; LIKE wildcards stripped) and profile + relationship.
+- `src/realtime/hub.ts` (userId -> sockets registry, `publish`) and `src/realtime/server.ts`
+  (WebSocket server on `/api/v1/realtime`; first-frame token auth; close 4001 at token expiry;
+  30 s heartbeat reaps dead sockets; Origin checked against `CORS_ORIGINS` for browsers).
+- `src/routes/chat.routes.ts` (`/users`, `/conversations`, `/message-requests`),
+  `src/schemas/chat.schema.ts` (UUIDs lower-cased so pair keys are canonical).
+- `scripts/chat-smoke-test.ts` (`npm run smoke:chat`).
+
+Modified: `schema.prisma`, `serializers.ts` (user card/profile, participant, message,
+conversation summary/detail, request — emails never included), `rateLimit.ts` (per-user
+`messageLimiter` 60/min, `messageRequestLimiter` 30/h, `searchLimiter` 90/min),
+`routes/index.ts`, `index.ts` (attach/close realtime), `clean-test-data.cjs` (also removes
+orphaned conversations), `package.json` (`ws`, `@types/ws`, `smoke:chat`), README, DATABASE.md.
+
+**Mobile** — new files:
+
+- `lib/realtime.ts` — the single app-wide socket: backoff reconnect, 4001 -> token refresh via
+  the API client's single-flight refresh (loop-guarded), generation counter so a fast
+  background/foreground cannot open two sockets, 25 s keepalive.
+- `context/RealtimeContext.tsx` — starts the socket when signed in + foregrounded, stops it on
+  background/sign-out, folds events into the React Query cache in one place, refetches chat
+  queries after any reconnect. Screens never subscribe to the socket.
+- `lib/chatCache.ts` — `upsertMessage` (id-deduped) and the **outbox**: unsent/failed messages
+  kept outside the query cache so a background refetch cannot drop them.
+- `hooks/useChat.ts` (conversations, messages, send with optimistic outbox + retry, mark read,
+  groups, requests) and `hooks/useUsers.ts` (debounced 300 ms abortable search, profile). Chat
+  queries poll only while the socket is down.
+- Components: `UserResultRow.tsx`, `UserSearchResults.tsx` (shared by Home, Chat `+`, group picker).
+- Screens: `app/chat/[id].tsx`, `app/user/[id].tsx`, `app/search-users.tsx`,
+  `app/create-group.tsx` (also "add people" mode), `app/group-info/[id].tsx`,
+  `app/message-requests.tsx`.
+
+Modified: `app/(tabs)/chats.tsx` (rewritten on the backend, same styling; filters now All /
+Direct / Groups / Unread), `app/(tabs)/index.tsx` (people search bar; results replace the feed
+while a query is active), `app/_layout.tsx` (routes + `RealtimeProvider`),
+`app/(tabs)/notifications.tsx` (notice no longer claims DMs do not exist), `lib/api.ts`
+(chat/people endpoints, exported `getAccessToken`), `lib/queryClient.ts` (keys),
+`lib/config.ts` (`REALTIME_URL`), `lib/format.ts` (chat time helpers), `types/index.ts`.
+
+**Verification actually performed**
+
+- `npm run smoke:chat`: **102/102** against the running server and live database — search,
+  profiles, request send/duplicate/reverse/accept/reject/cooldown, 1-to-1 and group messaging,
+  realtime delivery to the right sockets (and not to outsiders), forged `senderId` ignored,
+  non-members get 404 on every conversation route, 5 concurrent requests -> exactly 1 created,
+  3 concurrent accepts -> exactly 1 succeeds and 1 conversation exists, group add/leave/owner
+  handover, full history readable from a brand-new session. Plus raw-SQL attacks as the
+  privileged role, all rejected by the database: non-member message insert, third member in a
+  direct chat, duplicate direct chat, duplicate request row, self-request.
+- `npm run smoke`: **37/37** (no regressions).
+- `npx tsc --noEmit`: clean in both projects. `npx expo export --platform android`: bundles.
+- Manual UI pass in the **Expo web** build (375x812) against the live API with throwaway
+  accounts: Home search (6 keystrokes -> 1 request), profile -> Message -> request -> "Request
+  sent"; the other user accepting from another client flipped the open profile to "Message"
+  **live**; the opening message appears as the conversation's first message; an optimistic send
+  confirmed without duplicating; a reply from another client appeared **live**; inbox with last
+  message and requests badge; reject empties the requests list; Chat `+` on an existing contact
+  opens the existing chat; group creation (Create disabled until 2 picked) -> group chat; a group
+  message from another client appeared live with sender name; group info; everything persisted
+  across a full reload. All test accounts were removed afterwards with `npm run db:clean-test`.
+- **Not verified on a physical Android/iOS device in this session.** The native build bundles,
+  but socket behaviour on a real phone (backgrounding, network changes) was only reasoned about.
+
+### Phase 9 — Profile setup, editing, Faculty identity, profile photos (23 September 2026)
+
+**What existed before.** There is no separate profile table: profile data already lived on
+`users` (`fullName`, `avatarUrl`, `bio`, `departmentId`, `graduationYear`). A Student/Faculty
+role **already existed** (`UserRole` enum) and so did **faculty verification**: `resolveVerification()`
+makes an account `FACULTY` + `VERIFIED_FACULTY` only when its email domain is in the university's
+`facultyEmailDomains`. Role was already serialized on every identity surface (post/comment
+authors, chat participants, request senders, search cards). There was no image picker, no date
+picker, no branch data anywhere, and no photo upload of any kind. `app/settings.tsx` and
+`components/SideDrawer.tsx` drew their own initials circles, and settings printed "Verified"
+for every account regardless of status.
+
+**Design decisions**
+
+| Question | Decision | Why |
+|---|---|---|
+| Where profile data lives | Extend `users`; no new table | Brief: no duplicate profile tables. `avatarUrl` is the existing `profile_photo_url` |
+| Role representation | Existing `UserRole` enum (`STUDENT` / `FACULTY`; `ALUMNI` not offered) | Reuse the existing enum and its uppercase convention rather than add `student`/`faculty` strings |
+| Can a user pick Faculty? | **Only if email verification says faculty.** The setup screen shows both cards; the card that does not match verification is locked with an explanation; the API returns 403 for a mismatch; a DB CHECK makes `role = FACULTY` impossible without `VERIFIED_FACULTY` | The brief asked to integrate with the existing faculty verification, not bypass it. Otherwise anyone could give themselves the blue badge |
+| Role changes after setup | Rejected by the API (403); Edit Profile shows the role read-only | Brief: no unrestricted role switch |
+| Badge / ring state | Nothing stored. `isFaculty(role)` in `lib/format.ts` is the single rule; `Avatar` takes `role`, `FacultyBadge` takes `role` | Brief: no `has_blue_ring` / `show_faculty_badge` flags |
+| Branch | Free-text (2-80 chars) | **No branch data exists anywhere** in the project or database, and inventing SRMUH's branch list would be fabricated data. See "waiting on the user" below |
+| Department | Chips from `GET /universities/:id/departments` (the seeded table); required only when the user's university has departments | Unverified accounts sit at the placeholder university, which has none |
+| Gender | Enum of 4: `MALE`, `FEMALE`, `NON_BINARY`, `PREFER_NOT_TO_SAY` | Brief: store nothing unnecessary |
+| Date of birth | `DATE` column; custom day/month/year picker (`components/DateField.tsx`); 1900 to 15 years ago | No typing of dates; no new native dependency; no timezone drift (verified: `2004-05-01` in -> `2004-05-01` stored) |
+| Privacy | Date of birth and gender are returned **only** to the account itself (`/auth/me`), never in search, public profiles, posts, comments or chat | They are personal data other members have no need for |
+| Photo storage | Cloudinary, signed direct upload. Postgres stores only `avatarUrl` + `avatarPublicId` | Brief |
+| Photo required? | Required at setup **whenever uploads are available**. While Cloudinary is unconfigured, setup completes without a photo; once it is configured, anyone without a photo is sent back to add one | Otherwise every account - including the 4 real ones - would be locked out of the app until credentials arrive |
+| Existing accounts | New columns nullable; `profileCompletedAt` NULL -> sent to setup on next launch, with name/department prefilled | Brief: do not destroy existing data |
+| Profile save rate limit | New per-user `profileWriteLimiter` (30/min), not the shared per-IP `writeLimiter` | The test suite hit the per-IP limit - the same thing would happen to students behind one campus NAT |
+
+**Database** — migration `20260923000000_profile` (diffed from the live DB, applied with
+`--whole` as one transaction, recorded, drift re-checked: empty diff). Additive only; all 4
+existing users were checked against every new constraint before applying.
+
+- Enum `Gender`.
+- `users` columns: `dateOfBirth DATE`, `gender`, `branch`, `avatarPublicId`, `profileCompletedAt`.
+- CHECKs: `users_faculty_role_verified_check` (FACULTY requires VERIFIED_FACULTY or PENDING_OTP),
+  `users_date_of_birth_check` (>= 1900-01-01), `users_branch_check` (2-80),
+  `users_full_name_check` (2-120), `users_avatar_public_id_check` (public_id only with a URL).
+- RLS: unchanged and still correct - the migration adds columns to `users`, which already has
+  deny-by-default RLS and no `anon`/`authenticated` grants. The authorization rule "a user can
+  only write their own profile" is structural: every profile route is `/users/me/...` and takes
+  the user from the token; there is no parameter that names a user.
+
+**Backend** — new: `src/lib/cloudinary.ts` (signing, upload tickets, Admin-API confirmation,
+destroy), `src/services/profile.service.ts` (role rule, department rule, photo ordering),
+`src/schemas/profile.schema.ts`, `src/routes/profile.routes.ts` (`POST /users/me/photo-upload`,
+`PUT /users/me/profile`), `scripts/profile-smoke-test.ts` (`npm run smoke:profile`).
+Modified: `schema.prisma`, `config/env.ts` (Cloudinary vars; refuses to boot if only some are
+set), `.env.example`, `lib/serializers.ts` (`serializeUser` gains `dateOfBirth`, `gender`,
+`branch`, `profileCompletedAt`, `profileComplete`; user cards gain `branch`),
+`routes/auth.routes.ts` (`/auth/config` gains `photoUploadsEnabled`, `photoMaxBytes`),
+`routes/index.ts` (`/users/me` mounted before `/users/:id`), `middleware/rateLimit.ts`,
+`package.json`, README, DATABASE.md.
+
+**Mobile** — new: `components/FacultyBadge.tsx`, `components/DateField.tsx`,
+`components/ProfileForm.tsx` (one form for Student setup, Faculty setup and Edit Profile),
+`lib/profileValidation.ts` (shared rules mirroring the server's zod schema),
+`lib/photoUpload.ts` (pick -> square crop -> JPEG quality 0.7 -> type/size checks -> ticket ->
+upload), `app/profile-setup.tsx`, `app/edit-profile.tsx`. Dependency added:
+`expo-image-picker` (via `expo install`; plugin registered in `app.json` with photo-library
+access only - camera and microphone permissions disabled).
+Modified: `components/Avatar.tsx` (`role` prop -> blue ring), `app/_layout.tsx` (routing gate:
+signed-in + incomplete profile -> `/profile-setup`; new routes), `context/AuthContext.tsx`
+(`applyUser`), `lib/api.ts` (`saveProfile`, `createPhotoUploadTicket`, `listDepartments`, PUT),
+`hooks/useMeta.ts` (`useDepartments`), `lib/queryClient.ts`, `lib/format.ts` (`isFaculty`,
+gender labels, date formatting), `constants/theme.ts` (`facultyBlue` #2563EB and two tints),
+`types/index.ts`.
+
+**Faculty identity is applied everywhere identity is drawn** (badge next to the name + ring on
+the avatar): post author header (feed and post detail), comment rows, comment composer avatar,
+chat list, conversation header, group message sender avatar + name, message requests (received
+and sent), group member list, people search results (Home + Chat `+` + group picker), other
+users' profiles, own Profile tab, Edit Profile, side drawer, settings. Every `<Avatar>` in the
+app now passes `role`. Settings' hard-coded "Verified" now shows the real verification status.
+
+**Cloudinary architecture**
+
+```
+Image picker (library only, 1:1 crop, JPEG q0.7)
+   -> client checks: JPG / PNG / WebP / HEIC, <= PROFILE_PHOTO_MAX_BYTES
+   -> POST /users/me/photo-upload       server signs {public_id=<folder>/<userId>/<random>,
+                                          timestamp, allowed_formats, overwrite=false}
+   -> POST https://api.cloudinary.com/v1_1/<cloud>/image/upload   (file straight to Cloudinary)
+   -> PUT /users/me/profile {photoPublicId}
+        server: public_id must be under this user's prefix
+                -> Cloudinary Admin API GET resources/image/upload/<id> (Basic auth, server-side)
+                -> must exist, be an image, allowed format, within size
+                -> store its secure_url + public_id
+                -> only then destroy the previous photo
+```
+
+The signing algorithm was checked against the worked example in Cloudinary's documentation
+(`bfd09f95f331f558cbd1320e67aa8d488770583e`). Cloudinary does not document how to verify the
+signature on an upload *response*, so instead of relying on that, the server asks the Admin API
+whether the asset exists. The app contains no Cloudinary credential: cloud name, API key and
+signature arrive inside each short-lived ticket; the API secret never leaves the server.
+
+Failure handling: a rejected or failed upload leaves the existing photo untouched and nothing is
+saved (the app says why); if the database write fails after a successful upload, the new asset
+is deleted; an over-size upload is rejected and deleted; the old asset is deleted only after the
+new URL is committed. Deletes are best effort (logged), so a failure can orphan an asset but
+never break a profile.
+
+**Waiting on the user — Cloudinary configuration.** Set these in `Backend/.env` (never in the app):
+
+| Variable | Required | What it is |
+|---|---|---|
+| `CLOUDINARY_CLOUD_NAME` | yes | Cloudinary dashboard -> Settings -> API Keys |
+| `CLOUDINARY_API_KEY` | yes | same page |
+| `CLOUDINARY_API_SECRET` | yes | same page - server only |
+| `CLOUDINARY_AVATAR_FOLDER` | optional | e.g. `uniconnect/avatars`; empty = no folder |
+| `PROFILE_PHOTO_MAX_BYTES` | optional | default 5 MB |
+
+Setting all three required values switches photo upload on (restart the API); no code change.
+Until then: `POST /users/me/photo-upload` returns 503, the app shows "Photo upload is not
+available yet", and setup completes without a photo. **Nothing about the real Cloudinary account
+has been tested** - no transformations, eager derivatives, upload presets or moderation are
+configured, because none were provided.
+
+**Verification actually performed**
+
+- `npm run smoke:profile`: **74/74**. Part A against the dev server (uploads off): setup
+  requires a role; student cannot pick Faculty and faculty cannot pick Student (403); 12
+  invalid inputs rejected (empty name, 30 Feb, future date, under 15, pre-1900, bad format,
+  unknown/missing gender, missing/1-char branch, missing/unknown department); student setup and
+  every field persisted; every field edited and persisted; Edit Profile cannot switch role
+  either way; faculty-domain account is FACULTY and its role reaches search, public profile,
+  comment author, request sender, chat list and message sender; public views never expose date
+  of birth, gender or email; unverified account cannot pick Faculty and can finish without a
+  department but cannot claim another university's; no route writes another user's profile; an
+  id smuggled in the body changes only the caller; the database refuses FACULTY on a
+  student-verified account. Part B against a second API instance and a local Cloudinary
+  stand-in that verifies signatures: photo required when uploads are on; ticket has no secret,
+  a user-bound public_id and a correct signature; a tampered signed field and a non-image
+  format are rejected; another user cannot claim your upload; a never-uploaded id is rejected;
+  upload -> setup stores Cloudinary's URL; a failed replacement keeps the old photo; a
+  replacement deletes the old asset; an over-size upload is rejected and deleted.
+- `npm run smoke` **37/37** and `npm run smoke:chat` **102/102** after the change.
+- `npx tsc --noEmit` clean in both projects; no unused locals in any new or changed file;
+  `npx expo export --platform android` bundles.
+- Manual pass in the Expo web build (375x812) against the live API: an incomplete account is
+  routed to setup; the Faculty card is locked for a student with the explanation shown; an
+  empty submit shows every field error and sends nothing; the date picker lists years only up to
+  the 15-year limit; **a student profile was created through the form** and the gate moved on to
+  Home; the edit screen pre-filled every value, showed the role read-only, and saved an edited
+  name, department and branch (confirmed via the API). With a faculty account set up, the
+  student's app showed exactly one blue badge and a blue ring (`rgb(37, 99, 235)`) on the faculty
+  user - and none on students - in comments, chat list, conversation header, search results and
+  the faculty profile; the faculty's own Profile tab and Edit Profile showed the badge, the ring
+  and a read-only role. All test accounts were removed afterwards.
+- **Test-environment limitation:** the browser pane was not painting (`requestAnimationFrame`
+  never fired), so screenshots timed out and RN-web's slide-out modal animation could not
+  finish. Checks were therefore made through the DOM (accessibility labels and computed border
+  colours) rather than by eye, and two taps were issued as DOM clicks.
+- **Not tested:** the photo picker and a real upload on a device or against real Cloudinary
+  (no credentials); anything on a physical phone.
+
+### Phase 10 — Onboarding by email domain, post types, reactions, announcements, keyboard (24 September 2026)
+
+**Starting point.** Sign-up asked for a name on the email screen and let any domain in
+(non-university addresses were parked in `PENDING_MANUAL_VERIFICATION`). Profile setup showed a
+Student/Faculty picker, required a date of birth, and took Branch as free text. Departments were
+CSE/ECE/IT/MECH. Posts had one shape; `likeCount` existed but nothing wrote it; there were no
+upranks, polls, quizzes, announcements or notifications. Home had a row of category chips. The
+shared `KeyboardAvoidingWrapper` used `behavior="padding"` on iOS and **nothing on Android**; with
+edge-to-edge on (`android/gradle.properties: edgeToEdgeEnabled=true`, enforced from Android 15),
+`adjustResize` no longer shrinks the window, so inputs stayed behind the keyboard on phones whose
+OS does not resize - the reported "works on my phone, not on others".
+
+#### Implemented
+
+- **Keyboard avoiding across the app** - `KeyboardAvoidingWrapper` rewritten in place (same props,
+  so every screen that used it is fixed at once) plus `KeyboardAwareScrollView` /
+  `useRevealFocusedInput` for forms. See "Keyboard handling" below.
+- **New OTP / domain-based onboarding** - Welcome -> Email -> Code -> Student or Faculty
+  registration (chosen by the server from the email domain) -> Home.
+- **Student registration** - Name, Department, Branch (dependent: only for a department that has
+  branches; changing department clears it), Gender.
+- **Faculty registration** - Name, Prefix (Mr/Ms/Dr/Prof), Department, Designation (Assistant
+  Prof / Associate Prof / HOD / Dean), Gender. Faculty badge/ring unchanged; the prefix now shows
+  with the name ("Dr. Meera Rao") and the designation replaces "FACULTY" under it.
+- **Post likes** - persisted, idempotent, race-safe, state in every feed response.
+- **Post upranking** - persisted; lifts a post in a ranked home feed (log-scale, see DATABASE.md);
+  not allowed on your own post.
+- **Home filter** - chips removed; a Filter button in the search bar opens a bottom sheet with
+  Show (All / Posts / Polls / MCQ Quizzes / Announcements - from `GET /meta/post-types`) and Topic
+  (the 13 categories). Applied server-side, so it pages correctly.
+- **Poll posts** - 2-10 distinct options, one vote per user, results (counts + %) after voting.
+- **MCQ quiz posts** - 2-10 options, one correct, one attempt per user, verdict + correct option +
+  distribution after answering. The answer never reaches a client before its attempt.
+- **Profile from comments** - a comment's avatar and name both open the commenter's profile (your
+  own opens the Profile tab); post author headers do the same in the feed and post detail.
+- **Faculty announcement posts** - faculty only; audience All or Department Students.
+- **Activity notifications** - announcements notify their audience (written server-side in the same
+  transaction as the post), listed in Activity with unread highlighting and an unread dot on the
+  Activity tab; tapping opens the announcement. Delivered live over the existing WebSocket.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Where the role comes from | The email domain, server-side (`requireSupportedDomain()` -> `resolveVerification()`), as before - the registration screen no longer offers a choice at all | The brief: do not trust the client. The picker was a confirmation of the same fact |
+| Non-university domains | **Rejected** at `/otp/request` (and `/google`) with a message listing the accepted domains, read from `universities` | Brief. The manual-verification parking lot can no longer be entered; existing legacy accounts in it still cannot post |
+| Name at sign-up | Not asked. A new account is created as "New member" until registration; search excludes unregistered accounts | The name now lives in the registration form |
+| Branch | `branches` table (FK to department) seeded like departments - the step Progress.md next-step #4 proposed. The app shows Branch only when the chosen department has branches, so the dependency is data, not an `if (Engineering)` | Brief: centralised, not hardcoded per screen |
+| Branch integrity | Composite FK `users(branchId, departmentId) -> branches(id, departmentId)` + CHECK | A branch can never belong to another department, even via raw SQL |
+| Date of birth | Optional; shown only in Edit Profile | Not in either registration form in the brief; existing values are kept |
+| Profile photo | Kept exactly as before: required at registration **while photo upload is on** (it is now - Cloudinary is configured) | Existing product rule from phase 9; see Remaining issues |
+| Existing accounts | Registration completeness now includes the role's required fields. The existing faculty account (no prefix/designation) will be sent back to registration once, prefilled | Same mechanism as the photo rule |
+| Likes/upranks API | `PUT` to set, `DELETE` to clear - idempotent; counts kept by triggers | Repeats and retries cannot double count |
+| Rapid taps (client) | One request in flight per post; when it returns and the last tap disagrees, one more is sent; the server's count is written back | Two in-flight requests could otherwise land out of order |
+| Ranking | `rankedAt = createdAt + 12.5 h x log10(1 + upranks)`, stored and maintained by trigger; home feed `sort=ranked`, profiles `sort=latest` | Upranks lift without burying new posts; a stored key keeps keyset pagination stable (a score computed per request cannot page) |
+| Post types | `posts.type` enum (`POST`/`POLL`/`QUIZ`/`ANNOUNCEMENT`), category kept for all | One table, one feed query; a new type is an enum value |
+| Poll/quiz options | One `post_options` table; the quiz answer in a separate `quiz_keys` table | Nothing that reads options for the feed can leak the answer; the key is loaded only for quizzes the viewer wrote or answered |
+| Quiz correctness | Computed by a trigger from `quiz_keys` | Cannot be supplied or spoofed by any client, even with direct DB access as the API role |
+| Poll results before voting | Hidden (only the total is shown); the author sees results | Seeing the split first would nudge votes; the total is not misleading |
+| Announcement visibility | ALL: everyone at the university. DEPARTMENT: members of that department and the author; 404 to others (feed, detail, comments, reactions) | Targeted content; 404 so its existence is not revealed |
+| Announcement recipients | ALL: every verified, active member except the author. DEPARTMENT: verified students of the author's department | Brief. Faculty are not sent a "department students" notice |
+| Department targeting | Always the author's own department from the database; any id in the body is ignored; a trigger enforces it | Brief: no unauthorized department targeting |
+| Notifications | New `notifications` table, one set-based `INSERT ... SELECT ... ON CONFLICT DO NOTHING RETURNING` inside the post's transaction; realtime `notification.created` after commit | No separate system; no client-side generation; no duplicates (unique key) |
+| Push notifications | Not built | No push infrastructure exists in the project (no expo-notifications, no tokens). Activity rows persist and arrive live while the app is open |
+| Reaction rate limit | New per-user `reactionLimiter` (120/min) | The per-IP `writeLimiter` would throttle a whole campus NAT |
+
+#### Database changes
+
+Migration `20260924000000_post_types` (details and every constraint/trigger in `Backend/DATABASE.md`):
+
+- Enums: `PostType`, `AnnouncementAudience`, `NamePrefix`, `FacultyDesignation`, `NotificationType`.
+- Tables: `branches`, `post_likes`, `post_upranks`, `post_options`, `quiz_keys`, `poll_votes`,
+  `quiz_attempts`, `notifications` (8 new; 19 in total).
+- Columns: `users.branchId`, `users.namePrefix`, `users.designation`, `departments.sortOrder`,
+  `posts.type`, `posts.audience`, `posts.audienceDepartmentId`, `posts.uprankCount`,
+  `posts.rankedAt`. **Dropped:** `users.branch` (free text) after mapping its values.
+- Keys/indexes: PKs `(postId, userId)` on likes, upranks, votes, attempts; UNIQUE
+  `(recipientId, type, postId)` on notifications; composite FKs pinning branch -> own department
+  and vote/attempt/key option -> same post; ranked feed indexes
+  `(universityId, rankedAt DESC, id DESC)` and `(universityId, type, rankedAt DESC, id DESC)`.
+- CHECKs: `users_student_role_verified_check`, `users_faculty_fields_check`, `users_branch_check`,
+  `branches_name_check`, `posts_announcement_audience_check`, `posts_audience_department_check`,
+  `post_options_position_check`, `post_options_text_check`, `notifications_not_self_check`.
+- Function `post_rank_time()`; 11 triggers (`posts_before_write`, `post_likes_count`,
+  `post_upranks_guard`, `post_upranks_count`, `poll_votes_rules`, `poll_votes_immutable`,
+  `poll_votes_count`, `quiz_attempts_rules`, `quiz_attempts_immutable`, `quiz_attempts_count`,
+  `quiz_keys_rules`).
+- RLS enabled on all 8 new tables, forced on `quiz_keys`, `quiz_attempts`, `poll_votes`,
+  `notifications`; grants revoked from `anon`/`authenticated`; `prisma/rls.sql` updated.
+- Data: departments replaced by Engineering / Science and Humanities / Law / Management (+ 8
+  Engineering branches); existing users remapped (see DATABASE.md); existing posts'
+  `rankedAt` = `createdAt`. `prisma/seed.ts` now seeds the same (idempotent with the migration).
+- Process: diffed from the live DB, dry-run in `BEGIN ... ROLLBACK`, applied with `--whole`,
+  recorded, drift re-checked (empty diff).
+
+#### Backend changes
+
+- New: `src/services/notification.service.ts`, `src/routes/notification.routes.ts`
+  (`GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read`),
+  `scripts/smoke-kit.ts` (legacy-outsider fixture + registration helper),
+  `scripts/feature-smoke-test.ts` (`npm run smoke:features`).
+- `services/verification.service.ts` - `requireSupportedDomain()` (reject + list accepted domains).
+- `services/auth.service.ts` - domain check first; no name required; SIGNUP purpose until the first
+  code is redeemed; `UNREGISTERED_NAME`; Google path uses the same domain rule.
+- `services/profile.service.ts` + `schemas/profile.schema.ts` - role-specific registration fields,
+  dependent branch validation, optional date of birth.
+- `services/post.service.ts` (rewritten around the same patterns) - `visibleTo()` rule used by every
+  read and write; `listFeed` with `type`, `sort` (ranked/latest) and batched viewer state (one query
+  per relation per page + one for revealable quiz keys); typed `createPost` in one transaction with
+  options / quiz key / notification fan-out; `setLike`, `setUprank`, `votePoll`, `answerQuiz`.
+- `schemas/post.schema.ts` - discriminated create body (no `type` = `POST`, so old clients work),
+  feed `type`/`sort`, `chooseOptionSchema`.
+- `routes/post.routes.ts` - like/uprank (PUT/DELETE), vote, answer.
+- `routes/university.routes.ts` - departments in form order with branches; `GET /meta/post-types`.
+- `lib/serializers.ts` - branch object, prefix, designation; `serializePost(post, viewer)` with
+  `viewer`, `poll`, `quiz`; `serializeNotification`; role-aware `isProfileComplete`.
+- `services/user.service.ts` - search excludes unregistered accounts.
+- `realtime/hub.ts` - `notification.created` event. `middleware/rateLimit.ts` - `reactionLimiter`.
+- Suites updated for the domain rule: `smoke-test.ts`, `chat-smoke-test.ts` (members register;
+  outsider is a legacy fixture), `profile-smoke-test.ts` (branch ids, faculty fields, optional DOB).
+
+#### Frontend changes
+
+- Keyboard: `components/KeyboardAvoidingWrapper.tsx` (rewritten), `components/KeyboardAwareScrollView.tsx` (new).
+- Auth: `app/(auth)/welcome.tsx` (new), `app/(auth)/_layout.tsx`, `app/(auth)/sign-in.tsx` (no name
+  field, format + domain check, accepted domains shown), `app/(auth)/verify.tsx`, `app/_layout.tsx`
+  (signed-out -> Welcome), `app/profile-setup.tsx`.
+- Registration: `components/ProfileForm.tsx` (Student / Faculty forms by role, dependent branch),
+  `lib/profileValidation.ts`.
+- Feed: `components/PostCard.tsx` (types, announcement banner, author link, `useOpenProfile`),
+  `components/InteractionButtons.tsx` (Like, Up Rank), `components/PostChoices.tsx` (new - poll and
+  quiz blocks), `components/FeedFilterSheet.tsx` (new), `components/AuthorHeader.tsx` (prefix,
+  designation), `components/SearchBar.tsx` (filter button label), `app/(tabs)/index.tsx` (chips
+  -> filter), `app/create-post.tsx` (type selector, poll/quiz options, faculty announcement
+  audience), `app/comments.tsx` (full PostCard; avatar + name open profiles).
+- Activity: `app/(tabs)/notifications.tsx` (announcements + replies), `hooks/useNotifications.ts`
+  (new), `components/BottomNavBar.tsx` (unread dot), `context/RealtimeContext.tsx`.
+- Profiles: `app/(tabs)/profile.tsx`, `app/user/[id].tsx`, `components/UserResultRow.tsx` (branch
+  object, prefix, designation).
+- Data layer: `hooks/useFeed.ts` (type/sort, dedupe, `patchPost`, `usePostReaction`, poll/quiz
+  mutations), `hooks/useMeta.ts` (`usePostTypes`), `lib/api.ts`, `lib/queryClient.ts`,
+  `lib/format.ts`, `types/index.ts`, `constants/theme.ts`.
+
+#### Keyboard handling
+
+`KeyboardAvoidingWrapper` measures its own bottom edge (`measureInWindow`) against the keyboard's
+top edge (`endCoordinates.screenY` - window coordinates on both platforms; on Android RN derives it
+from the visible display frame) and pads by exactly the overlap:
+
+- OS already resized the window (older Android without edge-to-edge) -> overlap 0, nothing added.
+- Edge-to-edge Android / iOS -> overlap = the keyboard over the content (above the nav bar / safe area).
+- Keyboard height changes (suggestion bar, emoji panel) -> Android re-emits `keyboardDidShow`, iOS
+  `keyboardWillChangeFrame`; it re-measures. Layout changes while open re-measure too.
+- Hidden -> 0, so no blank space is left behind. iOS follows the keyboard's own animation.
+- Opening a screen while the keyboard is already up is handled (`Keyboard.metrics()`).
+
+`KeyboardAwareScrollView` / `useRevealFocusedInput` keeps the focused input in the (shrunken)
+viewport - after the keyboard opens, after the viewport changes, and while a multiline input grows.
+iOS: drag-to-dismiss (`interactive`); Android: no dismiss-on-drag (scrolling to the next field
+must not close the keyboard; Back or the keyboard's key does). Used by sign-in, verify,
+registration/Edit Profile, the composer and the message-request composer on profiles; list screens
+with a bottom composer (comments, chat) get it from the wrapper. The two bottom sheets (date
+picker, feed filter) contain no text inputs.
+
+#### Testing
+
+Actually run:
+
+- `npm run smoke:features`: **170/170** (own API instance, photo upload off). Covers: unsupported,
+  look-alike-subdomain and suffix domains rejected; upper case + spaces normalised; wrong code,
+  cooldown, expired code, new code; SIGNUP vs LOGIN for half-finished sign-ups; unregistered users
+  routed to registration, registered users not; role from domain; departments/branches in order;
+  8 invalid student and 7 invalid faculty registrations rejected; department change clears branch;
+  likes (idempotent, 6 concurrent -> 1, rapid like/unlike race -> count equals rows); upranks
+  (idempotent, concurrent, self-uprank refused, ranking lifts an older post above a newer one and
+  falls back after removal, `sort=latest` unaffected, ranked paging 2-at-a-time equals one page with
+  no duplicates); polls (invalid shapes, results hidden before voting, 3 concurrent votes -> 1,
+  foreign option refused); quizzes (answer absent from detail, feed and raw JSON before an attempt,
+  verdict + reveal after, second attempt 409, author cannot answer, forged `isCorrect` overwritten,
+  key immutable); filters (each type, type+category, filtered paging); announcements (student 403,
+  department target forced to own, notified = exactly that department's students, others 404 on the
+  post and its comments, ALL notifies everyone but the author and legacy accounts, no duplicates,
+  realtime event only to recipients, notification shape, unread count, mark read is per user,
+  deleted post leaves Activity); comment author id opens that user's profile; public profiles hide
+  email/gender/DOB. Every database rule is also attacked with raw SQL, each with a positive control.
+- `npm run smoke` **37/37**; `npm run smoke:chat` **102/102**; `npm run smoke:profile` **75/75**
+  (uploads off) and **50/50** against the main server (uploads on). All test data removed
+  afterwards; real data verified unchanged (6 users, 6 posts, counts back to 0, `rankedAt` = `createdAt`).
+- `npx tsc --noEmit` clean in both projects; `npx expo export --platform android` bundles (6.3 MB).
+- Manual pass in the **Expo web build (390x844)** against an uploads-off API with throwaway
+  accounts: Welcome -> email (gmail rejected client-side with the domain list; upper-case address
+  normalised) -> wrong code message -> code -> **Student registration** (empty submit shows every
+  error; Branch hidden until a department; Engineering shows exactly the 8 branches; Law hides and
+  clears the branch; back to Engineering it is unselected) -> Home. Rapid like/unlike/like on a
+  post persisted as exactly one like; uprank moved a post up one place; composer: student sees no
+  Announcement type, duplicate poll options caught, poll created; Filter -> Polls showed only the
+  2 polls with "Clear filter"; voted -> results; answered a quiz wrongly -> "Not quite", correct
+  option green, mine red; Activity tab showed 2 unread, both announcements with faculty name,
+  audience, title and time, and cleared the badge; tapping one opened the announcement; a comment's
+  avatar and a comment's name each opened that commenter's profile and Back returned. **Faculty
+  registration** (empty submit errors for prefix/designation; Prof/Law/Dean saved) -> the Engineering
+  announcement is not in a Law faculty member's feed; composer offers Announcement with "Only Law
+  students are notified"; department announcement posted with 0 recipients (no Law students exist);
+  database recipient checks matched exactly.
+- Bugs found and fixed during that pass: `TextInput.State` is missing on react-native-web (the
+  reveal hook threw there); `dismissOnTouchOutside` blurred inputs on web; the composer stranded
+  users when opened without history; the registration avatar showed "NM" from the placeholder name;
+  Activity marked rows read before they were shown; radio controls lacked `checked` state.
+
+Not tested (be explicit):
+
+- **Keyboard behaviour on any physical device or simulator.** Web has no software keyboard, so the
+  new wrapper was verified only by reading RN 0.86's keyboard event source and by type-checking. It
+  needs a pass on an edge-to-edge Android phone (Android 15+), an older Android phone, and an iPhone:
+  sign-in, verify, registration, composer (poll/quiz options near the bottom), comments, chat,
+  message-request composer.
+- Nothing was run on iOS at all, and nothing on a physical Android device in this session.
+- Screenshots in the browser pane were unreliable again (the pane stopped painting part-way), so the
+  web checks were made through the DOM / accessibility tree; RN-web's modal slide never finished
+  there, so the filter sheet's buttons were pressed as DOM clicks.
+
+#### Remaining issues / TODOs
+
+- **Photo at registration.** Cloudinary is now configured, so the existing rule "photo required at
+  setup while uploads are on" makes the photo a required registration field in addition to the
+  fields in the brief. Removing it is a one-line change in `isProfileComplete` + `saveProfile` if
+  that is the intent - left as-is because it is existing, documented behaviour.
+- **Push notifications** are not built (no infrastructure). Announcements reach Activity in-app
+  (live while the app is open, on next load otherwise).
+- The existing faculty account (Ritu Dagar) will be asked once for prefix and designation. The
+  student with no department (Himanshu Shekhar) had not finished setup and still has not.
+- Existing branch text `CSE` on the faculty account and any unmapped text were dropped (faculty have
+  no branch now); student values `Core`/`CORE`/`CEDA` were mapped.
+- Sign-out on the Profile tab uses `Alert.alert`, which does nothing on react-native-web
+  (pre-existing; native is unaffected).
+- The feed's ranked keyset can skip a post that is upranked while someone is mid-scroll (it moves
+  above the cursor); pull-to-refresh shows it. Duplicates are de-duplicated client-side.
+- Modals with text inputs: none exist. RN's Android `Modal` is a separate window that does not emit
+  keyboard events to the wrapper - put inputs in screens, not modals, or revisit if one is added.
+
 ---
 
 ## 5. Backend file inventory
@@ -179,7 +719,7 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 |---|---|---|
 | `src/index.ts` | 37 | Boot: connect DB, listen, SIGINT/SIGTERM graceful shutdown |
 | `src/app.ts` | 69 | Express app: helmet, CORS, JSON body limit, request id, morgan, global rate limit, `/health`, mounts the API router, 404 + error handlers **last** |
-| `src/routes/index.ts` | 12 | Mounts `/auth`, `/posts`, `/comments`, `/universities`, `/meta` |
+| `src/routes/index.ts` | ~20 | Mounts `/auth`, `/posts`, `/comments`, `/universities`, `/meta`, `/users/me`, `/users`, `/conversations`, `/message-requests`, `/notifications` |
 
 ### Configuration and infrastructure
 
@@ -196,8 +736,9 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 |---|---|---|
 | `src/services/auth.service.ts` | 311 | OTP request/verify, account creation, `settleVerification`, Google ID-token verification and account linking |
 | `src/services/session.service.ts` | 149 | Token issuance, rotation with **reuse detection**, revocation |
-| `src/services/verification.service.ts` | 74 | **`resolveVerification()` — the single authority on whether an email means verified membership.** Both the OTP path and the Google path call it |
-| `src/services/post.service.ts` | 208 | Feed keyset pagination, post CRUD, flat comments, `commentCount` maintained transactionally |
+| `src/services/verification.service.ts` | ~105 | **`resolveVerification()` — the single authority on whether an email means verified membership**, and `requireSupportedDomain()`, which rejects any other domain. Both the OTP path and the Google path call it |
+| `src/services/post.service.ts` | ~430 | `visibleTo()` (the one visibility rule), ranked/latest keyset feed with type/category filters and batched viewer state, typed post creation (options, quiz key, announcement fan-out in one transaction), likes, upranks, poll votes, quiz answers, flat comments |
+| `src/services/notification.service.ts` | ~65 | Activity list (keyset), unread count, mark read |
 | `src/services/email/index.ts` | 22 | `sendOtpEmail()` — the one seam for OTP delivery |
 | `src/services/email/console.provider.ts` | 20 | Prints the OTP in a boxed banner |
 | `src/services/email/resend.provider.ts` | 45 | Resend HTTP API; inert until `EMAIL_PROVIDER=resend` |
@@ -218,8 +759,30 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 | File | Lines | Purpose |
 |---|---|---|
 | `src/routes/auth.routes.ts` | 96 | `/config`, `/otp/request`, `/otp/verify`, `/google`, `/refresh`, `/logout`, `/logout-all`, `/me` |
-| `src/routes/post.routes.ts` | 128 | Feed CRUD and comments. `postRouter.use(requireAuth)` guards the whole router |
-| `src/routes/university.routes.ts` | 45 | Public `/universities` (the signup form needs it before any token exists) and `/meta/categories` |
+| `src/routes/post.routes.ts` | ~175 | Feed, typed create, like/uprank (PUT/DELETE), vote, answer, comments. `postRouter.use(requireAuth)` guards the whole router |
+| `src/routes/notification.routes.ts` | ~35 | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
+| `src/routes/university.routes.ts` | ~65 | Public `/universities`, `/universities/:id/departments` (with branches, in form order), `/meta/categories`, `/meta/post-types` |
+| `src/routes/chat.routes.ts` | ~220 | `/users` (search, profile), `/conversations` (inbox, groups, messages, read, members), `/message-requests` |
+
+### Chat and realtime
+
+| File | Purpose |
+|---|---|
+| `src/services/chat.service.ts` | Conversations, messages, read markers, groups. Membership-checked; non-members get 404 |
+| `src/services/messageRequest.service.ts` | Request create/list/accept/reject, race-safe, 7-day re-ask cooldown |
+| `src/services/user.service.ts` | People search and profile + relationship state |
+| `src/realtime/hub.ts` | userId -> open sockets; `publish()` fan-out after a write commits |
+| `src/realtime/server.ts` | WebSocket server at `/api/v1/realtime`, token auth, expiry close (4001), heartbeat |
+| `src/schemas/chat.schema.ts` | Zod schemas for all chat routes |
+
+### Profiles and photos
+
+| File | Purpose |
+|---|---|
+| `src/services/profile.service.ts` | Save own profile: role must match verification, role locked after setup, department must be the user's university's, photo confirmed before the row is written |
+| `src/lib/cloudinary.ts` | Request signing, upload tickets, Admin-API confirmation of uploads, destroy |
+| `src/routes/profile.routes.ts` | `POST /users/me/photo-upload`, `PUT /users/me/profile` |
+| `src/schemas/profile.schema.ts` | Zod schema for profile saves (date of birth rules, gender enum) |
 
 ### Helpers
 
@@ -231,7 +794,7 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 | `src/lib/cursor.ts` | 32 | base64url encode/decode of `createdAt|id` keyset cursors |
 | `src/lib/serializers.ts` | 89 | The **only** place where database rows become API JSON — keeps `email`, `codeHash`, `tokenHash` from ever leaking |
 | `src/schemas/auth.schema.ts` | 37 | Zod request schemas for auth |
-| `src/schemas/post.schema.ts` | 39 | Zod request schemas for posts/comments; category enum derived from the Prisma enum |
+| `src/schemas/post.schema.ts` | ~110 | Zod request schemas: discriminated create body by `type` (default `POST`), feed filters/sort, option choice, comments |
 
 ### Database and operational scripts
 
@@ -246,6 +809,13 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 | `scripts/db-doctor.cjs` | 50 | Connectivity probe for both URLs — **run this first when anything DB-related breaks** |
 | `scripts/clean-test-data.cjs` | 48 | Removes smoke-test accounts and their content |
 | `scripts/smoke-test.ts` | 254 | 37 assertions covering the entire P0 slice |
+| `scripts/chat-smoke-test.ts` | ~560 | 102 assertions: chat, requests, groups, realtime, API + raw-SQL security |
+| `prisma/migrations/20260922000000_chat/migration.sql` | 252 | Chat tables, constraints, triggers, trigram index, RLS |
+| `prisma/migrations/20260923000000_profile/migration.sql` | ~55 | Profile columns, `Gender` enum, faculty-role and field CHECKs |
+| `scripts/profile-smoke-test.ts` | ~530 | 75 assertions: registration rules, role rules, privacy, photo pipeline against a Cloudinary stand-in |
+| `prisma/migrations/20260924000000_post_types/migration.sql` | ~560 | Post types, reactions, polls/quizzes, notifications, branches, faculty fields, ranking function, 11 triggers, RLS, data remap |
+| `scripts/feature-smoke-test.ts` | ~780 | 170 assertions: phase 10 features through the API and by raw SQL, on its own API instance (:4200) |
+| `scripts/smoke-kit.ts` | ~100 | Shared fixtures: legacy unverified account (DB row + real access token), complete registration |
 
 ---
 
@@ -263,39 +833,64 @@ registration-number format `10323210264@stu.srmuniversity.ac.in` resolving to
 | `lib/queryClient.ts` | 33 | React Query client and the **query key factory** — always use it, never hand-write keys |
 | `lib/format.ts` | 99 | `timeAgo`, category labels/colors, role labels, `isVerified`, `initials` |
 | `context/AuthContext.tsx` | 149 | Session state machine (`loading`/`signedOut`/`signedIn`), cold-start restore, sign-in, sign-out, expiry callback |
-| `hooks/useFeed.ts` | 66 | `useFeed` infinite query, `useCreatePost`, `useDeletePost` |
+| `hooks/useFeed.ts` | ~230 | `useFeed` (type/category/sort, de-duplicated), `patchPost`, `usePostReaction` (like/uprank, one request in flight per post), `useVotePoll`, `useAnswerQuiz`, create/delete |
+| `hooks/useNotifications.ts` | ~55 | Activity list, unread count, mark read |
 | `hooks/useComments.ts` | 63 | `usePost`, `useComments`, `useCreateComment`, `useDeleteComment` |
-| `hooks/useMeta.ts` | 29 | `useCategories`, `useAuthConfig`, `useUniversities` |
+| `hooks/useMeta.ts` | ~50 | `useCategories`, `usePostTypes`, `useAuthConfig`, `useUniversities`, `useDepartments` (with branches) |
 | `hooks/useReactQueryNative.ts` | 19 | Binds React Query's focus manager to `AppState` so polling pauses when backgrounded |
-| `types/index.ts` | 141 | Wire types mirroring API responses exactly |
+| `types/index.ts` | ~290 | Wire types mirroring API responses exactly (incl. chat, requests, realtime events) |
+| `lib/realtime.ts` | ~180 | The single app-wide realtime socket (reconnect, token refresh, keepalive) |
+| `lib/chatCache.ts` | ~100 | Message cache upsert + the outbox of unsent messages |
+| `context/RealtimeContext.tsx` | ~100 | Socket lifecycle + folding events into the React Query cache |
+| `hooks/useChat.ts` | ~260 | Conversations, messages, send/retry, read, groups, requests |
+| `hooks/useUsers.ts` | ~60 | Debounced people search, user profile |
+| `lib/profileValidation.ts` | ~100 | Student / Faculty registration rules (dependent branch, prefix, designation), shared with Edit Profile |
+| `lib/photoUpload.ts` | ~170 | Pick, validate and upload a profile photo via a server-issued Cloudinary ticket |
 
 ### Screens
 
 | File | Lines | Purpose |
 |---|---|---|
 | `app/_layout.tsx` | 90 | Providers (QueryClient → Auth → SafeArea) and the **auth routing guard** |
-| `app/(auth)/sign-in.tsx` | 275 | Email entry; reveals the name field only when the server says the account is new; shows the resolved API URL for debugging |
+| `app/(auth)/welcome.tsx` | ~160 | First screen when signed out |
+| `app/(auth)/sign-in.tsx` | ~290 | University email entry: format + domain check, accepted domains listed; shows the resolved API URL for debugging |
 | `app/(auth)/verify.tsx` | 264 | OTP boxes, auto-submit on completion, resend cooldown, tap-to-fill dev-code banner |
-| `app/(tabs)/index.tsx` | 268 | Feed: category chips from the API, infinite scroll, pull-to-refresh, verification banner |
-| `app/(tabs)/explore.tsx` | 185 | Server-side category filter + client-side text filter over loaded pages, honestly labelled |
-| `app/(tabs)/notifications.tsx` | 148 | Real reply activity on your own posts; states plainly that push/mentions/DMs are not built |
+| `app/(tabs)/index.tsx` | ~290 | Ranked feed, people search, Filter sheet (type + topic, server-side), infinite scroll, pull-to-refresh, verification banner |
+| `app/(tabs)/notifications.tsx` | ~300 | Activity: announcement notifications (unread highlighted, tap opens the post) + replies on your posts |
 | `app/(tabs)/profile.tsx` | 272 | Real profile fields, your posts, sign-out |
-| `app/comments.tsx` | 321 | Post detail + flat comments + composer |
-| `app/create-post.tsx` | 264 | Category picker, optional title, body, tags |
+| `app/comments.tsx` | ~320 | Post detail (full PostCard) + flat comments (avatar/name open profiles) + composer |
+| `app/create-post.tsx` | ~560 | Type (Post / Poll / MCQ Quiz / faculty Announcement + audience), options with correct-answer marker, category, title, body, tags |
+| `app/(tabs)/chats.tsx` | ~470 | Inbox from the API: filters, local search, requests entry, empty/error states, `+` -> people search |
+| `app/chat/[id].tsx` | ~420 | Direct or group conversation: inverted history, optimistic send + retry, day separators, sender names in groups |
+| `app/user/[id].tsx` | ~560 | Another member's profile and posts + the Message action (all relationship states) |
+| `app/search-users.tsx` | ~150 | Chat `+`: find someone -> open existing chat, or their profile with the request composer |
+| `app/create-group.tsx` | ~260 | Name + multi-select members; also "add people" mode for owners |
+| `app/group-info/[id].tsx` | ~240 | Members, owner badge, add people, leave |
+| `app/message-requests.tsx` | ~280 | Received requests (Accept / Reject only - no Report) and sent requests |
+| `app/profile-setup.tsx` | ~75 | Registration (Student or Faculty form, by email domain); the root layout routes incomplete accounts here |
+| `app/edit-profile.tsx` | ~60 | Edit your own profile (same form, role read-only) |
 
 ### Components
 
 `Avatar.tsx` (initials fallback — the API makes `avatarUrl` nullable), `AuthorHeader.tsx`,
 `PostCard.tsx`, `InteractionButtons.tsx`, `StateViews.tsx` (Loading/Empty/Error, with a
 dedicated offline message), `GoogleSignInButton.tsx` (split gate/button),
-`BottomNavBar.tsx`, `FilterChip.tsx`, `SearchBar.tsx`, `TagPill.tsx`.
+`BottomNavBar.tsx`, `FilterChip.tsx`, `SearchBar.tsx`, `TagPill.tsx`, `SideDrawer.tsx`,
+`UserResultRow.tsx` and `UserSearchResults.tsx` (people search, shared by three screens),
+`FacultyBadge.tsx` (blue badge, renders only for `role === 'FACULTY'`), `DateField.tsx`
+(day/month/year picker), `ProfileForm.tsx` (Student / Faculty registration + edit). `Avatar.tsx`
+draws the blue faculty ring from its `role` prop. Phase 10: `KeyboardAvoidingWrapper.tsx`
+(measured keyboard overlap), `KeyboardAwareScrollView.tsx` (keeps the focused input visible),
+`PostChoices.tsx` (poll + quiz blocks), `FeedFilterSheet.tsx`; `PostCard.tsx` exports
+`useOpenProfile`.
 
 ### Deleted (recoverable from mobile commit `2854177`)
 
 `store/useAppStore.ts` (545 lines of mock data), `components/StoriesBar.tsx`,
 `components/BannerCard.tsx`, `components/EditScreenInfo.tsx`, `app/modal.tsx`,
 `app/edit-skills.tsx`, `app/symposium-registration.tsx`, `app/lab-opening/[id].tsx`,
-`app/team-recruitment/[id].tsx`, `app/(tabs)/messages.tsx`.
+`app/team-recruitment/[id].tsx`, `app/(tabs)/messages.tsx`. `app/(tabs)/explore.tsx` was removed
+by the pre-phase-8 UI work (Explore tab dropped).
 
 ---
 
@@ -303,15 +898,26 @@ dedicated offline message), `GoogleSignInButton.tsx` (split gate/button),
 
 Supabase, PostgreSQL 17.6, region `ap-southeast-1`.
 
+As of 22 September 2026, after the chat work and test cleanup:
+
 | Table | Rows | Notes |
 |---|---|---|
 | `universities` | 2 | SRMUH + the `UNAFFILIATED` placeholder |
-| `departments` | 4 | CSE, ECE, IT, MECH |
-| `users` | 1 | The real test account created from the Android app |
-| `otp_codes` | 1 | Consumed |
-| `refresh_tokens` | 1 | Active |
-| `posts` | 1 | "First post" |
-| `comments` | 1 | "Haha" |
+| `departments` | 4 | Engineering, Science and Humanities, Law, Management (since 24 Sep; were CSE, ECE, IT, MECH) |
+| `users` | 4 | Real accounts created from the app, all `VERIFIED_STUDENT`; none has completed profile setup yet (they will be asked on next launch) |
+| `otp_codes` | 6 | |
+| `refresh_tokens` | 30 | |
+| `posts` | 5 | |
+| `comments` | 6 | |
+| `conversations` | 0 | Chat tables are empty: all test data was removed |
+| `conversation_members` | 0 | |
+| `messages` | 0 | |
+| `message_requests` | 0 | |
+
+As of 24 September 2026, after phase 10 and test cleanup: 6 users (5 students, 1 faculty; 5 have
+finished setup, all on Engineering - 4 students with a branch; the faculty account will be asked
+for prefix and designation), 6 posts (all `type = POST`, `rankedAt = createdAt`), 4 departments,
+8 branches, and the new tables empty (0 likes, upranks, options, votes, attempts, notifications).
 
 Seeded verification rules:
 
@@ -319,7 +925,7 @@ Seeded verification rules:
 |---|---|
 | `stu.srmuniversity.ac.in` | `VERIFIED_STUDENT` at SRMUH |
 | `srmuniversity.ac.in` | `VERIFIED_FACULTY` at SRMUH |
-| anything else | `PENDING_MANUAL_VERIFICATION`, attached to `UNAFFILIATED` |
+| anything else | **Rejected at sign-up since 24 Sep** (was `PENDING_MANUAL_VERIFICATION` at `UNAFFILIATED`; legacy accounts in that state stay read-only) |
 
 > The faculty domain was an assumption, not confirmed by the user. If SRMUH staff use a
 > different address format, change `SEED_FACULTY_DOMAINS` in `Backend/.env` and re-run
@@ -391,6 +997,45 @@ before debugging.
   route, `npx tsc --noEmit` reports phantom errors until Metro regenerates `.expo/types`.
   Start the dev server once to refresh them.
 - The user's pasted `DATABASE_URL` had a **leading space**; `.env` values are now trimmed.
+- The API connects as `postgres`, which has **`BYPASSRLS`**. RLS policies can never protect data
+  from the server; rules that must hold regardless of code path belong in constraints/triggers.
+- Migrations with trigger functions (`$$` bodies) must be applied with `--whole`
+  (`node scripts/apply-sql.cjs <file> --whole`; through `npm run db:apply` npm would swallow
+  the flag). `--whole` also makes the file one implicit transaction.
+- `pg_trgm` lives in the `extensions` schema (Supabase convention), which is on the
+  `search_path`, so `gin_trgm_ops` resolves without qualification.
+- Supabase has its own `realtime.messages` table. When inspecting `messages` through
+  `information_schema`, filter by `table_schema = 'public'` or you will see its grants, not ours.
+- `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` is the
+  Prisma 7 spelling for "generate SQL against the live DB". No drift prints
+  `-- This is an empty migration.`
+- expo-router's typed-route generator, while a dev server is running, can add junk entries like
+  `/../lib/realtime` to `.expo/types/router.d.ts` when non-route files change. Harmless; they
+  disappear on the next clean start.
+- **Profile saves use their own per-user limiter.** The shared `writeLimiter` is keyed per IP
+  (20/min); many students behind one campus NAT would share it.
+- Python/heredoc edits of `.ts` files: a `"\n"` inside a heredoc becomes a real newline and
+  breaks the string - and `npm run dev` (tsx watch) reloads onto the broken file immediately.
+- Cloudinary's docs show how to sign requests, but not how to verify an upload *response*;
+  do not rely on the response signature - confirm assets through the Admin API.
+- **Android keyboard + edge-to-edge:** `edgeToEdgeEnabled=true` means `adjustResize` does not shrink
+  the window, so RN's `KeyboardAvoidingView` with no behaviour does nothing on Android. Use
+  `KeyboardAvoidingWrapper` (measured overlap) - never add a bare `KeyboardAvoidingView`.
+- **react-native-web** has no `TextInput.State` and no software keyboard; `Alert.alert` is a no-op
+  there (so Sign out does nothing on web). Keyboard behaviour can only be verified on a device.
+- **Registration and photo upload:** while Cloudinary is configured, registration needs a photo, so
+  suites that register accounts (`smoke:chat`, `smoke:profile` Part A) need an API instance with
+  photo upload off - `smoke:features` starts its own.
+- **Sign-up only accepts university domains**, so tests cannot create an unverified account through
+  the API any more; `scripts/smoke-kit.ts` inserts one and mints its token with the server's code.
+- **Announcements notify real accounts.** Running `smoke:features` against the shared database
+  briefly notifies the real users; `npm run db:clean-test` removes the posts and (by cascade) the
+  notifications. Run it straight after.
+- Triggers raise `check_violation`; the error handler does not map those, so a request that reaches
+  one gets a 500. Services pre-check every rule, so the triggers are a backstop - keep it that way.
+- Realtime delivery is **in-process** (`src/realtime/hub.ts`). Running more than one API instance
+  would require a shared bus (Postgres `LISTEN/NOTIFY` or Redis) - clients connected to instance A
+  would not hear writes handled by instance B.
 
 ---
 
@@ -405,11 +1050,15 @@ Names only — never commit real values. `Backend/.env.example` and
 `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN_SECONDS`,
 `OTP_EXPOSE_IN_RESPONSE`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`,
 `GOOGLE_AUTH_ENABLED`, `GOOGLE_CLIENT_IDS`, `SEED_UNIVERSITY_NAME`,
-`SEED_UNIVERSITY_SHORTNAME`, `SEED_STUDENT_DOMAINS`, `SEED_FACULTY_DOMAINS`.
+`SEED_UNIVERSITY_SHORTNAME`, `SEED_STUDENT_DOMAINS`, `SEED_FACULTY_DOMAINS`,
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (all three or none),
+`CLOUDINARY_AVATAR_FOLDER`, `PROFILE_PHOTO_MAX_BYTES`. (`CLOUDINARY_API_BASE_URL` exists only so
+the test suite can point a second instance at a local stand-in; leave it unset.)
 
 **SRM_SocialNetwork/.env** — all optional: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_PREFIX`,
 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`,
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The API URL is auto-detected in local development.
+The app needs **no** Cloudinary configuration - everything arrives in server-issued tickets.
 
 > `OTP_EXPOSE_IN_RESPONSE=true` returns the OTP in the API response for local testing. It is
 > force-disabled whenever `NODE_ENV=production`. **Set `NODE_ENV=production` before any
@@ -435,8 +1084,13 @@ The app auto-detects the API host from Metro, so a physical phone on the same Wi
 without configuration. The sign-in screen prints the resolved API URL. If the phone cannot
 reach the API, it is Windows Firewall on port 4000, not the app.
 
-Verification commands: `npm run smoke` (backend, server must be running),
-`npx tsc --noEmit` (both), `npm run db:doctor` (backend).
+Verification commands: `npm run smoke`, `npm run smoke:chat` and `npm run smoke:profile`
+(backend, server must be running; `smoke:profile` also starts its own second instance on port
+4100; follow with `npm run db:clean-test`), `npx tsc --noEmit` (both), `npm run db:doctor`
+(backend).
+
+The realtime socket needs no extra setup: it is served on the same port as the API
+(`ws://<host>:4000/api/v1/realtime`), so the same Windows Firewall rule covers it.
 
 ---
 
@@ -444,13 +1098,18 @@ Verification commands: `npm run smoke` (backend, server must be running),
 
 Do not assume these exist; do not fake them in the UI.
 
-**No endpoint, and intentionally absent from the UI:** likes and saves (`likeCount` exists
-in the schema but nothing writes it), direct messaging, notifications/push/mentions,
-full-text search, follows, user profiles other than your own.
+**No endpoint, and intentionally absent from the UI:** saves/bookmarks, push notifications
+(Activity notifications exist for announcements, in-app only - nothing reaches a closed app,
+including new messages), mentions, notifications for comments/likes, changing a poll vote or
+retaking a quiz, editing posts, full-text search of posts, follows,
+blocking users, reporting (deliberately excluded from message requests by the user),
+editing/deleting messages, typing indicators, online presence, per-message read receipts,
+renaming groups, removing other members from a group, and cancelling a sent request.
 
 **Out of scope per the original brief:** projects/hackathons, clubs/events, mentorship,
-resource vault, opportunity board, AI features, moderation/admin panel, realtime
-websockets, **file/image/video upload of any kind**, nested comment replies, and password
+resource vault, opportunity board, AI features, moderation/admin panel,
+**file/video upload, and image upload other than profile photos** (so no chat attachments
+and no group avatars), nested comment replies, and password
 login (this app is OTP + Google only — there is no password field anywhere, by design).
 
 ---
@@ -464,26 +1123,49 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    how to run, and known limitations. Section 4 and section 8 of this file contain the
    substance; `Working.pdf` contains the diagrams.
 
-2. **Confirm the faculty email domain** with the user and correct `SEED_FACULTY_DOMAINS`.
+2. **Cloudinary: real upload test.** As of 24 September the three `CLOUDINARY_*` values are set
+   in `Backend/.env` and the API reports photo upload ON (the 5 registered accounts already have
+   photos). Still untested end to end on a phone: pick -> crop -> upload -> profile shows the
+   photo -> replace it -> confirm the old asset is gone in the Cloudinary console.
 
-3. **Decide on likes.** Either add `POST/DELETE /posts/:id/like` with a `post_likes` join
-   table (and restore the heart button), or delete `likeCount` from the schema. Right now it
-   is a column that can only ever be zero.
+3. **Keyboard pass on real devices (phase 10).** The wrapper was rewritten for edge-to-edge
+   Android but could only be type-checked and bundled here. Try an Android 15+ phone, an older
+   Android phone and an iPhone: sign-in, verify, both registration forms, the composer (poll/quiz
+   options near the bottom), comments, chat, and the message-request composer on a profile.
 
-4. **Google OAuth**: create the Google Cloud OAuth client, set `GOOGLE_CLIENT_IDS` and
+4. **Decide on the registration photo.** With Cloudinary configured, registration requires a
+   photo (existing phase-9 rule). If the Student/Faculty forms should be exactly the listed fields,
+   drop the photo requirement in `isProfileComplete` and `saveProfile`.
+
+5. **Push notifications** for announcements (and messages): Expo push tokens per device, sent after
+   the notification rows commit. The Activity rows already exist to back them.
+
+6. **Faculty email domain** (`SEED_FACULTY_DOMAINS` = `srmuniversity.ac.in`) decides who can post
+   announcements now, as well as the Faculty badge. It is confirmed by the phase-10 brief.
+
+7. **Google OAuth**: create the Google Cloud OAuth client, set `GOOGLE_CLIENT_IDS` and
    `GOOGLE_AUTH_ENABLED=true` on the server plus `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` in
    the app. The code is finished on both sides; only credentials are missing. Register the
    redirect URI against the `srmsocialnetwork` scheme.
 
-5. **Real OTP email**: set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`. The provider is
+8. **Real OTP email**: set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`. The provider is
    already written. Then set `OTP_EXPOSE_IN_RESPONSE=false`.
 
-6. **Automated tests.** There is a smoke suite but no unit tests. The highest-value targets
+9. **Automated tests.** There are smoke suites but no unit tests. The highest-value targets
    are `verification.service.ts` (the domain policy) and `session.service.ts` (rotation and
    reuse detection).
 
-7. Then, and only then, new features — the next most valuable being image upload
-   (Supabase Storage) or nested comment replies (`parent_comment_id` was deliberately
+10. **Chat follow-ups**, roughly by value:
+   - Test the chat on a physical device (backgrounding, network switches, token expiry after
+     15 minutes on an open socket). Only the web build was exercised in this session.
+   - Push notifications for new messages/requests (Expo push tokens + a send on `publish`).
+   - Idempotent sends: a retry after a lost HTTP response can create a duplicate message.
+     Fix by storing `clientId` with a unique `(senderId, clientId)` index.
+   - Blocking, and a way to cancel a sent request.
+   - If the API is ever scaled beyond one instance, move `publish()` onto Postgres
+     `LISTEN/NOTIFY` or Redis pub/sub.
+
+11. Then, and only then, new features — for example nested comment replies (`parent_comment_id` was deliberately
    omitted from the `comments` table and would need a migration).
 
 ---
@@ -499,6 +1181,25 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 - **Throw `ApiError`**; let the central error handler format the response.
 - **Mobile: never hand-write React Query keys** — use the `queryKeys` factory.
 - **Mobile: no mock data, ever.** If there is no endpoint, render an honest empty state.
+- **Chat access = membership.** Every conversation query goes through `requireMembership()`;
+  answer 404 (not 403) to non-members. Never accept a sender id from the client.
+- **Publish realtime events only after the write has committed**, and keep events small -
+  clients refetch through REST, which stays the source of truth.
+- **Faculty identity comes from `role` only.** Pass `role` to `<Avatar>` and render
+  `<FacultyBadge role=...>` next to names; never add a stored or computed "show badge" flag.
+- **A profile write is always `/users/me`.** Never add a route or field that names the user
+  being edited, and never let the client set `role`.
+- **Mobile: never open a socket in a screen.** Subscribe to `realtime` via the provider; one
+  connection per app.
+- **Post visibility is `visibleTo()` in `post.service.ts`.** Every post read or write goes through
+  it (department announcements are 404 outside their department).
+- **Role-restricted or one-per-user rules live in the database too** (CHECK, unique key or trigger),
+  with the service checking first so users get a clear 4xx.
+- **Never serialize a quiz answer except through `serializePost`'s viewer state**, and load
+  `quiz_keys` only for quizzes the viewer wrote or answered.
+- **Mobile: keyboard handling is `KeyboardAvoidingWrapper` + `KeyboardAwareScrollView`.** No bare
+  `KeyboardAvoidingView`; no text inputs inside `Modal`s.
+- **Mobile: change a post in the cache with `patchPost`**, so every feed variant and the detail agree.
 - Match existing style: backend uses double quotes, the mobile app uses single quotes. Both
   are strict TypeScript with no `any` escapes in new code.
 - Commit messages: imperative subject, blank line, body explaining *why*.

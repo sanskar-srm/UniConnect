@@ -67,6 +67,35 @@ export async function resolveVerification(email: string): Promise<VerificationOu
   };
 }
 
+/**
+ * Sign-up and sign-in are open only to addresses on a recognised university domain: the
+ * domain is what decides membership and role, so an address that matches none has no
+ * account to offer. The error lists the accepted domains straight from the database.
+ */
+export async function requireSupportedDomain(email: string): Promise<VerificationOutcome> {
+  const outcome = await resolveVerification(email);
+  if (outcome.matchedDomain) return outcome;
+
+  const universities = await prisma.university.findMany({
+    where: { isActive: true, isPlaceholder: false },
+    select: { emailDomains: true, facultyEmailDomains: true },
+  });
+  const studentDomains = [...new Set(universities.flatMap((university) => university.emailDomains))];
+  const facultyDomains = [...new Set(universities.flatMap((university) => university.facultyEmailDomains))];
+
+  const accepted = [
+    ...studentDomains.map((domain) => `@${domain} (students)`),
+    ...facultyDomains.map((domain) => `@${domain} (faculty)`),
+  ];
+
+  throw ApiError.badRequest(
+    accepted.length > 0
+      ? `UniConnect is only open to university email addresses. Use an address ending in ${accepted.join(" or ")}.`
+      : "UniConnect is only open to university email addresses.",
+    { reason: "UNSUPPORTED_EMAIL_DOMAIN", studentDomains, facultyDomains },
+  );
+}
+
 export function isVerified(status: VerificationStatus): boolean {
   return (
     status === VerificationStatus.VERIFIED_STUDENT || status === VerificationStatus.VERIFIED_FACULTY

@@ -1,4 +1,13 @@
-import type { PostCategory, UserRole, VerificationStatus } from '../types';
+import type {
+  AnnouncementAudience,
+  FacultyDesignation,
+  Gender,
+  NamePrefix,
+  PostCategory,
+  PostType,
+  UserRole,
+  VerificationStatus,
+} from '../types';
 
 /** The API sends ISO timestamps; the feed shows relative time. */
 export function timeAgo(iso: string): string {
@@ -69,6 +78,85 @@ export function roleLabel(role: UserRole): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }
 
+/**
+ * The single rule behind the Faculty badge and the blue avatar ring. It reads the role the
+ * server sent - there is no separate "show badge" flag anywhere, so the two cannot disagree.
+ */
+export function isFaculty(role: UserRole | null | undefined): boolean {
+  return role === 'FACULTY';
+}
+
+const GENDER_LABELS: Record<Gender, string> = {
+  MALE: 'Male',
+  FEMALE: 'Female',
+  NON_BINARY: 'Non-binary',
+  PREFER_NOT_TO_SAY: 'Prefer not to say',
+};
+
+export const GENDER_OPTIONS = Object.keys(GENDER_LABELS) as Gender[];
+
+export function genderLabel(gender: Gender): string {
+  return GENDER_LABELS[gender] ?? gender;
+}
+
+const NAME_PREFIX_LABELS: Record<NamePrefix, string> = {
+  MR: 'Mr',
+  MS: 'Ms',
+  DR: 'Dr',
+  PROF: 'Prof',
+};
+
+export const NAME_PREFIX_OPTIONS = Object.keys(NAME_PREFIX_LABELS) as NamePrefix[];
+
+export function namePrefixLabel(prefix: NamePrefix): string {
+  return NAME_PREFIX_LABELS[prefix] ?? prefix;
+}
+
+const DESIGNATION_LABELS: Record<FacultyDesignation, string> = {
+  ASSISTANT_PROFESSOR: 'Assistant Prof',
+  ASSOCIATE_PROFESSOR: 'Associate Prof',
+  HOD: 'HOD',
+  DEAN: 'Dean',
+};
+
+export const DESIGNATION_OPTIONS = Object.keys(DESIGNATION_LABELS) as FacultyDesignation[];
+
+export function designationLabel(designation: FacultyDesignation): string {
+  return DESIGNATION_LABELS[designation] ?? designation;
+}
+
+/** "Dr. Ritu Dagar" for faculty with a prefix; the plain name for everyone else. */
+export function displayName(person: { fullName: string; namePrefix?: NamePrefix | null }): string {
+  return person.namePrefix ? `${namePrefixLabel(person.namePrefix)}. ${person.fullName}` : person.fullName;
+}
+
+const POST_TYPE_LABELS: Record<PostType, string> = {
+  POST: 'Posts',
+  POLL: 'Polls',
+  QUIZ: 'MCQ Quizzes',
+  ANNOUNCEMENT: 'Announcements',
+};
+
+/** Plural label, as used by the feed filter. Unknown future types fall back to their code. */
+export function postTypeLabel(type: PostType): string {
+  return POST_TYPE_LABELS[type] ?? type;
+}
+
+export function audienceLabel(audience: AnnouncementAudience, departmentName?: string | null): string {
+  return audience === 'ALL' ? 'Everyone' : `${departmentName ?? 'Department'} students`;
+}
+
+/** "2004-05-17" -> "17 May 2004", without a timezone shifting the day. */
+export function formatDateOnly(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 export function isVerified(status: VerificationStatus): boolean {
   return status === 'VERIFIED_STUDENT' || status === 'VERIFIED_FACULTY';
 }
@@ -96,4 +184,60 @@ export function initials(fullName: string): string {
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+}
+
+function isSameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** Inbox timestamps: a time today, "Yesterday", a weekday this week, else a short date. */
+export function chatListTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const now = new Date();
+  if (isSameDay(date, now)) return messageTime(iso);
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (isSameDay(date, yesterday)) return 'Yesterday';
+
+  const sixDaysAgo = new Date(now);
+  sixDaysAgo.setDate(now.getDate() - 6);
+  if (date > sixDaysAgo) return date.toLocaleDateString(undefined, { weekday: 'short' });
+
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** The clock time printed under a chat bubble. */
+export function messageTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+/** Day separators inside a conversation. */
+export function messageDayLabel(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  if (isSameDay(date, now)) return 'Today';
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (isSameDay(date, yesterday)) return 'Yesterday';
+
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  });
+}
+
+export function isSameCalendarDay(a: string, b: string): boolean {
+  return isSameDay(new Date(a), new Date(b));
+}
+
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? fullName;
 }

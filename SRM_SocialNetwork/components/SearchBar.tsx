@@ -41,6 +41,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           activeOpacity={0.8}
           onPress={onFilterPress}
           style={[styles.filterBtn, isFilterActive && styles.filterBtnActive]}
+          accessibilityRole="button"
+          accessibilityLabel={isFilterActive ? 'Filter feed (filter on)' : 'Filter feed'}
         >
           <SlidersHorizontal
             size={18}
