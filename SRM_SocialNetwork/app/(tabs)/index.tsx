@@ -1,246 +1,247 @@
-import { useRouter } from 'expo-router';
-import { GraduationCap, Menu, ShieldAlert, Sparkles } from 'lucide-react-native';
-import React, { useCallback, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { GraduationCap, Menu, ShieldAlert } from 'lucide-react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  describeFilter,
-  FeedFilterSheet,
-  isFiltered,
-  NO_FILTER,
-  type FeedFilter,
-} from '../../components/FeedFilterSheet';
+import { FeedFilterSheet, isFiltered, NO_FILTER, type FeedFilter } from '../../components/FeedFilterSheet';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
-import { PostCard } from '../../components/PostCard';
 import { SearchBar } from '../../components/SearchBar';
-import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
+import { SectionFeed } from '../../components/SectionFeed';
+import { SECTION_META, SectionSwitcher } from '../../components/SectionSwitcher';
 import { UserSearchResults } from '../../components/UserSearchResults';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useDrawer } from '../../context/DrawerContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
-import { useDeletePost, useFeed } from '../../hooks/useFeed';
 import { useCategories, usePostTypes } from '../../hooks/useMeta';
 import { isVerified, verificationLabel } from '../../lib/format';
-import type { Post } from '../../types';
+import {
+  restoreHomeSection,
+  sectionFromParam,
+  sectionParam,
+  setDepartmentFilter,
+  setHomeSection,
+  useHomeSection,
+} from '../../lib/homeSection';
+import type { PostSection } from '../../types';
 
-export default function FeedScreen() {
+const SECTIONS: PostSection[] = ['UNILIFE', 'UNILEARN'];
+
+const IDENTITY: Record<PostSection, { greeting: string; search: string }> = {
+  UNILIFE: { greeting: "What's happening on campus", search: 'Search people on campus...' },
+  UNILEARN: { greeting: 'Learn, build and team up', search: 'Search classmates, seniors, faculty...' },
+};
+
+/** Scroll this far before the switcher slims down; any upward scroll brings it back. */
+const COLLAPSE_AFTER_Y = 80;
+const DIRECTION_THRESHOLD = 8;
+
+/**
+ * Home, split into UniLife (campus life - every post at the university) and UniLearn
+ * (academic - filtered by department). The switcher sits above both feeds so it stays put
+ * while they scroll. Each half keeps its own scroll position, loaded pages and filters; the
+ * choice is in the URL (?section=unilife|unilearn) so links, reloads and Back work, and the
+ * last one is remembered for the next launch.
+ */
+export default function HomeScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ section?: string }>();
   const { user } = useAuth();
   const { openDrawer } = useDrawer();
   const { onScrollHandler } = useNavbarScroll();
+  const { section, department } = useHomeSection();
+  const reduceMotion = useReducedMotion();
 
-  // Kept while the tab is mounted, so leaving Home and coming back keeps the filter.
-  const [filter, setFilter] = useState<FeedFilter>(NO_FILTER);
+  const [filters, setFilters] = useState<Record<PostSection, FeedFilter>>({ UNILIFE: NO_FILTER, UNILEARN: NO_FILTER });
   const [filterOpen, setFilterOpen] = useState(false);
   const [peopleQuery, setPeopleQuery] = useState('');
-  const searching = peopleQuery.trim().length > 0;
+  const [compact, setCompact] = useState(false);
+  // A half is mounted the first time it is opened and then kept, with its scroll position.
+  const [opened, setOpened] = useState<Record<PostSection, boolean>>({ UNILIFE: false, UNILEARN: false });
+  const lastY = useRef<Record<PostSection, number>>({ UNILIFE: 0, UNILEARN: 0 });
+
   const { data: categories } = useCategories();
-  const { data: postTypes } = usePostTypes();
-  const deletePost = useDeletePost();
-  const filtered = isFiltered(filter);
-
-  const {
-    posts,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isRefetching,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useFeed({ category: filter.category, type: filter.type, live: true });
-
+  const { data: postTypes } = usePostTypes(section);
+  const searching = peopleQuery.trim().length > 0;
   const canPost = user ? isVerified(user.verificationStatus) : false;
 
-  const handleShare = useCallback((post: Post) => {
-    void Share.share({
-      title: post.title ?? 'UniConnect Post',
-      message: `${post.author.fullName} on UniConnect:\n\n${post.content}`,
-    });
-  }, []);
+  // URL -> state. A section in the URL wins; otherwise the remembered one (default UniLife).
+  const urlSection = sectionFromParam(params.section);
+  useEffect(() => {
+    if (urlSection) setHomeSection(urlSection);
+    void restoreHomeSection(urlSection !== null);
+  }, [urlSection]);
 
-  const renderPost = useCallback(
-    ({ item }: { item: Post }) => (
-      <PostCard
-        post={item}
-        onComment={() =>
-          router.push({
-            pathname: '/comments',
-            params: { postId: item.id },
-          })
-        }
-        onPress={() =>
-          router.push({
-            pathname: '/comments',
-            params: { postId: item.id },
-          })
-        }
-        onShare={() => handleShare(item)}
-        {...(item.author.id === user?.id
-          ? {
-              onDelete: () => deletePost.mutate(item.id),
-              deleting: deletePost.isPending && deletePost.variables === item.id,
-            }
-          : {})}
-      />
-    ),
-    [router, user?.id, handleShare, deletePost],
+  // State -> URL, so a reload or a shared link opens the same half.
+  useEffect(() => {
+    if (urlSection !== section) router.setParams({ section: sectionParam(section) });
+    setOpened((current) => (current[section] ? current : { ...current, [section]: true }));
+    setCompact(false);
+  }, [section, urlSection, router]);
+
+  const choose = useCallback((next: PostSection) => setHomeSection(next), []);
+
+  const handleScroll = useCallback(
+    (from: PostSection) => (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onScrollHandler(event);
+      const y = event.nativeEvent.contentOffset.y;
+      const delta = y - lastY.current[from];
+      lastY.current[from] = y;
+      if (from !== section) return;
+      if (delta > DIRECTION_THRESHOLD && y > COLLAPSE_AFTER_Y) setCompact(true);
+      else if (delta < -DIRECTION_THRESHOLD || y <= COLLAPSE_AFTER_Y) setCompact(false);
+    },
+    [onScrollHandler, section],
   );
+
+  const identity = IDENTITY[section];
+  const meta = SECTION_META[section];
 
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingWrapper>
-        <View style={styles.header}>
-        <View style={styles.logoRow}>
-          <View style={styles.logoBadge}>
-            <GraduationCap size={20} color={COLORS.whiteText} />
-          </View>
-          <View>
-            <Text style={styles.brandTitle}>
-              Uni<Text style={styles.brandAccent}>Connect</Text>
-            </Text>
-            <Text style={styles.brandSubtitle}>
-              {user?.university.shortName ?? 'VERIFIED ACADEMIC NETWORK'}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.menuBtn}
-          onPress={openDrawer}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Open navigation menu"
-        >
-          <Menu size={20} color={COLORS.primaryDark} strokeWidth={2.2} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.searchWrapper}>
-        <SearchBar
-          value={peopleQuery}
-          onChangeText={setPeopleQuery}
-          placeholder="Search people by name, department, university..."
-          onFilterPress={() => setFilterOpen(true)}
-          isFilterActive={filtered}
-        />
-      </View>
-
-      {searching ? (
-        <UserSearchResults
-          query={peopleQuery}
-          onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
-          contentContainerStyle={styles.listContent}
-          onScroll={onScrollHandler}
-        />
-      ) : (
-      <>
-      {user && !canPost && (
-        <View style={styles.verificationBanner}>
-          <ShieldAlert size={16} color={COLORS.grantText} />
-          <Text style={styles.verificationText}>
-            {verificationLabel(user.verificationStatus)} - you can read the feed, but posting
-            needs a verified university email.
-          </Text>
-        </View>
-      )}
-
-      <FlatList
-        data={posts}
-        keyExtractor={(item) => item.id}
-        renderItem={renderPost}
-        onScroll={onScrollHandler}
-        scrollEventThrottle={16}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching && !isFetchingNextPage}
-            onRefresh={() => void refetch()}
-            tintColor={COLORS.accentOrange}
-            colors={[COLORS.accentOrange]}
-          />
-        }
-        onEndReachedThreshold={0.4}
-        onEndReached={() => {
-          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-        }}
-        ListHeaderComponent={
-          <View>
-            <View style={styles.feedHeaderRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.feedTitle} numberOfLines={1}>
-                  {filtered ? describeFilter(filter) : 'Academic feed'}
-                </Text>
-                {filtered ? (
-                  <TouchableOpacity onPress={() => setFilter(NO_FILTER)} accessibilityRole="button">
-                    <Text style={styles.clearFilter}>Clear filter</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-              {posts.length > 0 && (
-                <Text style={styles.feedCount}>
-                  {posts.length}
-                  {hasNextPage ? '+' : ''} posts
-                </Text>
-              )}
+        <View style={[styles.header, { borderBottomColor: meta.soft }]}>
+          <View style={styles.logoRow}>
+            <View style={[styles.logoBadge, { backgroundColor: meta.accent }]}>
+              <GraduationCap size={20} color={COLORS.whiteText} />
+            </View>
+            <View style={{ flexShrink: 1 }}>
+              <Text style={styles.brandTitle}>
+                Uni<Text style={styles.brandAccent}>Connect</Text>
+              </Text>
+              <Text style={styles.brandSubtitle} numberOfLines={1}>
+                {user?.university.shortName ? `${user.university.shortName} • ` : ''}
+                {identity.greeting.toUpperCase()}
+              </Text>
             </View>
           </View>
-        }
-        ListEmptyComponent={
-          isLoading ? (
-            <LoadingState label="Loading the feed..." />
-          ) : isError ? (
-            <ErrorState error={error} onRetry={() => void refetch()} />
-          ) : (
-            <EmptyState
-              icon={<Sparkles size={30} color={COLORS.mutedText} />}
-              title={filtered ? 'Nothing matches this filter yet' : 'The feed is empty'}
-              subtitle={
-                filtered
-                  ? 'Try another type or topic, or clear the filter.'
-                  : canPost
-                    ? 'Be the first to post something for your university.'
-                    : 'Posts from your university will show up here.'
-              }
-            />
-          )
-        }
-        ListFooterComponent={
-          isFetchingNextPage ? (
-            <ActivityIndicator style={{ marginVertical: 18 }} color={COLORS.accentOrange} />
-          ) : posts.length > 0 && !hasNextPage ? (
-            <Text style={styles.endOfFeed}>You are all caught up</Text>
-          ) : null
-        }
-      />
-      </>
-      )}
+
+          <TouchableOpacity
+            style={styles.menuBtn}
+            onPress={openDrawer}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open navigation menu"
+          >
+            <Menu size={20} color={COLORS.primaryDark} strokeWidth={2.2} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.stickyArea}>
+          <SectionSwitcher value={section} onChange={choose} compact={compact} />
+          {!compact ? (
+            <View style={styles.searchWrapper}>
+              <SearchBar
+                value={peopleQuery}
+                onChangeText={setPeopleQuery}
+                placeholder={identity.search}
+                onFilterPress={() => setFilterOpen(true)}
+                isFilterActive={isFiltered(filters[section])}
+              />
+            </View>
+          ) : null}
+        </View>
+
+        {searching ? (
+          <UserSearchResults
+            query={peopleQuery}
+            onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
+            contentContainerStyle={styles.searchResults}
+            onScroll={onScrollHandler}
+          />
+        ) : (
+          <>
+            {user && !canPost ? (
+              <View style={styles.verificationBanner}>
+                <ShieldAlert size={16} color={COLORS.grantText} />
+                <Text style={styles.verificationText}>
+                  {verificationLabel(user.verificationStatus)} - you can read the feed, but posting needs a verified
+                  university email.
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.panels}>
+              {SECTIONS.map((item) =>
+                opened[item] ? (
+                  <SectionPanel key={item} visible={item === section} reduceMotion={reduceMotion} direction={item === 'UNILIFE' ? -1 : 1}>
+                    <SectionFeed
+                      section={item}
+                      active={item === section}
+                      filter={filters[item]}
+                      onClearFilter={() => setFilters((current) => ({ ...current, [item]: NO_FILTER }))}
+                      department={department}
+                      onDepartmentChange={setDepartmentFilter}
+                      onScroll={handleScroll(item)}
+                      canPost={canPost}
+                    />
+                  </SectionPanel>
+                ) : null,
+              )}
+            </View>
+          </>
+        )}
       </KeyboardAvoidingWrapper>
 
       <FeedFilterSheet
         visible={filterOpen}
-        value={filter}
+        value={filters[section]}
         types={postTypes ?? []}
         categories={categories ?? []}
         onApply={(next) => {
-          setFilter(next);
+          setFilters((current) => ({ ...current, [section]: next }));
           setFilterOpen(false);
         }}
         onClose={() => setFilterOpen(false)}
       />
     </SafeAreaView>
+  );
+}
+
+/**
+ * Both halves stay mounted (that is what keeps their scroll and pages); only the visible one
+ * takes touches and is exposed to screen readers. Switching cross-fades with a short slide
+ * (240 ms, opacity + transform only), or cuts instantly with "reduce motion" on.
+ */
+function SectionPanel({
+  visible,
+  reduceMotion,
+  direction,
+  children,
+}: {
+  visible: boolean;
+  reduceMotion: boolean;
+  direction: 1 | -1;
+  children: React.ReactNode;
+}) {
+  const shown = useSharedValue(visible ? 1 : 0);
+
+  useEffect(() => {
+    shown.value = reduceMotion ? (visible ? 1 : 0) : withTiming(visible ? 1 : 0, { duration: 240 });
+  }, [visible, reduceMotion, shown]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateX: (1 - shown.value) * 24 * direction }],
+  }));
+
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, style]}
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -253,15 +254,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
+    borderBottomWidth: 2,
   },
-  logoRow: { flexDirection: 'row', alignItems: 'center' },
+  logoRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   logoBadge: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.primaryBrown,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -289,11 +288,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchWrapper: {
+  stickyArea: {
     paddingHorizontal: 16,
     paddingTop: 12,
+    paddingBottom: 4,
     backgroundColor: '#FAF7F2',
+    zIndex: 2,
   },
+  searchWrapper: { paddingTop: 10 },
+  searchResults: { padding: 16, paddingBottom: 110 },
   verificationBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,20 +313,5 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     lineHeight: 16,
   },
-  listContent: { padding: 16, paddingBottom: 110 },
-  clearFilter: { fontSize: 12, color: COLORS.accentOrange, fontWeight: FONTS.semibold as any, marginTop: 2 },
-  feedHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  feedTitle: { fontSize: 16, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  feedCount: { fontSize: 12, color: COLORS.mutedText, fontWeight: FONTS.medium as any },
-  endOfFeed: {
-    textAlign: 'center',
-    fontSize: 12,
-    color: COLORS.mutedText,
-    marginVertical: 18,
-  },
+  panels: { flex: 1 },
 });

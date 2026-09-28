@@ -14,6 +14,11 @@ interface InteractionButtonsProps {
   /** Absent on your own posts - the server refuses self-upranks - and for unverified accounts. */
   onUprank?: () => void;
   onComment: () => void;
+  /**
+   * Text shown next to the comment icon ("Comment" / "Join Discussion" - see
+   * constants/labels.ts). Wording only: the action and count are the same either way.
+   */
+  commentLabel?: string;
   onShare: () => void;
   /** Only passed for the signed-in user's own posts - the API rejects anything else. */
   onDelete?: () => void;
@@ -34,6 +39,7 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
   onLike,
   onUprank,
   onComment,
+  commentLabel,
   onShare,
   onDelete,
   deleting,
@@ -80,12 +86,17 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={onComment}
-          style={styles.button}
+          style={[styles.button, commentLabel ? styles.labelledButton : null]}
           accessibilityRole="button"
-          accessibilityLabel={`${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`}
+          accessibilityLabel={`${commentLabel ? `${commentLabel}, ` : ''}${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`}
         >
           <MessageCircle size={18} color={COLORS.secondaryText} />
-          <Text style={styles.btnText}>{commentCount}</Text>
+          {commentLabel ? (
+            <Text style={[styles.btnText, styles.commentLabel]} numberOfLines={1}>
+              {commentLabel}
+            </Text>
+          ) : null}
+          <Text style={[styles.btnText, commentLabel ? styles.labelCount : null]}>{commentCount}</Text>
         </TouchableOpacity>
       </View>
 
@@ -127,7 +138,7 @@ const styles = StyleSheet.create({
     borderTopColor: `${COLORS.borderBeige}80`,
     marginTop: 10,
   },
-  group: { flexDirection: 'row', alignItems: 'center' },
+  group: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,6 +147,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     minHeight: 34,
   },
+  labelledButton: { flexShrink: 1 },
+  commentLabel: { flexShrink: 1, fontWeight: FONTS.semibold as any },
+  labelCount: { color: COLORS.mutedText },
   uprankedButton: { backgroundColor: `${COLORS.accentOrange}18` },
   inert: { opacity: 0.55 },
   disabled: { opacity: 0.4 },

@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
+import type { ImageAspect, PhotoUploadTicket } from '../types';
 import { ApiError, api } from './api';
 
 /**
@@ -50,6 +51,8 @@ export interface PickedPhoto {
   uri: string;
   mimeType: string;
   fileSize: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 function megabytes(bytes: number): string {
@@ -73,14 +76,21 @@ async function sizeOf(photo: PickedPhoto): Promise<number | null> {
   }
 }
 
-/** Returns null when the user cancels. Throws PhotoError for anything to tell them about. */
-export async function pickProfilePhoto(maxBytes: number): Promise<PickedPhoto | null> {
+interface PickOptions {
+  maxBytes: number;
+  allowedTypes: Record<string, string>;
+  /** Crop in the system picker with this ratio; null = no system crop. */
+  crop: [number, number] | null;
+  quality: number;
+  permissionMessage: string;
+  typeMessage: string;
+}
+
+async function pickPhoto(options: PickOptions): Promise<PickedPhoto | null> {
   if (Platform.OS !== 'web') {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      throw new PhotoError(
-        'UniConnect needs access to your photos to set a profile picture. Allow it in your device settings.',
-      );
+      throw new PhotoError(options.permissionMessage);
     }
   }
 
@@ -88,9 +98,9 @@ export async function pickProfilePhoto(maxBytes: number): Promise<PickedPhoto | 
   try {
     result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
+      allowsEditing: options.crop !== null,
+      ...(options.crop ? { aspect: options.crop } : {}),
+      quality: options.quality,
       exif: false,
     });
   } catch {
@@ -102,16 +112,66 @@ export async function pickProfilePhoto(maxBytes: number): Promise<PickedPhoto | 
   if (!asset) return null;
 
   const mimeType = (asset.mimeType ?? typeFromUri(asset.uri) ?? '').toLowerCase();
-  if (!ALLOWED_TYPES[mimeType]) {
-    throw new PhotoError('Choose a JPG, PNG, WebP or HEIC image.');
+  if (!options.allowedTypes[mimeType]) {
+    throw new PhotoError(options.typeMessage);
   }
 
-  const photo: PickedPhoto = { uri: asset.uri, mimeType, fileSize: asset.fileSize ?? null };
+  const photo: PickedPhoto = {
+    uri: asset.uri,
+    mimeType,
+    fileSize: asset.fileSize ?? null,
+    width: asset.width ?? null,
+    height: asset.height ?? null,
+  };
   const size = await sizeOf(photo);
-  if (size !== null && size > maxBytes) {
-    throw new PhotoError(`That photo is ${megabytes(size)}. Choose one under ${megabytes(maxBytes)}.`);
+  if (size !== null && size > options.maxBytes) {
+    throw new PhotoError(`That photo is ${megabytes(size)}. Choose one under ${megabytes(options.maxBytes)}.`);
   }
   return { ...photo, fileSize: size };
+}
+
+/** Returns null when the user cancels. Throws PhotoError for anything to tell them about. */
+export async function pickProfilePhoto(maxBytes: number): Promise<PickedPhoto | null> {
+  return pickPhoto({
+    maxBytes,
+    allowedTypes: ALLOWED_TYPES,
+    crop: [1, 1],
+    quality: 0.7,
+    permissionMessage:
+      'UniConnect needs access to your photos to set a profile picture. Allow it in your device settings.',
+    typeMessage: 'Choose a JPG, PNG, WebP or HEIC image.',
+  });
+}
+
+/** UniLife photo posts: JPG, PNG or WebP only (the server allows nothing else). */
+const POST_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+/** Before compression; the same limit the server applies. */
+export const POST_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Picks a photo for a UniLife post. Android's cropper frames the exact ratio (the user drags
+ * and zooms). iOS's cropper is square-only and web has none, so there a 4:5 photo is picked
+ * whole and the preview shows the centred crop - exactly what Cloudinary stores, because the
+ * upload ticket tells it to crop to the ratio (centred) and cap the width at 1080 px.
+ * Re-encoded as JPEG at quality 0.8 by the picker.
+ */
+export async function pickPostPhoto(aspect: ImageAspect): Promise<PickedPhoto | null> {
+  const crop: [number, number] = aspect === '1:1' ? [1, 1] : [4, 5];
+  const systemCrop = Platform.OS === 'android' || (Platform.OS === 'ios' && aspect === '1:1');
+  return pickPhoto({
+    maxBytes: POST_PHOTO_MAX_BYTES,
+    allowedTypes: POST_TYPES,
+    crop: systemCrop ? crop : null,
+    quality: 0.8,
+    permissionMessage: 'UniConnect needs access to your photos to post one. Allow it in your device settings.',
+    typeMessage: 'Choose a JPG, PNG or WebP image.',
+  });
 }
 
 /** Uploads the photo and returns its Cloudinary public_id. Throws PhotoError on failure. */
@@ -120,15 +180,44 @@ export async function uploadProfilePhoto(photo: PickedPhoto): Promise<string> {
   try {
     ticket = await api.createPhotoUploadTicket();
   } catch (error) {
-    if (error instanceof ApiError && error.status === 503) {
-      throw new PhotoError('Profile photo upload is not available yet. The server has not been set up for it.');
-    }
-    if (error instanceof ApiError && error.isNetworkError) {
-      throw new PhotoError('Cannot reach the server to upload your photo. Check your connection.');
-    }
-    throw new PhotoError(error instanceof Error ? error.message : 'Could not start the photo upload.');
+    throw ticketError(error, 'Profile photo upload is not available yet. The server has not been set up for it.');
   }
+  return uploadWithTicket(photo, ticket, 'profile', ALLOWED_TYPES);
+}
 
+/**
+ * Uploads a UniLife photo and returns its public_id for POST /posts. `onProgress` gets 0..1.
+ * Nothing is saved until the post is created; the server confirms the upload with Cloudinary.
+ */
+export async function uploadPostPhoto(
+  photo: PickedPhoto,
+  aspect: ImageAspect,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
+  let ticket;
+  try {
+    ticket = await api.createPostImageTicket(aspect);
+  } catch (error) {
+    throw ticketError(error, 'Photo posts are not available yet. The server has not been set up for image upload.');
+  }
+  return uploadWithTicket(photo, ticket, 'post', POST_TYPES, onProgress);
+}
+
+function ticketError(error: unknown, unavailable: string): PhotoError {
+  if (error instanceof ApiError && error.status === 503) return new PhotoError(unavailable);
+  if (error instanceof ApiError && error.isNetworkError) {
+    return new PhotoError('Cannot reach the server to upload your photo. Check your connection.');
+  }
+  return new PhotoError(error instanceof Error ? error.message : 'Could not start the photo upload.');
+}
+
+async function uploadWithTicket(
+  photo: PickedPhoto,
+  ticket: PhotoUploadTicket,
+  baseName: string,
+  types: Record<string, string>,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
   if (photo.fileSize !== null && photo.fileSize > ticket.maxBytes) {
     throw new PhotoError(`Choose a photo under ${megabytes(ticket.maxBytes)}.`);
   }
@@ -146,7 +235,7 @@ export async function uploadProfilePhoto(photo: PickedPhoto): Promise<string> {
     }
   }
 
-  const fileName = `profile.${ALLOWED_TYPES[photo.mimeType] ?? 'jpg'}`;
+  const fileName = `${baseName}.${types[photo.mimeType] ?? 'jpg'}`;
   if (Platform.OS === 'web') {
     const blob = await (await fetch(photo.uri)).blob();
     form.append('file', blob, fileName);
@@ -187,6 +276,11 @@ export async function uploadProfilePhoto(photo: PickedPhoto): Promise<string> {
       reject(new PhotoError('The photo upload timed out. Check your connection and try again.'));
     };
     xhr.timeout = 60000;
+    if (onProgress && xhr.upload) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
+      };
+    }
     xhr.send(form);
   });
 

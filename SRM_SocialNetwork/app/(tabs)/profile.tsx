@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../../components/Avatar';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
-import { PostCard } from '../../components/PostCard';
+import { PostCard, shareMessage } from '../../components/PostCard';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
@@ -49,7 +49,7 @@ export default function ProfileScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useFeed({ authorId: user?.id ?? null, live: false });
+  } = useFeed({ authorId: user?.id ?? null, section: 'ALL', live: false });
 
   const handleSignOut = useCallback(() => {
     Alert.alert('Sign out', 'This ends your session on this device.', [
@@ -69,7 +69,7 @@ export default function ProfileScreen() {
       onComment={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
       onPress={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
       onShare={() =>
-        void Share.share({ message: `${item.author.fullName} on UniConnect:\n\n${item.content}` })
+        void Share.share({ message: shareMessage(item) })
       }
       onDelete={() => deletePost.mutate(item.id)}
       deleting={deletePost.isPending && deletePost.variables === item.id}

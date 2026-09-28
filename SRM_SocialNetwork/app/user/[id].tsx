@@ -27,7 +27,7 @@ import { Avatar } from '../../components/Avatar';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { useRevealFocusedInput } from '../../components/KeyboardAwareScrollView';
-import { PostCard } from '../../components/PostCard';
+import { PostCard, shareMessage } from '../../components/PostCard';
 import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
@@ -64,7 +64,7 @@ export default function UserProfileScreen() {
     if (isSelf) router.replace('/(tabs)/profile');
   }, [isSelf, router]);
 
-  const postsQuery = useFeed({ authorId: id ?? null, live: false });
+  const postsQuery = useFeed({ authorId: id ?? null, section: 'ALL', live: false });
   // The message-request composer sits in the list header; keep it above the keyboard.
   const { ref: listRef, scrollProps } = useRevealFocusedInput();
 
@@ -77,7 +77,7 @@ export default function UserProfileScreen() {
       onComment={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
       onPress={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
       onShare={() =>
-        void Share.share({ message: `${item.author.fullName} on UniConnect:\n\n${item.content}` })
+        void Share.share({ message: shareMessage(item) })
       }
     />
   );

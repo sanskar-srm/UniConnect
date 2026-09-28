@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { queryKeys } from '../lib/queryClient';
+import type { PostSection } from '../types';
 
 /** Categories come from the server enum - the client never hardcodes the list. */
 export function useCategories() {
@@ -12,10 +13,11 @@ export function useCategories() {
 }
 
 /** Post types for the feed filter - from the server enum, so new types appear without an app change. */
-export function usePostTypes() {
+/** The feed filter's types - for one half of the home page when a section is given. */
+export function usePostTypes(section?: PostSection) {
   return useQuery({
-    queryKey: queryKeys.postTypes,
-    queryFn: () => api.listPostTypes(),
+    queryKey: section ? queryKeys.sectionPostTypes(section) : queryKeys.postTypes,
+    queryFn: () => api.listPostTypes(section),
     staleTime: 60 * 60_000,
   });
 }

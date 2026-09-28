@@ -1,11 +1,14 @@
 import { useRouter } from 'expo-router';
-import { ChartNoAxesColumn, ListChecks, Megaphone } from 'lucide-react-native';
+import { ChartNoAxesColumn, Hand, ListChecks, Megaphone, Trophy, UsersRound } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { commentLabelFor } from '../constants/labels';
 import { COLORS, FONTS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { usePostReaction } from '../hooks/useFeed';
 import { audienceLabel, categoryColor, categoryLabel, isVerified } from '../lib/format';
+import { DoubleTapLike } from './DoubleTapLike';
+import { AnonymousHeader, ImageBlock, MeetupBlock, TeamBlock } from './PostBlocks';
 import type { Post } from '../types';
 import { AuthorHeader } from './AuthorHeader';
 import { InteractionButtons } from './InteractionButtons';
@@ -49,6 +52,21 @@ export const PostCard: React.FC<PostCardProps> = ({
   // Reacting, voting and answering need a verified account - the server enforces the same.
   const canInteract = user ? isVerified(user.verificationStatus) : false;
   const isAnnouncement = post.type === 'ANNOUNCEMENT';
+  const isUniLife = post.section === 'UNILIFE';
+  const kind = KIND_META[post.type];
+  const hasText = post.content.trim().length > 0 || !!post.title;
+  // UniLife: double tap likes (like only - the same call the heart button makes, "set liked").
+  const likeByDoubleTap = canInteract && isUniLife ? () => toggleLike(post, true) : undefined;
+
+  const body = (
+    <>
+      {post.type === 'IMAGE' ? <ImageBlock post={post} /> : null}
+      {post.title ? <Text style={styles.titleText}>{post.title}</Text> : null}
+      {hasText && post.content.trim() ? (
+        <Text style={[styles.contentText, (post.poll || post.quiz) && styles.questionText]}>{post.content}</Text>
+      ) : null}
+    </>
+  );
 
   return (
     <View style={[styles.cardContainer, isAnnouncement && styles.announcementCard]}>
@@ -62,32 +80,43 @@ export const PostCard: React.FC<PostCardProps> = ({
         </View>
       ) : null}
 
-      <AuthorHeader
-        author={post.author}
-        createdAt={post.createdAt}
-        badgeLabel={categoryLabel(post.category)}
-        badgeColor={categoryColor(post.category)}
-        {...(authorLink ? { onPress: () => openProfile(post.author.id) } : {})}
-      />
+      {post.author ? (
+        <AuthorHeader
+          author={post.author}
+          createdAt={post.createdAt}
+          badgeLabel={categoryLabel(post.category)}
+          badgeColor={categoryColor(post.category)}
+          {...(authorLink ? { onPress: () => openProfile(post.author!.id) } : {})}
+        />
+      ) : (
+        <AnonymousHeader post={post} />
+      )}
 
-      {post.type === 'POLL' || post.type === 'QUIZ' ? (
+      {kind ? (
         <View style={styles.kindRow}>
-          {post.type === 'POLL' ? (
-            <ChartNoAxesColumn size={13} color={COLORS.grantText} />
-          ) : (
-            <ListChecks size={13} color={COLORS.grantText} />
-          )}
-          <Text style={styles.kindText}>{post.type === 'POLL' ? 'Poll' : 'MCQ Quiz'}</Text>
+          <kind.icon size={13} color={kind.color} />
+          <Text style={[styles.kindText, { color: kind.color }]}>{kind.label}</Text>
         </View>
       ) : null}
 
-      <TouchableOpacity activeOpacity={onPress ? 0.7 : 1} onPress={onPress} disabled={!onPress}>
-        {post.title ? <Text style={styles.titleText}>{post.title}</Text> : null}
-        <Text style={[styles.contentText, (post.poll || post.quiz) && styles.questionText]}>{post.content}</Text>
-      </TouchableOpacity>
+      {likeByDoubleTap ? (
+        <DoubleTapLike
+          onLike={likeByDoubleTap}
+          {...(onPress ? { onPress } : {})}
+          accessibilityLabel={post.title ?? (post.content.slice(0, 120) || 'Photo')}
+        >
+          {body}
+        </DoubleTapLike>
+      ) : (
+        <TouchableOpacity activeOpacity={onPress ? 0.7 : 1} onPress={onPress} disabled={!onPress}>
+          {body}
+        </TouchableOpacity>
+      )}
 
       {post.poll ? <PollBlock post={post} canAnswer={canInteract} /> : null}
       {post.quiz ? <QuizBlock post={post} canAnswer={canInteract && !post.viewer.isAuthor} /> : null}
+      {post.type === 'MEETUP' ? <MeetupBlock post={post} canInteract={canInteract} /> : null}
+      {post.type === 'TEAM' || post.type === 'HACKATHON' ? <TeamBlock post={post} canInteract={canInteract} /> : null}
 
       {post.tags.length > 0 && (
         <View style={styles.tagsRow}>
@@ -106,6 +135,7 @@ export const PostCard: React.FC<PostCardProps> = ({
         {...(canInteract ? { onLike: () => toggleLike(post) } : {})}
         {...(canInteract && !post.viewer.isAuthor ? { onUprank: () => toggleUprank(post) } : {})}
         onComment={onComment}
+        {...(commentLabelFor(post) ? { commentLabel: commentLabelFor(post) } : {})}
         onShare={onShare}
         {...(onDelete ? { onDelete } : {})}
         {...(deleting !== undefined ? { deleting } : {})}
@@ -113,6 +143,22 @@ export const PostCard: React.FC<PostCardProps> = ({
     </View>
   );
 };
+
+/** The small label above a post's body, for kinds that are not a plain post. */
+const KIND_META: Partial<Record<Post['type'], { label: string; icon: React.ComponentType<{ size: number; color: string }>; color: string }>> = {
+  POLL: { label: 'Poll', icon: ChartNoAxesColumn, color: COLORS.grantText },
+  QUIZ: { label: 'MCQ Quiz', icon: ListChecks, color: COLORS.grantText },
+  MEETUP: { label: 'Anyone up for?', icon: Hand, color: COLORS.unilife },
+  TEAM: { label: 'Looking for teammates', icon: UsersRound, color: COLORS.unilearn },
+  HACKATHON: { label: 'Hackathon team', icon: Trophy, color: COLORS.unilearn },
+};
+
+/** Text for the system share sheet. A confession is shared without any name. */
+export function shareMessage(post: Post): string {
+  const who = post.author ? post.author.fullName : 'Anonymous';
+  const text = post.title ? `${post.title}\n\n${post.content}` : post.content;
+  return `${who} on UniConnect:\n\n${text}`.trim();
+}
 
 const styles = StyleSheet.create({
   cardContainer: {

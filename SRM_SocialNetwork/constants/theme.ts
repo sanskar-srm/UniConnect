@@ -34,6 +34,23 @@ export const COLORS = {
   successGreenSoft: '#E7F4EC',
   errorRed: '#B23A3A',
   errorRedSoft: '#FDF4F4',
+
+  // Home page halves. Each has its own accent so the two "worlds" read differently at a
+  // glance; both sit on the same warm neutrals as the rest of the app.
+  unilife: '#D9623F',
+  unilifeSoft: '#FCEDE6',
+  unilifeBorder: '#F3C9B8',
+  unilearn: '#2E6F63',
+  unilearnSoft: '#E4F1EE',
+  unilearnBorder: '#B9D9D1',
+
+  // Anonymous confessions.
+  confessionInk: '#5B4B8A',
+  confessionSoft: '#F1EEF9',
+
+  // Skeleton placeholders.
+  skeletonBase: '#EDE5DB',
+  skeletonHighlight: '#F6F1EA',
 };
 
 export const FONTS = {

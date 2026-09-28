@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, MessageSquare, Send, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, MessageSquare, Send, Trash2, VenetianMask } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,8 +16,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
-import { PostCard, useOpenProfile } from '../components/PostCard';
-import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
+import { PostCard, shareMessage, useOpenProfile } from '../components/PostCard';
+import { CommentsSkeleton, PostCardSkeleton } from '../components/PostSkeletons';
+import { EmptyState, ErrorState } from '../components/StateViews';
 import { COLORS, FONTS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -62,50 +63,70 @@ export default function CommentsScreen() {
   };
 
   // Avatar and name both open the commenter's own profile (yours opens the Profile tab).
-  const renderComment = ({ item }: { item: Comment }) => (
-    <View style={styles.commentRow}>
-      <TouchableOpacity
-        onPress={() => openProfile(item.author.id)}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${displayName(item.author)}'s profile`}
-        hitSlop={4}
-      >
-        <Avatar name={item.author.fullName} uri={item.author.avatarUrl} size={34} role={item.author.role} />
-      </TouchableOpacity>
-
-      <View style={styles.commentBody}>
-        <View style={styles.commentHeader}>
+  // On a confession there is no profile to open: everyone is a per-post alias.
+  const renderComment = ({ item }: { item: Comment }) => {
+    const author = item.author;
+    const mine = item.isMine ?? author?.id === user?.id;
+    return (
+      <View style={styles.commentRow}>
+        {author ? (
           <TouchableOpacity
-            style={styles.commentAuthorRow}
-            onPress={() => openProfile(item.author.id)}
+            onPress={() => openProfile(author.id)}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${displayName(item.author)}'s profile`}
+            accessibilityLabel={`Open ${displayName(author)}'s profile`}
+            hitSlop={4}
           >
-            <Text style={styles.commentAuthor} numberOfLines={1}>
-              {displayName(item.author)}
-            </Text>
-            <FacultyBadge role={item.author.role} />
+            <Avatar name={author.fullName} uri={author.avatarUrl} size={34} role={author.role} />
           </TouchableOpacity>
-          <Text style={styles.commentTime}>{timeAgo(item.createdAt)}</Text>
-        </View>
-
-        <Text style={styles.commentText}>{item.content}</Text>
-
-        {item.author.id === user?.id && (
-          <TouchableOpacity
-            onPress={() => deleteComment.mutate(item.id)}
-            disabled={deleteComment.isPending}
-            style={styles.deleteBtn}
-          >
-            <Trash2 size={13} color="#B23A3A" />
-            <Text style={styles.deleteText}>Delete</Text>
-          </TouchableOpacity>
+        ) : (
+          <View style={[styles.anonAvatar, item.anonymous?.isPostAuthor && styles.anonAvatarAuthor]}>
+            <VenetianMask size={17} color={item.anonymous?.isPostAuthor ? COLORS.whiteText : COLORS.confessionInk} />
+          </View>
         )}
+
+        <View style={styles.commentBody}>
+          <View style={styles.commentHeader}>
+            {author ? (
+              <TouchableOpacity
+                style={styles.commentAuthorRow}
+                onPress={() => openProfile(author.id)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${displayName(author)}'s profile`}
+              >
+                <Text style={styles.commentAuthor} numberOfLines={1}>
+                  {displayName(author)}
+                </Text>
+                <FacultyBadge role={author.role} />
+              </TouchableOpacity>
+            ) : (
+              <Text style={[styles.commentAuthor, styles.anonName]} numberOfLines={1}>
+                {item.anonymous?.alias ?? 'Anonymous'}
+                {mine ? <Text style={styles.anonYou}> (you)</Text> : null}
+              </Text>
+            )}
+            <Text style={styles.commentTime}>{timeAgo(item.createdAt)}</Text>
+          </View>
+
+          <Text style={styles.commentText}>{item.content}</Text>
+
+          {mine && (
+            <TouchableOpacity
+              onPress={() => deleteComment.mutate(item.id)}
+              disabled={deleteComment.isPending}
+              style={styles.deleteBtn}
+            >
+              <Trash2 size={13} color="#B23A3A" />
+              <Text style={styles.deleteText}>Delete</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
+
+  const anonymousThread = post?.anonymous === true;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -123,7 +144,10 @@ export default function CommentsScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
         {postQuery.isLoading ? (
-          <LoadingState label="Loading post..." />
+          <View style={styles.listContent}>
+            <PostCardSkeleton kind="text" />
+            <CommentsSkeleton />
+          </View>
         ) : postQuery.isError ? (
           <ErrorState error={postQuery.error} onRetry={() => void postQuery.refetch()} />
         ) : (
@@ -149,7 +173,7 @@ export default function CommentsScreen() {
                   onShare={() =>
                     void Share.share({
                       title: post.title ?? 'UniConnect Post',
-                      message: `${post.author.fullName} on UniConnect:\n\n${post.content}`,
+                      message: shareMessage(post),
                     })
                   }
                 />
@@ -157,7 +181,7 @@ export default function CommentsScreen() {
             }
             ListEmptyComponent={
               commentsQuery.isLoading ? (
-                <LoadingState label="Loading comments..." />
+                <CommentsSkeleton />
               ) : commentsQuery.isError ? (
                 <ErrorState
                   error={commentsQuery.error}
@@ -169,16 +193,16 @@ export default function CommentsScreen() {
                   title="No comments yet"
                   subtitle={
                     canComment
-                      ? 'Start the discussion.'
+                      ? anonymousThread
+                        ? 'Replies here are anonymous too.'
+                        : 'Start the discussion.'
                       : 'Verify a university email to join the discussion.'
                   }
                 />
               )
             }
             ListFooterComponent={
-              commentsQuery.isFetchingNextPage ? (
-                <ActivityIndicator style={{ marginVertical: 16 }} color={COLORS.accentOrange} />
-              ) : null
+              commentsQuery.isFetchingNextPage ? <CommentsSkeleton count={1} /> : null
             }
           />
         )}
@@ -187,11 +211,17 @@ export default function CommentsScreen() {
 
         {canComment ? (
           <View style={styles.composer}>
-            <Avatar name={user?.fullName ?? '?'} uri={user?.avatarUrl} size={34} role={user?.role} />
+            {anonymousThread ? (
+              <View style={styles.anonAvatar}>
+                <VenetianMask size={17} color={COLORS.confessionInk} />
+              </View>
+            ) : (
+              <Avatar name={user?.fullName ?? '?'} uri={user?.avatarUrl} size={34} role={user?.role} />
+            )}
             <TextInput
               ref={composerRef}
               style={styles.composerInput}
-              placeholder="Write a comment..."
+              placeholder={anonymousThread ? 'Reply anonymously...' : 'Write a comment...'}
               placeholderTextColor={COLORS.mutedText}
               value={draft}
               onChangeText={setDraft}
@@ -250,6 +280,17 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
   listContent: { padding: 16, paddingBottom: 20 },
   commentRow: { flexDirection: 'row', marginBottom: 16 },
+  anonAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORS.confessionSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  anonAvatarAuthor: { backgroundColor: COLORS.confessionInk },
+  anonName: { color: COLORS.confessionInk, flexShrink: 1 },
+  anonYou: { fontSize: 11.5, fontWeight: FONTS.regular as any, color: COLORS.mutedText },
   commentBody: {
     flex: 1,
     marginLeft: 10,

@@ -1,6 +1,7 @@
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -9,7 +10,15 @@ import { useCallback, useMemo } from 'react';
 import { api } from '../lib/api';
 import { LIVE_REFRESH_INTERVAL_MS } from '../lib/config';
 import { queryKeys } from '../lib/queryClient';
-import type { CreatePostInput, Paginated, Post, PostCategory, PostType } from '../types';
+import type {
+  CreatePostInput,
+  DepartmentFilter,
+  Paginated,
+  Post,
+  PostCategory,
+  PostSection,
+  PostType,
+} from '../types';
 
 const PAGE_SIZE = 15;
 
@@ -19,8 +28,17 @@ export interface FeedFilters {
   authorId?: string | null;
   /** ranked (default for the home feed): upranks lift posts. latest: newest first (profiles). */
   sort?: 'ranked' | 'latest';
+  /**
+   * A half of the home page, or ALL (both halves, every post type - profiles). Omitted: the
+   * pre-sections behaviour (legacy post types only).
+   */
+  section?: PostSection | 'ALL' | null;
+  /** UniLearn only. */
+  department?: DepartmentFilter | null;
   /** Disable polling on screens that are not the live feed. */
   live?: boolean;
+  /** Disable the query entirely (e.g. a home tab that has not been opened yet). */
+  enabled?: boolean;
 }
 
 /**
@@ -28,15 +46,35 @@ export interface FeedFilters {
  * filtered and ordered - nothing is downloaded just to be hidden. The keyset cursor keeps
  * pages stable while new posts land at the head of the feed.
  */
-export function useFeed({ category = null, type = null, authorId = null, sort, live = true }: FeedFilters = {}) {
+export function useFeed({
+  category = null,
+  type = null,
+  authorId = null,
+  sort,
+  section = null,
+  department = null,
+  live = true,
+  enabled = true,
+}: FeedFilters = {}) {
   const order = sort ?? (authorId ? 'latest' : 'ranked');
+  const dept = section === 'UNILEARN' ? department : null;
   const query = useInfiniteQuery({
-    queryKey: queryKeys.feed(category, authorId, type, order),
+    queryKey: queryKeys.feed(category, authorId, type, order, section, dept),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api.listPosts({ limit: PAGE_SIZE, cursor: pageParam, category, type, authorId, sort: order }),
+      api.listPosts({
+        limit: PAGE_SIZE,
+        cursor: pageParam,
+        category,
+        type,
+        authorId,
+        sort: order,
+        section,
+        department: dept,
+      }),
     getNextPageParam: (lastPage) => lastPage.pagination.nextCursor,
-    refetchInterval: live ? LIVE_REFRESH_INTERVAL_MS : false,
+    refetchInterval: live && enabled ? LIVE_REFRESH_INTERVAL_MS : false,
+    enabled,
   });
 
   // A post upranked while someone scrolls can move between pages; show it once.
@@ -129,11 +167,17 @@ function withReaction(post: Post, reaction: Reaction, on: boolean, count?: numbe
 export function usePostReaction(reaction: Reaction) {
   const queryClient = useQueryClient();
 
+  /**
+   * Toggles by default. `set` forces a state instead - double-tap passes `true`, so it can only
+   * ever like; when the post is already in that state nothing is sent at all.
+   */
   return useCallback(
-    (post: Post) => {
+    (post: Post, set?: boolean) => {
       const key = `${reaction}:${post.id}`;
-      const current = reaction === 'like' ? post.viewer.liked : post.viewer.upranked;
-      const desired = !current;
+      const pending = pendingReactions.get(key);
+      const current = pending ? pending.desired : reaction === 'like' ? post.viewer.liked : post.viewer.upranked;
+      const desired = set ?? !current;
+      if (set !== undefined && set === current) return;
       patchPost(queryClient, post.id, (cached) => withReaction(cached, reaction, desired));
 
       const entry = pendingReactions.get(key) ?? { desired, inFlight: false };
@@ -192,6 +236,71 @@ export function useAnswerQuiz() {
     onError: (_error, { postId }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.post(postId) });
       void queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+}
+
+// ------------------------------------------------------- meetups, teams and hackathons
+
+/** Every call here returns the updated post, which replaces the cached copy everywhere. */
+function usePostMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<Post>, postIdOf: (v: TVariables) => string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (post) => patchPost(queryClient, post.id, () => post),
+    // Someone else took the last place, the post closed...: show what the server has now.
+    onError: (_error, variables) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.post(postIdOf(variables)) });
+      void queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+}
+
+/** Meetup "I'm in" / leave. */
+export function useParticipation() {
+  return usePostMutation(
+    ({ postId, joined }: { postId: string; joined: boolean }) => api.setParticipation(postId, joined),
+    (v) => v.postId,
+  );
+}
+
+export function useClosePost() {
+  return usePostMutation((postId: string) => api.closePost(postId), (postId) => postId);
+}
+
+export function useRequestToJoin() {
+  return usePostMutation(
+    ({ postId, message, skills }: { postId: string; message: string; skills: string[] }) =>
+      api.requestToJoin(postId, { message, skills }),
+    (v) => v.postId,
+  );
+}
+
+export function useWithdrawJoinRequest() {
+  return usePostMutation((postId: string) => api.withdrawJoinRequest(postId), (postId) => postId);
+}
+
+/** The author's list of requests for one team / hackathon post. */
+export function useJoinRequests(postId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.joinRequests(postId ?? ''),
+    queryFn: () => api.listJoinRequests(postId!),
+    enabled: !!postId,
+  });
+}
+
+export function useAnswerJoinRequest(postId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, accept }: { requestId: string; accept: boolean }) =>
+      api.answerJoinRequest(requestId, accept),
+    onSuccess: ({ requests, post }) => {
+      queryClient.setQueryData(queryKeys.joinRequests(postId), requests);
+      patchPost(queryClient, post.id, () => post);
+    },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.joinRequests(postId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.post(postId) });
     },
   });
 }

@@ -26,6 +26,7 @@ export const queryKeys = {
   authConfig: ['auth-config'] as const,
   categories: ['categories'] as const,
   postTypes: ['post-types'] as const,
+  sectionPostTypes: (section: string) => ['post-types', section] as const,
   universities: ['universities'] as const,
   departments: (universityId: string) => ['departments', universityId] as const,
   feed: (
@@ -33,9 +34,13 @@ export const queryKeys = {
     authorId: string | null,
     type: string | null = null,
     sort: 'ranked' | 'latest' = 'ranked',
-  ) => ['feed', category ?? 'ALL', authorId ?? 'ANY', type ?? 'ANY_TYPE', sort] as const,
+    section: string | null = null,
+    department: string | null = null,
+  ) =>
+    ['feed', category ?? 'ALL', authorId ?? 'ANY', type ?? 'ANY_TYPE', sort, section ?? 'LEGACY', department ?? 'ANY_DEPT'] as const,
   post: (id: string) => ['post', id] as const,
   comments: (postId: string) => ['comments', postId] as const,
+  joinRequests: (postId: string) => ['join-requests', postId] as const,
   userSearch: (q: string) => ['user-search', q] as const,
   userProfile: (id: string) => ['user-profile', id] as const,
   /** Prefix for every user profile - their relationship state changes with chat events. */

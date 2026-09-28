@@ -31,6 +31,7 @@ import Svg, { Path } from 'react-native-svg';
 import { COLORS, FONTS } from '../constants/theme';
 import { useNavbarScroll } from '../context/ScrollContext';
 import { useUnreadNotificationCount } from '../hooks/useNotifications';
+import { getHomeSection, sectionParam } from '../lib/homeSection';
 
 export interface CustomTabBarProps {
   state?: {
@@ -192,8 +193,8 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
       // While collapsed, tapping expands the navbar back (does not trigger Create Post)
       expandNavbar();
     } else {
-      // While expanded, triggers Create Post
-      router.push('/create-post');
+      // While expanded, triggers Create Post - for whichever half of Home is selected.
+      router.push({ pathname: '/create-post', params: { section: sectionParam(getHomeSection()) } });
     }
   };
 

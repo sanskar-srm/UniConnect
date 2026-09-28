@@ -18,7 +18,10 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 24 September 2026 (phase 10: domain-gated onboarding with Student / Faculty
+> Last updated: 29 September 2026 (phase 11: Home split into UniLife / UniLearn, photo posts on
+> Cloudinary, meetups, anonymous confessions, teammate + hackathon join requests, UniLearn
+> department filter, double-tap like, skeleton loading - see section 4, including an OPEN pooler
+> issue). Previously 24 September 2026 (phase 10: domain-gated onboarding with Student / Faculty
 > registration, likes, upranks + ranked feed, feed filter, polls, MCQ quizzes, faculty
 > announcements + Activity notifications, profile links from comments, device-independent
 > keyboard handling). Earlier: 23 September (profile setup, Faculty badge, Cloudinary photos).
@@ -103,6 +106,8 @@ C:\Projects\AppDev\oxiq\
 | Mock data in the mobile app | **Fully removed** (the last piece, `SAMPLE_CHATS`, removed 22 Sep) |
 | Backend automated smoke suites | **170/170** (`npm run smoke:features`) + **37/37** (`npm run smoke`) + **102/102** (`npm run smoke:chat`) + **75/75** (`npm run smoke:profile`, uploads off; 50/50 with uploads on) |
 | Implementation report | **Not written yet** — see Next steps |
+| Home split UniLife / UniLearn + new post types (phase 11) | **Built; API verified by `smoke:sections` 112/112 and `smoke:features` 170/170; UI type-checked and bundled but not yet seen on web or a device** |
+| `npm run smoke` after phase 11 | **34/37 - comment step fails while the Supabase session pooler is saturated; regression not yet ruled out** (phase 11, "Blocked / open issue") |
 
 ### Proof the whole stack works
 
@@ -123,7 +128,7 @@ write → Supabase row — is confirmed working.
 ## 4. Chronological log of work completed
 
 Phases 1-7 happened on 21 September 2026; phase 8 on 22 September; phase 9 on 23 September;
-phase 10 on 24 September 2026.
+phase 10 on 24 September 2026; phase 11 on 29 September 2026.
 
 ### Phase 1 — Requirements and survey
 
@@ -707,6 +712,161 @@ Not tested (be explicit):
 - Modals with text inputs: none exist. RN's Android `Modal` is a separate window that does not emit
   keyboard events to the wrapper - put inputs in screens, not modals, or revisit if one is added.
 
+### Phase 11 — UniLife / UniLearn home split, new post types, skeletons (29 September 2026)
+
+Branch `feature/unilife-unilearn` (cut from `chats-implementation` at `3f92875`, because `main`
+is still the initial commit and lacks phases 8-10).
+
+**Scope, as approved by the user** (they cut the original brief down to exactly this): split Home
+into **UniLife** and **UniLearn**. UniLife - text posts (unchanged), **photo posts 1:1 / 4:5**, the
+same Like / Uprank / Comment, **double tap to like** (text and photo posts), comment label
+**"Comment"** on photo posts and **"Join Discussion"** on text posts, **"Anyone up for ...?" meetups**,
+**anonymous confessions**, every post across the university. UniLearn - existing poll / text / quiz,
+**no photos**, **teammate-requirement posts** ("I have these skills"), **hackathon team formation**,
+and a **department filter** defaulting to the user's department. Plus **skeleton loading**, and
+photos stored in the **existing Cloudinary account**.
+
+Deliberately **not** built (were in the longer original brief, dropped by the user): lost & found,
+events, ask-around, category chips, report / save, doubts with accepted answer, study groups,
+resource links, tag search, mentor requests, horizontal swipe between sections, composer draft
+persistence.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Existing posts | Backfill: POLL/QUIZ -> UniLearn (+ author's department); everything else UniLife (incl. announcements) | Brief's rule; announcements default to UniLife as nothing said otherwise |
+| Old installed app builds | A feed request **without `section`** gets both halves but **only the 4 original types**; `/meta/post-types` without `?section` returns the original 4; a create body without `section` is UniLife | An old build would crash on a confession (`author: null`) or render unknown types |
+| Profiles / Activity | New clients pass `section=ALL` (both halves, all types) | Keeps legacy default intact |
+| Where a post's section comes from | The type decides; only POST (text) is chosen by the client | Server-side rule, backed by `posts_section_type_check` |
+| UniLearn department | Always the author's department, set by a trigger at insert | Client can never target another department |
+| Department filter | `department=mine|all|<uuid>`, UniLearn only, server-side, pages with the keyset; "mine" with no department = all + a prompt in the app | Brief |
+| Photo pipeline | Same signed-upload + Admin-API-confirm flow as profile photos, folder `unilife/posts/<userId>/`. The signed ticket carries an **incoming transformation** `ar_<ratio>,c_fill,g_center/c_limit,w_1080`; the server then checks the stored width/height is 1:1 or 4:5 (±1%), format jpg/png/webp, <= 5 MB, and the public_id is under the user's prefix | Expo 57's picker crops to an aspect only on **Android**; iOS crops square only and web has no cropper. Cloudinary guarantees the shape everywhere; the server never trusts the client |
+| New native dependencies | **None** (no gesture-handler, no image-manipulator) | A native rebuild of the dev client was not approved; picker `quality: 0.8` does the JPEG compression |
+| Photo cleanup | Deleting a photo post destroys the asset (post rows stay soft-deleted); a failed post creation destroys the just-confirmed asset; a rejected upload (bad shape/format/size) is destroyed | No orphans except an upload whose post is never submitted (see TODOs) |
+| Confession anonymity | `authorId` stays on the row (deletes, limits, DB-level moderation); `serializePost` returns `author: null` for everyone incl. the author (who gets `viewer.isAuthor`); lists by author exclude confessions; comments on a confession have `author: null` + a per-post alias (HMAC of post+user with the JWT secret) - the confession's author is "Author" | Never in any payload, not only hidden in UI. No admin role exists, so no admin endpoint was added |
+| Confession abuse guard | 5 per author per rolling 24 h, counted from the DB (deleted ones count); guidelines notice in the composer; a confession can never be turned into a named post (trigger) | Survives restarts; delete-and-repost does not reset it |
+| Meetups | "I'm in" = PUT/DELETE `/posts/:id/participation` (idempotent); optional time, place, spots; author closes; expired after `eventAt` (computed on read, no cron) | Same idiom as likes |
+| Team / hackathon | **One** join-request system: ask (message + skills) -> author accepts/declines; accepted people become participants; the post closes itself when full (trigger, row lock => no overfill under races). Contact after acceptance goes through the existing profile -> message-request flow; no emails/phones are shown | Brief asked for one shared flow |
+| Join notifications | New `JOIN_REQUEST` (to the author; one row per post, refreshed by each new applicant via `ON CONFLICT DO UPDATE`) and `JOIN_ACCEPTED` (to the applicant); live over the existing socket | Existing unique key `(recipient, type, post)` would otherwise drop a second applicant |
+| Double tap | `DoubleTapLike` wraps only the post body (text / photo); two taps < 280 ms = like; calls the **same** `usePostReaction('like')` with a new "set" argument (`true`), so it can only like, repeats send nothing, rollback is the existing one. Single tap (open post) waits out the window. Screen readers get a "Like" accessibility action; reduce-motion shortens the heart | Brief: reuse the like code path, no unlike |
+| Comment label | `constants/labels.ts`: UniLife IMAGE -> "Comment", other UniLife -> "Join Discussion", UniLearn unchanged (icon + count) | Wording only |
+| Home routing | `/(tabs)?section=unilife|unilearn` via `router.setParams` (replace, not push); last tab remembered in SecureStore/localStorage (`preferenceStorage`); default UniLife | Deep links and reloads open the right half |
+| Swipe between halves | **Not built** - tap only | Would need gesture-handler (native rebuild) and would fight the horizontal department / time chip rows |
+| Dark mode | Not built; new tokens are light only | The app has no dark theme to extend |
+| Skeletons | One `Skeleton` primitive (`Bone` + one pulsing `SkeletonBlock` per card, reduce-motion = still); feed per section (UniLife text/photo/text, UniLearn poll/team/text), photo placeholders at the stored aspect, comments, load-more, join-request screens. Shown on first load, on a department/filter change with no cache, never over cached data | Brief |
+
+#### Database — migration `20260929000000_sections`
+
+Full detail in `Backend/DATABASE.md` ("UniLife / UniLearn sections"). Summary: 4 enums + 7 enum
+values; 13 `posts` columns; tables `post_participants`, `join_requests`; 8 CHECKs; triggers
+`posts_section_rules`, `post_participants_rules`, `post_participants_immutable`,
+`post_participants_count`, `join_requests_rules`; 3 indexes; RLS on both tables. Dry-run in
+`BEGIN ... ROLLBACK`, applied `--whole`, recorded, drift empty. **Rollback:**
+`node scripts/apply-sql.cjs prisma/migrations/20260929000000_sections/rollback.sql --whole`, delete
+its `_prisma_migrations` row, revert `schema.prisma`, `npm run prisma:generate` (the rollback
+deletes posts of the new types first; list their `imagePublicId`s before running it). The rollback
+was dry-run too.
+
+#### New / changed endpoints (all authenticated; writes need a verified account)
+
+| Endpoint | Contract | Limiter |
+|---|---|---|
+| `GET /posts` | + `section=UNILIFE|UNILEARN|ALL` (absent = legacy), `department=mine|all|<uuid>` (UniLearn only) | global |
+| `POST /posts` | + types IMAGE `{content?, image:{publicId, aspect:"1:1"|"4:5"}}`, MEETUP `{title, content?, meetupCategory, location?, eventAt?, spots?}`, CONFESSION `{content}`, TEAM `{title, content, skills[1-10], spots 1-20, eventAt?}`, HACKATHON `{title, content?, eventAt, mode, currentMembers, teamSizeCap, rolesNeeded[], skills[]}`; POST gains optional `section`. Any `image` on a non-IMAGE body is refused (400, "Photos are not allowed in UniLearn" on UniLearn types) | write (per IP) |
+| Post JSON | + `section, anonymous, department, status, eventAt, expired, details, image{url,width,height,aspect}, participation{count,spotsTotal,spotsLeft,joined,open,preview[]}, joinRequests{mine, pendingCount (author only)}`; `author` is `null` on confessions | - |
+| Comment JSON | + `anonymous{alias,isPostAuthor}` (confessions; `author: null`), `isMine` | - |
+| `POST /posts/image-upload` `{aspect}` | signed Cloudinary ticket (503 while Cloudinary is off) | photoUpload (per user) |
+| `PUT` / `DELETE /posts/:id/participation` | meetup "I'm in" / leave -> post | reaction |
+| `POST /posts/:id/close` | author only -> post | write |
+| `GET /posts/:id/join-requests` | author only (403 otherwise) | global |
+| `POST /posts/:id/join-requests` `{message, skills[]}` | 201 -> post; 409 duplicate / closed | joinRequest (60/h/user, new) |
+| `DELETE /posts/:id/join-requests/mine` | withdraw -> post | joinRequest |
+| `POST /join-requests/:id/accept` / `decline` | author only (404 otherwise) -> `{requests, post}`; 409 if answered/full | joinRequest |
+| `GET /meta/post-types?section=` | types of that half (none = original 4) | - |
+
+New env var (optional, not a secret): `CLOUDINARY_POST_FOLDER` (default `unilife/posts`).
+
+#### Files
+
+- Backend new: `prisma/migrations/20260929000000_sections/{migration,rollback}.sql`,
+  `scripts/section-smoke-test.ts` (`npm run smoke:sections`), generated `JoinRequest.ts`,
+  `PostParticipant.ts`.
+- Backend changed: `prisma/schema.prisma`, `prisma/rls.sql`, `src/config/env.ts`,
+  `src/lib/cloudinary.ts` (shared Admin-API lookup; post-image ticket/confirm; avatar behaviour
+  unchanged), `src/lib/serializers.ts`, `src/schemas/post.schema.ts`, `src/services/post.service.ts`,
+  `src/routes/post.routes.ts`, `src/routes/university.routes.ts`, `src/routes/index.ts`,
+  `src/middleware/rateLimit.ts`, `package.json`, `.env.example`, `DATABASE.md`, generated client.
+- Mobile new: `components/SectionSwitcher.tsx`, `SectionFeed.tsx`, `DoubleTapLike.tsx`,
+  `PostBlocks.tsx` (photo, anonymous header, meetup, team/hackathon), `Skeleton.tsx`,
+  `PostSkeletons.tsx`; `app/join-request.tsx`, `app/join-requests/[postId].tsx`;
+  `lib/homeSection.ts`; `constants/labels.ts`.
+- Mobile changed: `app/(tabs)/index.tsx` (shell with two mounted panes), `app/create-post.tsx`
+  (section-aware types + photo/meetup/confession/team/hackathon forms), `app/comments.tsx`
+  (aliases, skeletons), `app/(tabs)/notifications.tsx` (join rows), `app/(tabs)/profile.tsx`,
+  `app/user/[id].tsx`, `app/_layout.tsx`, `components/PostCard.tsx`, `InteractionButtons.tsx`
+  (`commentLabel`), `BottomNavBar.tsx` (+ opens the composer for the current half),
+  `hooks/useFeed.ts`, `hooks/useMeta.ts`, `lib/api.ts`, `lib/format.ts`, `lib/photoUpload.ts`
+  (generalised; profile path unchanged), `lib/queryClient.ts`, `lib/storage.ts`,
+  `constants/theme.ts` (section accents, confession, skeleton tokens), `types/index.ts`.
+
+#### Testing — actually run
+
+- `npm run smoke:sections`: **112/112** (own API instance on :4300, uploads off, `DB_POOL_MAX=2`):
+  legacy contract; backfill; section/image rules via API and raw SQL with positive controls
+  (UniLearn photo, 16:9, text-with-image, poll in UniLife, confession in UniLearn, section move,
+  forged department overwritten); confession payloads contain no author id/name/email anywhere,
+  excluded from author lists (also for the author), never sent to legacy clients, aliases stable
+  per post / different across posts / "Author", 6th in 24 h = 429 while others can still post,
+  cannot be turned into a named post; meetups (self-join 403, **3 racing for 1 spot -> exactly 1,
+  others 409**, idempotent join, leave, close, expired); teams (request/duplicate/list 403/no
+  emails/pending count author-only, **2 accepts for the last place -> exactly 1, other 409**,
+  auto-close, JOIN_REQUEST row refreshed, JOIN_ACCEPTED row, decline once); hackathon (places =
+  cap - current, withdraw + re-ask, fills and closes, members shown); department filter (mine /
+  all / specific / Law vs Engineering, paging 2-at-a-time equals one page); double-tap like path
+  idempotent; no internal errors in the API log.
+- `npm run smoke:features`: **170/170** on the new code (own instance, `DB_POOL_MAX=2`).
+- `npx tsc --noEmit` clean in both projects; `npm run build` OK; `npx expo export --platform android`
+  bundles (3650 modules, 6.4 MB).
+- **`npm run smoke`: 34/37** - the 3 comment checks fail with `Connection terminated unexpectedly`
+  / `EMAXCONNSESSION (pool_size 15)`. See "Blocked / open issue" below. Baseline (Phase 0, before
+  any change) was 37/37.
+
+Not tested (be explicit): nothing was run in a browser or on a device this phase - the web
+build needs the API, and the API was starved of database sessions (below). So the switcher
+animation, double tap, skeletons, composer forms and 360 px layout are type-checked and bundled
+but **not seen**. No real photo upload to Cloudinary was made (suite runs with uploads off);
+the incoming-transformation crop is untested against the real account.
+
+#### Blocked / open issue — Supabase session pooler saturated
+
+During this phase the Supavisor session pooler sat at its **15-session cap** (`pool_size: 15`).
+Only the dev server's 5 connections came from this machine; the rest were idle Supavisor
+sessions with no local owner (`pg_stat_activity`). While saturated, any request that needs a
+fresh pooler session waits ~19 s and dies (`Connection terminated unexpectedly`) or gets
+`EMAXCONNSESSION`. `npm run smoke`'s comment step reproducibly hits this. **Unresolved question:**
+baseline code at `3f92875` once passed 37/37 against the migrated DB on a separate instance while
+the new code failed at the same step moments later, so a real regression in the comment path has
+**not** been ruled out; later probes of each individual query all succeeded. Next session: with
+the pooler drained (restart the dev server; check `select count(*) from pg_stat_activity where
+application_name = 'Supavisor'`), run `smoke` against baseline and new code alternately with the
+same `DB_POOL_MAX`. If it persists, look at the extra pooler sessions per request, and consider
+the transaction pooler for the API or raising the Supabase pool size.
+
+#### Remaining issues / TODOs
+
+- The pooler issue above (highest priority).
+- Manual UI pass (web 360 px + a real Android phone): switcher, both feeds, department chips,
+  double tap vs single tap, heart animation, "Join Discussion" label fitting next to Like/Uprank/
+  Share/Delete at 360 px, composer forms, join-request screens, skeletons.
+- A photo uploaded but never posted is orphaned in Cloudinary (post creation is what confirms it).
+  A periodic sweep of `unilife/posts/` against `posts.imagePublicId` would fix it.
+- iOS / web 4:5 photos are centre-cropped (no drag-to-frame) - only Android's system cropper frames
+  4:5. A custom cropper needs gesture-handler + image-manipulator (native rebuild).
+- No admin tooling for confessions (no admin role exists); moderation is by database access.
+- Replies on your own confessions do not appear under Activity's "Replies on your posts" (author
+  lists exclude confessions by design).
+
 ---
 
 ## 5. Backend file inventory
@@ -1084,7 +1244,9 @@ The app auto-detects the API host from Metro, so a physical phone on the same Wi
 without configuration. The sign-in screen prints the resolved API URL. If the phone cannot
 reach the API, it is Windows Firewall on port 4000, not the app.
 
-Verification commands: `npm run smoke`, `npm run smoke:chat` and `npm run smoke:profile`
+Verification commands: `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile`,
+`npm run smoke:features` and `npm run smoke:sections` (the last two start their own instance;
+add `DB_POOL_MAX=2` when the Supabase pooler is busy)
 (backend, server must be running; `smoke:profile` also starts its own second instance on port
 4100; follow with `npm run db:clean-test`), `npx tsc --noEmit` (both), `npm run db:doctor`
 (backend).
@@ -1098,6 +1260,9 @@ The realtime socket needs no extra setup: it is served on the same port as the A
 
 Do not assume these exist; do not fake them in the UI.
 
+**Since phase 11 these DO exist:** photo posts (UniLife only, 1:1 / 4:5), meetups, anonymous
+confessions, teammate and hackathon join requests, the UniLearn department filter.
+
 **No endpoint, and intentionally absent from the UI:** saves/bookmarks, push notifications
 (Activity notifications exist for announcements, in-app only - nothing reaches a closed app,
 including new messages), mentions, notifications for comments/likes, changing a poll vote or
@@ -1106,7 +1271,8 @@ blocking users, reporting (deliberately excluded from message requests by the us
 editing/deleting messages, typing indicators, online presence, per-message read receipts,
 renaming groups, removing other members from a group, and cancelling a sent request.
 
-**Out of scope per the original brief:** projects/hackathons, clubs/events, mentorship,
+**Out of scope per the original brief** (phase 11 added hackathon teams, teammate calls and
+UniLife photo posts; the rest still stands): clubs/events, mentorship,
 resource vault, opportunity board, AI features, moderation/admin panel,
 **file/video upload, and image upload other than profile photos** (so no chat attachments
 and no group avatars), nested comment replies, and password
@@ -1115,6 +1281,13 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+0. **Phase 11 follow-up (do first).** (a) Resolve the Supabase session-pooler saturation and
+   re-run `npm run smoke` against baseline `3f92875` and the branch alternately to rule a comment-path
+   regression in or out (phase 11, "Blocked / open issue"). (b) Manual pass of the new Home on the
+   web build at 360 px and on an Android phone, incl. one real photo post to Cloudinary (check the
+   asset lands in `unilife/posts/<userId>/` at 1080 px and is deleted with the post). (c) Then open a
+   PR from `feature/unilife-unilearn`; follow-ups are listed under phase 11 "Remaining issues".
 
 1. **Write `IMPLEMENTATION_REPORT.md`** at `Backend/`. This is an outstanding required
    deliverable from the original brief. It needs: overview, architecture decisions, a

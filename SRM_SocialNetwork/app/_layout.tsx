@@ -77,6 +77,11 @@ function RootNavigator() {
       <Stack.Screen name="search-users" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="message-requests" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen
+        name="join-request"
+        options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
+      />
+      <Stack.Screen name="join-requests/[postId]" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen
         name="create-group"
         options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
       />

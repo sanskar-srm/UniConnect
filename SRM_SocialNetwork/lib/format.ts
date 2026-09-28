@@ -2,8 +2,11 @@ import type {
   AnnouncementAudience,
   FacultyDesignation,
   Gender,
+  ImageAspect,
+  MeetupCategory,
   NamePrefix,
   PostCategory,
+  PostSection,
   PostType,
   UserRole,
   VerificationStatus,
@@ -135,6 +138,11 @@ const POST_TYPE_LABELS: Record<PostType, string> = {
   POLL: 'Polls',
   QUIZ: 'MCQ Quizzes',
   ANNOUNCEMENT: 'Announcements',
+  IMAGE: 'Photos',
+  MEETUP: 'Meetups',
+  CONFESSION: 'Confessions',
+  TEAM: 'Teammate calls',
+  HACKATHON: 'Hackathon teams',
 };
 
 /** Plural label, as used by the feed filter. Unknown future types fall back to their code. */
@@ -240,4 +248,50 @@ export function isSameCalendarDay(a: string, b: string): boolean {
 
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
+}
+
+const MEETUP_CATEGORY_LABELS: Record<MeetupCategory, string> = {
+  SPORTS: 'Sports',
+  STUDY: 'Study',
+  FOOD: 'Food',
+  GAMING: 'Gaming',
+  TRIP: 'Trip',
+  OTHER: 'Other',
+};
+
+export const MEETUP_CATEGORY_OPTIONS = Object.keys(MEETUP_CATEGORY_LABELS) as MeetupCategory[];
+
+export function meetupCategoryLabel(category: MeetupCategory): string {
+  return MEETUP_CATEGORY_LABELS[category] ?? category;
+}
+
+export function sectionLabel(section: PostSection): string {
+  return section === 'UNILEARN' ? 'UniLearn' : 'UniLife';
+}
+
+/** "Sat, 4 Oct, 7:30 am" - a meetup time or deadline, in the device's locale. */
+export function formatEventTime(iso: string, withTime = true): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}),
+  });
+}
+
+/** width / height of each allowed photo shape. */
+export const ASPECT_RATIO: Record<ImageAspect, number> = { '1:1': 1, '4:5': 0.8 };
+
+/**
+ * A Cloudinary delivery URL resized for the screen: `f_auto,q_auto` picks the format and
+ * quality per device, `w_` fetches only the pixels needed. Other URLs are returned as-is.
+ */
+export function cloudinaryImageUrl(url: string, widthPx: number): string {
+  const marker = '/image/upload/';
+  const at = url.indexOf(marker);
+  if (at === -1 || !url.includes('res.cloudinary.com')) return url;
+  const width = Math.min(1080, Math.max(200, Math.ceil(widthPx / 100) * 100));
+  return `${url.slice(0, at + marker.length)}f_auto,q_auto,c_limit,w_${width}/${url.slice(at + marker.length)}`;
 }

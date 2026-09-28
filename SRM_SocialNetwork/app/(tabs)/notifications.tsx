@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { BellOff, Megaphone, MessageSquare } from 'lucide-react-native';
+import { BellOff, Megaphone, MessageSquare, UserCheck, UserPlus } from 'lucide-react-native';
 import React, { useCallback } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +14,16 @@ import { useFeed } from '../../hooks/useFeed';
 import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from '../../hooks/useNotifications';
 import { audienceLabel, displayName, timeAgo } from '../../lib/format';
 import type { ActivityNotification } from '../../types';
+
+/** How each kind of Activity row is marked. */
+const NOTIFICATION_KIND: Record<
+  ActivityNotification['type'],
+  { icon: React.ComponentType<{ size: number; color: string }>; color: string }
+> = {
+  ANNOUNCEMENT: { icon: Megaphone, color: COLORS.facultyBlue },
+  JOIN_REQUEST: { icon: UserPlus, color: COLORS.unilearn },
+  JOIN_ACCEPTED: { icon: UserCheck, color: COLORS.successGreen },
+};
 
 /**
  * Activity: notifications the server wrote for this account (faculty announcements, sent to
@@ -33,6 +43,7 @@ export default function ActivityScreen() {
 
   const { posts, isLoading: repliesLoading, refetch: refetchReplies } = useFeed({
     authorId: user?.id ?? null,
+    section: 'ALL',
     live: false,
   });
   const discussed = posts.filter((post) => post.commentCount > 0);
@@ -55,37 +66,48 @@ export default function ActivityScreen() {
     const audience = item.post.audience
       ? audienceLabel(item.post.audience, item.post.audienceDepartment?.name).toLowerCase()
       : null;
+    const kind = NOTIFICATION_KIND[item.type] ?? NOTIFICATION_KIND.ANNOUNCEMENT;
+    const KindIcon = kind.icon;
+    const action =
+      item.type === 'JOIN_REQUEST'
+        ? `asked to join your ${item.post.type === 'HACKATHON' ? 'hackathon team' : 'team'}`
+        : item.type === 'JOIN_ACCEPTED'
+          ? `added you to the ${item.post.type === 'HACKATHON' ? 'hackathon team' : 'team'}`
+          : `posted an announcement${audience ? ` for ${audience}` : ''}`;
+    // A join request opens the author's list of requests; everything else opens the post.
+    const open = () =>
+      item.type === 'JOIN_REQUEST'
+        ? router.push({ pathname: '/join-requests/[postId]', params: { postId: item.post.id } })
+        : openPost(item.post.id);
     return (
       <TouchableOpacity
         style={[styles.row, !item.readAt && styles.rowUnread]}
         activeOpacity={0.85}
-        onPress={() => openPost(item.post.id)}
+        onPress={open}
         accessibilityRole="button"
-        accessibilityLabel={`${actor ? displayName(actor) : 'Faculty'} posted an announcement${item.readAt ? '' : ', unread'}`}
+        accessibilityLabel={`${actor ? displayName(actor) : 'Someone'} ${action}${item.readAt ? '' : ', unread'}`}
       >
         <View style={styles.avatarWrap}>
           {actor ? (
             <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} />
           ) : (
             <View style={styles.rowIcon}>
-              <Megaphone size={16} color={COLORS.facultyBlue} />
+              <KindIcon size={16} color={kind.color} />
             </View>
           )}
-          <View style={styles.kindBadge}>
-            <Megaphone size={10} color={COLORS.whiteText} />
+          <View style={[styles.kindBadge, { backgroundColor: kind.color }]}>
+            <KindIcon size={10} color={COLORS.whiteText} />
           </View>
         </View>
 
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Text style={styles.rowTitle} numberOfLines={1}>
-              {actor ? displayName(actor) : 'A faculty member'}
+              {actor ? displayName(actor) : item.type === 'ANNOUNCEMENT' ? 'A faculty member' : 'Someone'}
             </Text>
             {actor ? <FacultyBadge role={actor.role} /> : null}
           </View>
-          <Text style={styles.rowAction}>
-            posted an announcement{audience ? ` for ${audience}` : ''}
-          </Text>
+          <Text style={styles.rowAction}>{action}</Text>
           {item.post.title ? (
             <Text style={styles.rowHeadline} numberOfLines={1}>
               {item.post.title}
@@ -102,7 +124,7 @@ export default function ActivityScreen() {
   };
 
   const header = (
-    <Text style={styles.sectionTitle}>Announcements</Text>
+    <Text style={styles.sectionTitle}>Announcements and teams</Text>
   );
 
   const footer = (

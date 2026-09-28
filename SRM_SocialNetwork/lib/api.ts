@@ -11,13 +11,17 @@ import type {
   CreatePostInput,
   CreateRequestResult,
   CurrentUser,
+  DepartmentFilter,
   DepartmentRef,
+  ImageAspect,
+  JoinRequest,
   MessageRequest,
   OtpRequestResult,
   Paginated,
   PhotoUploadTicket,
   Post,
   PostCategory,
+  PostSection,
   PostType,
   SaveProfileInput,
   SessionTokens,
@@ -255,6 +259,10 @@ export const api = {
     type?: PostType | null;
     authorId?: string | null;
     sort?: 'ranked' | 'latest';
+    /** A home-page half, or ALL (both halves, every type - profiles). */
+    section?: PostSection | 'ALL' | null;
+    /** UniLearn only: 'mine', 'all' or a department id. */
+    department?: DepartmentFilter | null;
   } = {}): Promise<Paginated<Post>> {
     const search = new URLSearchParams();
     if (params.limit) search.set('limit', String(params.limit));
@@ -263,6 +271,8 @@ export const api = {
     if (params.type) search.set('type', params.type);
     if (params.authorId) search.set('authorId', params.authorId);
     if (params.sort) search.set('sort', params.sort);
+    if (params.section) search.set('section', params.section);
+    if (params.department) search.set('department', params.department);
 
     const qs = search.toString();
     return request<Paginated<Post>>(`/posts${qs ? `?${qs}` : ''}`);
@@ -307,6 +317,55 @@ export const api = {
   /** Returns the post with the verdict and the correct option. */
   async answerQuiz(postId: string, optionId: string): Promise<Post> {
     const res = await request<Envelope<Post>>(`/posts/${postId}/answer`, { method: 'POST', body: { optionId } });
+    return res.data;
+  },
+
+  /** Signed permission to upload one UniLife photo; Cloudinary crops it to `aspect` on arrival. */
+  async createPostImageTicket(aspect: ImageAspect): Promise<PhotoUploadTicket> {
+    const res = await request<Envelope<PhotoUploadTicket>>('/posts/image-upload', {
+      method: 'POST',
+      body: { aspect },
+    });
+    return res.data;
+  },
+
+  /** Meetup "I'm in": idempotent, PUT joins and DELETE leaves. Returns the updated post. */
+  async setParticipation(postId: string, joined: boolean): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/participation`, {
+      method: joined ? 'PUT' : 'DELETE',
+    });
+    return res.data;
+  },
+
+  async closePost(postId: string): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/close`, { method: 'POST' });
+    return res.data;
+  },
+
+  async requestToJoin(postId: string, input: { message: string; skills: string[] }): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/join-requests`, { method: 'POST', body: input });
+    return res.data;
+  },
+
+  async withdrawJoinRequest(postId: string): Promise<Post> {
+    const res = await request<Envelope<Post>>(`/posts/${postId}/join-requests/mine`, { method: 'DELETE' });
+    return res.data;
+  },
+
+  /** The author's list for one post. */
+  async listJoinRequests(postId: string): Promise<JoinRequest[]> {
+    const res = await request<Envelope<JoinRequest[]>>(`/posts/${postId}/join-requests`);
+    return res.data;
+  },
+
+  async answerJoinRequest(
+    requestId: string,
+    accept: boolean,
+  ): Promise<{ requests: JoinRequest[]; post: Post }> {
+    const res = await request<Envelope<{ requests: JoinRequest[]; post: Post }>>(
+      `/join-requests/${requestId}/${accept ? 'accept' : 'decline'}`,
+      { method: 'POST' },
+    );
     return res.data;
   },
 
@@ -493,8 +552,10 @@ export const api = {
     return res.data;
   },
 
-  async listPostTypes(): Promise<PostType[]> {
-    const res = await request<Envelope<PostType[]>>('/meta/post-types', { auth: false });
+  /** With a section: the types of that half of the home page. */
+  async listPostTypes(section?: PostSection): Promise<PostType[]> {
+    const qs = section ? `?section=${section}` : '';
+    const res = await request<Envelope<PostType[]>>(`/meta/post-types${qs}`, { auth: false });
     return res.data;
   },
 };

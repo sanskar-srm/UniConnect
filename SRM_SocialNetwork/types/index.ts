@@ -24,7 +24,27 @@ export type NamePrefix = 'MR' | 'MS' | 'DR' | 'PROF';
 export type FacultyDesignation = 'ASSISTANT_PROFESSOR' | 'ASSOCIATE_PROFESSOR' | 'HOD' | 'DEAN';
 
 /** What kind of post it is. The topic is the separate `category`. */
-export type PostType = 'POST' | 'POLL' | 'QUIZ' | 'ANNOUNCEMENT';
+export type PostType =
+  | 'POST'
+  | 'POLL'
+  | 'QUIZ'
+  | 'ANNOUNCEMENT'
+  | 'IMAGE'
+  | 'MEETUP'
+  | 'CONFESSION'
+  | 'TEAM'
+  | 'HACKATHON';
+
+/** The two halves of the home page. */
+export type PostSection = 'UNILIFE' | 'UNILEARN';
+export type PostStatus = 'OPEN' | 'CLOSED';
+export type ImageAspect = '1:1' | '4:5';
+export type MeetupCategory = 'SPORTS' | 'STUDY' | 'FOOD' | 'GAMING' | 'TRIP' | 'OTHER';
+export type HackathonMode = 'ONLINE' | 'OFFLINE';
+export type JoinRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
+
+/** UniLearn department filter: the viewer's own, every department, or one department id. */
+export type DepartmentFilter = 'mine' | 'all' | string;
 export type AnnouncementAudience = 'ALL' | 'DEPARTMENT';
 
 export type PostCategory =
@@ -138,7 +158,21 @@ export interface Post {
   commentCount: number;
   createdAt: string;
   updatedAt: string;
-  author: PostAuthor;
+  /** Null for anonymous confessions - the server never sends who wrote them. */
+  author: PostAuthor | null;
+  /** Absent only from servers older than sections. */
+  section?: PostSection;
+  anonymous?: boolean;
+  /** UniLearn: the author's department when they posted. */
+  department?: { id: string; name: string; shortName: string } | null;
+  status?: PostStatus;
+  eventAt?: string | null;
+  /** A meetup whose time has passed. */
+  expired?: boolean;
+  details?: PostDetails | null;
+  image?: PostImage | null;
+  participation?: Participation | null;
+  joinRequests?: { mine: { id: string; status: JoinRequestStatus } | null; pendingCount: number | null } | null;
   /** Announcements only. */
   audience: AnnouncementAudience | null;
   audienceDepartment: { id: string; name: string; shortName: string } | null;
@@ -148,8 +182,82 @@ export interface Post {
   quiz: QuizState | null;
 }
 
+export interface PostImage {
+  url: string;
+  width: number;
+  height: number;
+  aspect: ImageAspect;
+}
+
+/** Type-specific fields; which ones are present depends on the post type. */
+export interface PostDetails {
+  meetupCategory?: MeetupCategory;
+  location?: string | null;
+  skills?: string[];
+  mode?: HackathonMode;
+  currentMembers?: number;
+  teamSizeCap?: number;
+  rolesNeeded?: string[];
+}
+
+export interface Participation {
+  count: number;
+  spotsTotal: number | null;
+  spotsLeft: number | null;
+  joined: boolean;
+  /** Can still be joined: open, not expired, not full. */
+  open: boolean;
+  preview: Participant[];
+}
+
+export interface JoinRequest {
+  id: string;
+  postId: string;
+  message: string;
+  skills: string[];
+  status: JoinRequestStatus;
+  createdAt: string;
+  respondedAt: string | null;
+  applicant: PostAuthor;
+}
+
 export type CreatePostInput =
-  | { type: 'POST'; category: PostCategory; title?: string; content: string; tags?: string[] }
+  | { type: 'POST'; section: PostSection; category: PostCategory; title?: string; content: string; tags?: string[] }
+  | { type: 'IMAGE'; category: PostCategory; content: string; image: { publicId: string; aspect: ImageAspect } }
+  | {
+      type: 'MEETUP';
+      category: PostCategory;
+      title: string;
+      content: string;
+      meetupCategory: MeetupCategory;
+      location?: string;
+      eventAt?: string;
+      spots?: number;
+    }
+  | { type: 'CONFESSION'; category: PostCategory; content: string }
+  | {
+      type: 'TEAM';
+      category: PostCategory;
+      title: string;
+      content: string;
+      skills: string[];
+      spots: number;
+      eventAt?: string;
+      tags?: string[];
+    }
+  | {
+      type: 'HACKATHON';
+      category: PostCategory;
+      title: string;
+      content: string;
+      eventAt: string;
+      mode: HackathonMode;
+      currentMembers: number;
+      teamSizeCap: number;
+      rolesNeeded: string[];
+      skills: string[];
+      tags?: string[];
+    }
   | { type: 'POLL'; category: PostCategory; title?: string; content: string; options: string[]; tags?: string[] }
   | {
       type: 'QUIZ';
@@ -171,7 +279,7 @@ export type CreatePostInput =
 
 export interface ActivityNotification {
   id: string;
-  type: 'ANNOUNCEMENT';
+  type: 'ANNOUNCEMENT' | 'JOIN_REQUEST' | 'JOIN_ACCEPTED';
   createdAt: string;
   readAt: string | null;
   actor: PostAuthor | null;
@@ -191,7 +299,10 @@ export interface Comment {
   content: string;
   createdAt: string;
   updatedAt: string;
-  author: PostAuthor;
+  /** Null on a confession: `anonymous` carries the per-post alias instead. */
+  author: PostAuthor | null;
+  anonymous?: { alias: string; isPostAuthor: boolean } | null;
+  isMine?: boolean;
 }
 
 export interface University {

@@ -68,3 +68,25 @@ export const tokenStorage = {
     await Promise.all([removeItem(ACCESS_TOKEN_KEY), removeItem(REFRESH_TOKEN_KEY)]);
   },
 };
+
+/**
+ * Small, non-secret UI preferences (the last home tab). Same backing store as the tokens -
+ * SecureStore on native, localStorage on web - and every failure just means "no preference".
+ */
+export const preferenceStorage = {
+  async read(key: string): Promise<string | null> {
+    try {
+      return await getItem(`uniconnect.pref.${key}`);
+    } catch {
+      return null;
+    }
+  },
+
+  async write(key: string, value: string): Promise<void> {
+    try {
+      await setItem(`uniconnect.pref.${key}`, value);
+    } catch {
+      /* not persisted - harmless */
+    }
+  },
+};
