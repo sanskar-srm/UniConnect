@@ -76,6 +76,19 @@ export type PostOption = Prisma.PostOptionModel
  */
 export type QuizKey = Prisma.QuizKeyModel
 /**
+ * Model PostParticipant
+ * A meetup's "I'm in", or an accepted member of a team / hackathon post. The primary key
+ * makes joining twice impossible; a trigger keeps posts.participantCount exact, refuses a
+ * full or closed post, and closes a team / hackathon post when its last place is taken.
+ */
+export type PostParticipant = Prisma.PostParticipantModel
+/**
+ * Model JoinRequest
+ * "I have these skills" / "Request to join" on TEAM and HACKATHON posts. One row per
+ * (post, applicant); a withdrawn row is reused if they apply again.
+ */
+export type JoinRequest = Prisma.JoinRequestModel
+/**
  * Model PollVote
  * One vote per (poll, user) - the primary key.
  */

@@ -213,3 +213,56 @@ are deliberately **not** in the `supabase_realtime` publication - realtime is se
 `permission denied for table users`. The API is unaffected — it connects as the owner role.
 Express remains the actual authorization boundary; this is defense in depth against a leaked
 Supabase anon key.
+
+## UniLife / UniLearn sections (migration `20260929000000_sections`)
+
+Applied with `--whole` (one transaction) after a dry run in `BEGIN ... ROLLBACK`; recorded; drift
+re-checked (empty diff). Its rollback, `rollback.sql` in the same folder, was also dry-run.
+Additive only: nothing dropped or renamed.
+
+**Backfill (idempotent).** `POLL` / `QUIZ` -> `section = UNILEARN` with `departmentId` = the author's
+department (NULL if the author has none - such posts show under "All departments" only); every
+other existing post keeps the column default `UNILIFE`. Live result: 7 posts UniLife, 1 quiz UniLearn.
+
+New enums: `PostSection` (UNILIFE / UNILEARN), `PostStatus` (OPEN / CLOSED), `ImageAspect`
+(SQUARE / PORTRAIT), `JoinRequestStatus`. New values: `PostType` IMAGE, MEETUP, CONFESSION, TEAM,
+HACKATHON; `NotificationType` JOIN_REQUEST, JOIN_ACCEPTED.
+
+New `posts` columns: `section`, `departmentId` (FK, SET NULL), `status`, `details` (JSONB,
+validated by the API's zod schemas), `eventAt`, `spotsTotal`, `participantCount`, and the photo
+fields `imageUrl`, `imagePublicId`, `imageWidth`, `imageHeight`, `imageAspect`, `imageFormat`.
+Indexes `(universityId, section, rankedAt DESC, id DESC)` and
+`(universityId, section, departmentId, rankedAt DESC, id DESC)` serve the two feeds.
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `post_participants` | Meetup "I'm in", and accepted team / hackathon members | PK `(postId, userId)`; immutable |
+| `join_requests` | "I have these skills" / "Request to join" on TEAM and HACKATHON posts | UNIQUE `(postId, applicantId)`; CHECK message 1-500, <= 10 skills |
+
+CHECKs: `posts_section_type_check` (which types live in which section; POST in both),
+`posts_image_check` (only IMAGE posts, only UniLife, every field present, 1:1 or 4:5 within 1%),
+`posts_department_section_check`, `posts_spots_check`, `posts_participant_count_check`,
+`posts_status_check`.
+
+Triggers (bind every role, like the others):
+
+- `posts_section_rules` - on insert a UniLearn post's `departmentId` is set from the author's row
+  (any value supplied is overwritten); on update the section cannot change and a confession
+  cannot become a named post (or the reverse).
+- `post_participants_rules` - locks the post row, then refuses joining a non-joinable, closed,
+  deleted, full, past (meetup) or own post, and a team member without an ACCEPTED request.
+  The lock serialises races for the last place.
+- `post_participants_count` - keeps `participantCount` exact and closes a TEAM / HACKATHON post
+  when its last place is taken.
+- `join_requests_rules` - requests only on TEAM / HACKATHON posts, never to your own.
+
+**Gotcha paid for:** PostgreSQL refuses to *use* an enum value added in the same transaction, so the
+constraints and trigger bodies compare `"type"::text` rather than the enum.
+
+**Confessions** keep the real `authorId` on the row (deletes, the daily limit, moderation by
+database access). The API never serializes it: `author` is `null` in every response, lists by
+author exclude confessions, and comments on a confession carry a per-post HMAC alias instead of
+an author. There is no admin endpoint that reads it.
+
+RLS enabled on both new tables (forced on `join_requests`), grants revoked; `prisma/rls.sql` updated.
+`npm run smoke:sections` attacks each rule with raw SQL, with a positive control.

@@ -62,6 +62,8 @@ export const ModelName = {
   PostUprank: 'PostUprank',
   PostOption: 'PostOption',
   QuizKey: 'QuizKey',
+  PostParticipant: 'PostParticipant',
+  JoinRequest: 'JoinRequest',
   PollVote: 'PollVote',
   QuizAttempt: 'QuizAttempt',
   Notification: 'Notification',
@@ -204,6 +206,19 @@ export const PostScalarFieldEnum = {
   audience: 'audience',
   audienceDepartmentId: 'audienceDepartmentId',
   rankedAt: 'rankedAt',
+  section: 'section',
+  departmentId: 'departmentId',
+  status: 'status',
+  details: 'details',
+  eventAt: 'eventAt',
+  spotsTotal: 'spotsTotal',
+  participantCount: 'participantCount',
+  imageUrl: 'imageUrl',
+  imagePublicId: 'imagePublicId',
+  imageWidth: 'imageWidth',
+  imageHeight: 'imageHeight',
+  imageAspect: 'imageAspect',
+  imageFormat: 'imageFormat',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -248,6 +263,30 @@ export const QuizKeyScalarFieldEnum = {
 } as const
 
 export type QuizKeyScalarFieldEnum = (typeof QuizKeyScalarFieldEnum)[keyof typeof QuizKeyScalarFieldEnum]
+
+
+export const PostParticipantScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type PostParticipantScalarFieldEnum = (typeof PostParticipantScalarFieldEnum)[keyof typeof PostParticipantScalarFieldEnum]
+
+
+export const JoinRequestScalarFieldEnum = {
+  id: 'id',
+  postId: 'postId',
+  applicantId: 'applicantId',
+  message: 'message',
+  skills: 'skills',
+  status: 'status',
+  respondedAt: 'respondedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JoinRequestScalarFieldEnum = (typeof JoinRequestScalarFieldEnum)[keyof typeof JoinRequestScalarFieldEnum]
 
 
 export const PollVoteScalarFieldEnum = {
@@ -357,6 +396,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -371,4 +418,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

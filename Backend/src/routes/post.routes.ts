@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { currentUser, requireAuth, requireVerified } from "../middleware/auth";
-import { reactionLimiter, writeLimiter } from "../middleware/rateLimit";
+import { createPostImageUploadTicket } from "../lib/cloudinary";
+import { joinRequestLimiter, photoUploadLimiter, reactionLimiter, writeLimiter } from "../middleware/rateLimit";
 import { validate, validatedBody, validatedParams, validatedQuery } from "../middleware/validate";
 import {
   chooseOptionSchema,
@@ -9,15 +10,20 @@ import {
   createPostSchema,
   feedQuerySchema,
   idParamSchema,
+  joinRequestBodySchema,
+  postImageTicketSchema,
   type ChooseOptionBody,
   type CommentsQuery,
   type CreateCommentBody,
   type CreatePostBody,
   type FeedQuery,
   type IdParam,
+  type JoinRequestBody,
+  type PostImageTicketBody,
 } from "../schemas/post.schema";
 import {
   answerQuiz,
+  closePost,
   createComment,
   createPost,
   deleteComment,
@@ -25,9 +31,14 @@ import {
   getPost,
   listComments,
   listFeed,
+  listJoinRequests,
+  requestToJoin,
+  respondToJoinRequest,
   setLike,
+  setParticipation,
   setUprank,
   votePoll,
+  withdrawJoinRequest,
 } from "../services/post.service";
 
 export const postRouter: Router = Router();
@@ -43,6 +54,8 @@ postRouter.get("/", validate({ query: feedQuerySchema }), async (req, res) => {
     category: query.category,
     type: query.type,
     authorId: query.authorId,
+    section: query.section,
+    department: query.department,
     sort: query.sort,
     limit: query.limit,
     cursor: query.cursor,
@@ -60,6 +73,21 @@ postRouter.post(
   async (req, res) => {
     const post = await createPost(currentUser(req), validatedBody<CreatePostBody>(req));
     res.status(201).json({ data: post });
+  },
+);
+
+/**
+ * A signed ticket for one UniLife photo, uploaded straight to Cloudinary. Cloudinary crops it
+ * to the chosen aspect as it stores it; POST /posts then confirms it before writing the post.
+ */
+postRouter.post(
+  "/image-upload",
+  requireVerified,
+  photoUploadLimiter,
+  validate({ body: postImageTicketSchema }),
+  (req, res) => {
+    const { aspect } = validatedBody<PostImageTicketBody>(req);
+    res.status(200).json({ data: createPostImageUploadTicket(currentUser(req).id, aspect) });
   },
 );
 
@@ -121,6 +149,64 @@ postRouter.post(
   },
 );
 
+// Meetup "I'm in": PUT joins, DELETE leaves - idempotent, like likes.
+postRouter.put(
+  "/:id/participation",
+  requireVerified,
+  reactionLimiter,
+  validate({ params: idParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    res.status(200).json({ data: await setParticipation(id, currentUser(req), true) });
+  },
+);
+
+postRouter.delete(
+  "/:id/participation",
+  requireVerified,
+  reactionLimiter,
+  validate({ params: idParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    res.status(200).json({ data: await setParticipation(id, currentUser(req), false) });
+  },
+);
+
+/** The author closes a meetup, team call or hackathon team. */
+postRouter.post("/:id/close", requireVerified, writeLimiter, validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await closePost(id, currentUser(req)) });
+});
+
+/** Team / hackathon posts: the author lists requests; anyone else asks to join or withdraws. */
+postRouter.get("/:id/join-requests", validate({ params: idParamSchema }), async (req, res) => {
+  const { id } = validatedParams<IdParam>(req);
+  res.status(200).json({ data: await listJoinRequests(id, currentUser(req)) });
+});
+
+postRouter.post(
+  "/:id/join-requests",
+  requireVerified,
+  joinRequestLimiter,
+  validate({ params: idParamSchema, body: joinRequestBodySchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    const body = validatedBody<JoinRequestBody>(req);
+    res.status(201).json({ data: await requestToJoin(id, currentUser(req), body) });
+  },
+);
+
+postRouter.delete(
+  "/:id/join-requests/mine",
+  requireVerified,
+  joinRequestLimiter,
+  validate({ params: idParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    res.status(200).json({ data: await withdrawJoinRequest(id, currentUser(req)) });
+  },
+);
+
 postRouter.get(
   "/:id/comments",
   validate({ params: idParamSchema, query: commentsQuerySchema }),
@@ -151,6 +237,33 @@ postRouter.post(
     const comment = await createComment({ postId: id, viewer: currentUser(req), content: body.content });
 
     res.status(201).json({ data: comment });
+  },
+);
+
+/** Answering a join request - only its post's author; anyone else gets 404. */
+export const joinRequestRouter: Router = Router();
+
+joinRequestRouter.use(requireAuth);
+
+joinRequestRouter.post(
+  "/:id/accept",
+  requireVerified,
+  joinRequestLimiter,
+  validate({ params: idParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    res.status(200).json({ data: await respondToJoinRequest(id, currentUser(req), true) });
+  },
+);
+
+joinRequestRouter.post(
+  "/:id/decline",
+  requireVerified,
+  joinRequestLimiter,
+  validate({ params: idParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<IdParam>(req);
+    res.status(200).json({ data: await respondToJoinRequest(id, currentUser(req), false) });
   },
 );
 

@@ -84,10 +84,49 @@ export const PostType = {
   POST: 'POST',
   POLL: 'POLL',
   QUIZ: 'QUIZ',
-  ANNOUNCEMENT: 'ANNOUNCEMENT'
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
+  IMAGE: 'IMAGE',
+  MEETUP: 'MEETUP',
+  CONFESSION: 'CONFESSION',
+  TEAM: 'TEAM',
+  HACKATHON: 'HACKATHON'
 } as const
 
 export type PostType = (typeof PostType)[keyof typeof PostType]
+
+
+export const PostSection = {
+  UNILIFE: 'UNILIFE',
+  UNILEARN: 'UNILEARN'
+} as const
+
+export type PostSection = (typeof PostSection)[keyof typeof PostSection]
+
+
+export const PostStatus = {
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED'
+} as const
+
+export type PostStatus = (typeof PostStatus)[keyof typeof PostStatus]
+
+
+export const ImageAspect = {
+  SQUARE: 'SQUARE',
+  PORTRAIT: 'PORTRAIT'
+} as const
+
+export type ImageAspect = (typeof ImageAspect)[keyof typeof ImageAspect]
+
+
+export const JoinRequestStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  DECLINED: 'DECLINED',
+  WITHDRAWN: 'WITHDRAWN'
+} as const
+
+export type JoinRequestStatus = (typeof JoinRequestStatus)[keyof typeof JoinRequestStatus]
 
 
 export const AnnouncementAudience = {
@@ -119,7 +158,9 @@ export type FacultyDesignation = (typeof FacultyDesignation)[keyof typeof Facult
 
 
 export const NotificationType = {
-  ANNOUNCEMENT: 'ANNOUNCEMENT'
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
+  JOIN_REQUEST: 'JOIN_REQUEST',
+  JOIN_ACCEPTED: 'JOIN_ACCEPTED'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

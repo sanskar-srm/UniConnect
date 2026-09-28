@@ -12,8 +12,17 @@ import type {
   University,
   User,
 } from "../generated/prisma/client";
+import crypto from "node:crypto";
 import { env } from "../config/env";
-import { PostType, UserRole, type ConversationRole } from "../generated/prisma/enums";
+import {
+  ImageAspect,
+  PostSection,
+  PostStatus,
+  PostType,
+  UserRole,
+  type ConversationRole,
+  type JoinRequestStatus,
+} from "../generated/prisma/enums";
 
 type UserWithRelations = User & {
   university?: University | null;
@@ -101,13 +110,44 @@ export interface PostViewerState {
    * already answered; it is null everywhere else, so the answer cannot leak before an attempt.
    */
   quizCorrectOptionId: string | null;
+  /** Meetup: the viewer said "I'm in". Team / hackathon: the viewer is an accepted member. */
+  joined?: boolean;
+  /** Team / hackathon: the viewer's own join request, if any. */
+  myJoinRequest?: { id: string; status: JoinRequestStatus } | null;
+  /** Team / hackathon, author only: requests waiting for an answer. */
+  pendingJoinRequests?: number;
 }
 
 type PostWithAuthor = Post & {
   author: UserWithRelations;
   audienceDepartment?: Department | null;
+  department?: Department | null;
   options?: PostOption[];
+  /** The first few participants, oldest first (for the avatar row). */
+  participants?: { user: User }[];
 };
+
+/** Types whose author is never revealed to anyone, in any response. */
+export function isAnonymousType(type: PostType): boolean {
+  return type === PostType.CONFESSION;
+}
+
+export const JOINABLE_TYPES: PostType[] = [PostType.MEETUP, PostType.TEAM, PostType.HACKATHON];
+export const REQUEST_TYPES: PostType[] = [PostType.TEAM, PostType.HACKATHON];
+
+const ASPECT_LABEL: Record<ImageAspect, "1:1" | "4:5"> = {
+  [ImageAspect.SQUARE]: "1:1",
+  [ImageAspect.PORTRAIT]: "4:5",
+};
+
+export function aspectFromLabel(label: "1:1" | "4:5"): ImageAspect {
+  return label === "1:1" ? ImageAspect.SQUARE : ImageAspect.PORTRAIT;
+}
+
+/** A meetup whose time has passed is over, whatever its status says. */
+export function isExpired(post: Pick<Post, "type" | "eventAt">, now = new Date()): boolean {
+  return post.type === PostType.MEETUP && post.eventAt !== null && post.eventAt.getTime() < now.getTime();
+}
 
 function serializeOptions(options: PostOption[], showCounts: boolean) {
   return [...options]
@@ -131,9 +171,14 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
   // Quiz results - including which option is correct - only after an attempt, or to the author.
   const quizResultsVisible = isAuthor || viewer.quizAnswer !== null;
 
+  const anonymous = isAnonymousType(post.type);
+  const expired = isExpired(post);
+  const spotsLeft = post.spotsTotal === null ? null : Math.max(post.spotsTotal - post.participantCount, 0);
+
   return {
     id: post.id,
     type: post.type,
+    section: post.section,
     category: post.category,
     title: post.title,
     content: post.content,
@@ -143,7 +188,46 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
     commentCount: post.commentCount,
     createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),
-    author: serializeAuthor(post.author),
+    /**
+     * Null for confessions - for everyone, the author included (they get viewer.isAuthor).
+     * The author's id, name and photo are never put in the payload, not only hidden in the UI.
+     */
+    author: anonymous ? null : serializeAuthor(post.author),
+    anonymous,
+    /** UniLearn only: the author's department at the time of posting. */
+    department:
+      post.section === PostSection.UNILEARN && post.department
+        ? { id: post.department.id, name: post.department.name, shortName: post.department.shortName }
+        : null,
+    status: post.status,
+    eventAt: post.eventAt?.toISOString() ?? null,
+    expired,
+    details: (post.details ?? null) as Record<string, unknown> | null,
+    image:
+      post.imageUrl && post.imageAspect && post.imageWidth && post.imageHeight
+        ? {
+            url: post.imageUrl,
+            width: post.imageWidth,
+            height: post.imageHeight,
+            aspect: ASPECT_LABEL[post.imageAspect],
+          }
+        : null,
+    participation: JOINABLE_TYPES.includes(post.type)
+      ? {
+          count: post.participantCount,
+          spotsTotal: post.spotsTotal,
+          spotsLeft,
+          joined: viewer.joined ?? false,
+          open: post.status === PostStatus.OPEN && !expired && spotsLeft !== 0,
+          preview: (post.participants ?? []).map((participant) => serializeParticipant(participant.user)),
+        }
+      : null,
+    joinRequests: REQUEST_TYPES.includes(post.type)
+      ? {
+          mine: viewer.myJoinRequest ?? null,
+          pendingCount: isAuthor ? (viewer.pendingJoinRequests ?? 0) : null,
+        }
+      : null,
     audience: post.audience,
     audienceDepartment: post.audienceDepartment
       ? {
@@ -177,14 +261,92 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
 
 type CommentWithAuthor = Comment & { author: UserWithRelations };
 
-export function serializeComment(comment: CommentWithAuthor) {
-  return {
+const ALIAS_ADJECTIVES = [
+  "Quiet", "Curious", "Sleepy", "Brave", "Clever", "Gentle", "Swift", "Lucky", "Witty", "Calm",
+  "Bold", "Shy", "Sunny", "Misty", "Cosmic", "Silent", "Jolly", "Mellow", "Nimble", "Wise",
+] as const;
+const ALIAS_ANIMALS = [
+  "Owl", "Fox", "Panda", "Otter", "Koala", "Falcon", "Tiger", "Dolphin", "Raven", "Lynx",
+  "Heron", "Badger", "Gecko", "Moose", "Lemur", "Sparrow", "Turtle", "Wolf", "Yak", "Robin",
+] as const;
+
+/**
+ * A commenter's name on one confession, e.g. "Curious Otter 12". Stable within the post (so
+ * a thread reads as a conversation), different on every other post, and derived with a keyed
+ * hash so it cannot be turned back into a user id.
+ */
+export function anonymousAlias(postId: string, userId: string): string {
+  const digest = crypto
+    .createHmac("sha256", env.JWT_ACCESS_SECRET)
+    .update(`anon-alias:${postId}:${userId}`)
+    .digest();
+  const adjective = ALIAS_ADJECTIVES[digest[0]! % ALIAS_ADJECTIVES.length];
+  const animal = ALIAS_ANIMALS[digest[1]! % ALIAS_ANIMALS.length];
+  return `${adjective} ${animal} ${(digest.readUInt16BE(2) % 99) + 1}`;
+}
+
+export interface CommentContext {
+  viewerId: string;
+  /** Set when the post is anonymous: its comments are then anonymous too. */
+  anonymousPost?: { postAuthorId: string } | null;
+}
+
+/**
+ * Without a context this is the original shape. With one it adds `isMine`, and on an
+ * anonymous post replaces the author with a per-post alias (the post's own author is "Author").
+ */
+export function serializeComment(comment: CommentWithAuthor, context?: CommentContext) {
+  const base = {
     id: comment.id,
     postId: comment.postId,
     content: comment.content,
     createdAt: comment.createdAt.toISOString(),
     updatedAt: comment.updatedAt.toISOString(),
+  };
+
+  if (context?.anonymousPost) {
+    const isPostAuthor = comment.authorId === context.anonymousPost.postAuthorId;
+    return {
+      ...base,
+      author: null,
+      anonymous: {
+        alias: isPostAuthor ? "Author" : anonymousAlias(comment.postId, comment.authorId),
+        isPostAuthor,
+      },
+      isMine: comment.authorId === context.viewerId,
+    };
+  }
+
+  return {
+    ...base,
     author: serializeAuthor(comment.author),
+    anonymous: null,
+    isMine: context ? comment.authorId === context.viewerId : undefined,
+  };
+}
+
+type JoinRequestWithApplicant = {
+  id: string;
+  postId: string;
+  message: string;
+  skills: string[];
+  status: JoinRequestStatus;
+  createdAt: Date;
+  respondedAt: Date | null;
+  applicant: UserWithRelations;
+};
+
+/** A join request as its post's author (or the applicant) sees it. */
+export function serializeJoinRequest(request: JoinRequestWithApplicant) {
+  return {
+    id: request.id,
+    postId: request.postId,
+    message: request.message,
+    skills: request.skills,
+    status: request.status,
+    createdAt: request.createdAt.toISOString(),
+    respondedAt: request.respondedAt?.toISOString() ?? null,
+    applicant: serializeAuthor(request.applicant),
   };
 }
 
@@ -351,6 +513,7 @@ export function serializeNotification(notification: NotificationWithRelations) {
       id: post.id,
       type: post.type,
       title: post.title,
+      section: post.section,
       excerpt: post.content.length > 160 ? `${post.content.slice(0, 157)}...` : post.content,
       audience: post.audience,
       audienceDepartment: post.audienceDepartment

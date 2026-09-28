@@ -63,6 +63,41 @@ enum PostType {
   POLL
   QUIZ
   ANNOUNCEMENT
+  /// UniLife: a photo (1:1 or 4:5) with an optional caption.
+  IMAGE
+  /// UniLife: "Anyone up for ...?" - people tap "I'm in".
+  MEETUP
+  /// UniLife: the author is never shown to anyone (authorId is kept for deletes and limits only).
+  CONFESSION
+  /// UniLearn: looking for teammates with given skills for a project.
+  TEAM
+  /// UniLearn: forming a hackathon team.
+  HACKATHON
+}
+
+/// The two halves of the home page. Every post belongs to exactly one.
+enum PostSection {
+  UNILIFE
+  UNILEARN
+}
+
+/// Meetups, team calls and hackathon teams can be closed by their author (or fill up).
+enum PostStatus {
+  OPEN
+  CLOSED
+}
+
+/// The only two photo shapes a post may have.
+enum ImageAspect {
+  SQUARE
+  PORTRAIT
+}
+
+enum JoinRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
 }
 
 /// Who a faculty announcement is addressed to.
@@ -88,6 +123,10 @@ enum FacultyDesignation {
 
 enum NotificationType {
   ANNOUNCEMENT
+  /// To a team / hackathon post's author: someone asked to join. One row per post, refreshed.
+  JOIN_REQUEST
+  /// To an applicant: the author accepted them.
+  JOIN_ACCEPTED
 }
 
 enum PostCategory {
@@ -140,6 +179,7 @@ model Department {
   users         User[]
   branches      Branch[]
   announcements Post[]     @relation("AnnouncementDepartment")
+  learnPosts    Post[]     @relation("PostDepartment")
 
   @@unique([universityId, shortName])
   @@index([universityId])
@@ -167,19 +207,19 @@ model Branch {
 }
 
 model User {
-  id                 String             @id @default(uuid()) @db.Uuid
-  email              String             @unique
+  id                 String              @id @default(uuid()) @db.Uuid
+  email              String              @unique
   fullName           String
   avatarUrl          String?
   bio                String?
-  role               UserRole           @default(STUDENT)
-  verificationStatus VerificationStatus @default(PENDING_OTP)
-  universityId       String             @db.Uuid
-  departmentId       String?            @db.Uuid
+  role               UserRole            @default(STUDENT)
+  verificationStatus VerificationStatus  @default(PENDING_OTP)
+  universityId       String              @db.Uuid
+  departmentId       String?             @db.Uuid
   graduationYear     Int?
   /// Profile fields collected at setup. Nullable because accounts created before profile
   /// setup existed have none of them; profileCompletedAt marks when setup was finished.
-  dateOfBirth        DateTime?          @db.Date
+  dateOfBirth        DateTime?           @db.Date
   gender             Gender?
   /// Students only; must belong to departmentId (composite foreign key).
   branchId           String?             @db.Uuid
@@ -189,24 +229,26 @@ model User {
   /// Cloudinary public_id of avatarUrl when we host the photo; null for external photos
   /// (e.g. a Google account picture). Needed to delete the old asset on replacement.
   avatarPublicId     String?
-  profileCompletedAt DateTime?          @db.Timestamptz(6)
-  authProviders      AuthProvider[]     @default([])
-  googleSub          String?            @unique
-  isActive           Boolean            @default(true)
-  lastLoginAt        DateTime?          @db.Timestamptz(6)
-  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime           @updatedAt @db.Timestamptz(6)
+  profileCompletedAt DateTime?           @db.Timestamptz(6)
+  authProviders      AuthProvider[]      @default([])
+  googleSub          String?             @unique
+  isActive           Boolean             @default(true)
+  lastLoginAt        DateTime?           @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(6)
 
-  university    University     @relation(fields: [universityId], references: [id], onDelete: Restrict)
-  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  branch        Branch?        @relation(fields: [branchId, departmentId], references: [id, departmentId], onDelete: Restrict)
-  posts         Post[]
-  comments      Comment[]
-  refreshTokens RefreshToken[]
-  postLikes     PostLike[]
-  postUpranks   PostUprank[]
-  pollVotes     PollVote[]
-  quizAttempts  QuizAttempt[]
+  university     University        @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  department     Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  branch         Branch?           @relation(fields: [branchId, departmentId], references: [id, departmentId], onDelete: Restrict)
+  posts          Post[]
+  comments       Comment[]
+  refreshTokens  RefreshToken[]
+  postLikes      PostLike[]
+  postUpranks    PostUprank[]
+  pollVotes      PollVote[]
+  quizAttempts   QuizAttempt[]
+  participations PostParticipant[]
+  joinRequests   JoinRequest[]
 
   notifications      Notification[] @relation("NotificationRecipient")
   notificationsActed Notification[] @relation("NotificationActor")
@@ -281,14 +323,40 @@ model Post {
   /// The ranked feed's sort key: createdAt pushed forward by upranks (post_rank_time() in
   /// migration 20260924000000_post_types). Stored, so the ranked feed pages on a stable keyset.
   rankedAt             DateTime              @default(now()) @db.Timestamptz(6)
+  /// UniLife (campus life) or UniLearn (academic). Existing rows were backfilled: polls and
+  /// quizzes UNILEARN, everything else UNILIFE; a body without a section is UNILIFE.
+  section              PostSection           @default(UNILIFE)
+  /// UniLearn only: the author's department when the post was written (set by a trigger,
+  /// never by a client). Drives the UniLearn department filter.
+  departmentId         String?               @db.Uuid
+  status               PostStatus            @default(OPEN)
+  /// Type-specific fields (meetup category/location, required skills, hackathon mode...),
+  /// validated by the API's zod schemas.
+  details              Json?
+  /// Meetup time, team deadline or hackathon date. A meetup past this time is expired.
+  eventAt              DateTime?             @db.Timestamptz(6)
+  /// Places on offer: meetup max spots, teammates needed, hackathon places left.
+  spotsTotal           Int?
+  /// Meetup "I'm in" count, or accepted team members. Maintained by a trigger.
+  participantCount     Int                   @default(0)
+  /// IMAGE posts: the Cloudinary asset, confirmed through the Admin API before it is stored.
+  imageUrl             String?
+  imagePublicId        String?
+  imageWidth           Int?
+  imageHeight          Int?
+  imageAspect          ImageAspect?
+  imageFormat          String?
   isDeleted            Boolean               @default(false)
   createdAt            DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(6)
 
-  author             User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  university         University     @relation(fields: [universityId], references: [id], onDelete: Cascade)
-  audienceDepartment Department?    @relation("AnnouncementDepartment", fields: [audienceDepartmentId], references: [id], onDelete: Restrict)
+  author             User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  university         University        @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  audienceDepartment Department?       @relation("AnnouncementDepartment", fields: [audienceDepartmentId], references: [id], onDelete: Restrict)
+  department         Department?       @relation("PostDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
   comments           Comment[]
+  participants       PostParticipant[]
+  joinRequests       JoinRequest[]
   likes              PostLike[]
   upranks            PostUprank[]
   options            PostOption[]
@@ -300,6 +368,9 @@ model Post {
   @@index([universityId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([universityId, rankedAt(sort: Desc), id(sort: Desc)])
   @@index([universityId, type, rankedAt(sort: Desc), id(sort: Desc)])
+  @@index([universityId, section, rankedAt(sort: Desc), id(sort: Desc)])
+  @@index([universityId, section, departmentId, rankedAt(sort: Desc), id(sort: Desc)])
+  @@index([departmentId])
   @@index([category, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId])
   @@index([audienceDepartmentId])
@@ -366,6 +437,45 @@ model QuizKey {
 
   @@index([correctOptionId, postId])
   @@map("quiz_keys")
+}
+
+/// A meetup's "I'm in", or an accepted member of a team / hackathon post. The primary key
+/// makes joining twice impossible; a trigger keeps posts.participantCount exact, refuses a
+/// full or closed post, and closes a team / hackathon post when its last place is taken.
+model PostParticipant {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([postId, createdAt])
+  @@index([userId])
+  @@map("post_participants")
+}
+
+/// "I have these skills" / "Request to join" on TEAM and HACKATHON posts. One row per
+/// (post, applicant); a withdrawn row is reused if they apply again.
+model JoinRequest {
+  id          String            @id @default(uuid()) @db.Uuid
+  postId      String            @db.Uuid
+  applicantId String            @db.Uuid
+  message     String
+  skills      String[]          @default([])
+  status      JoinRequestStatus @default(PENDING)
+  respondedAt DateTime?         @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  post      Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, applicantId])
+  @@index([postId, status, createdAt])
+  @@index([applicantId])
+  @@map("join_requests")
 }
 
 /// One vote per (poll, user) - the primary key.

@@ -2,8 +2,15 @@ import { Router } from "express";
 import { prisma } from "../db/prisma";
 import { ApiError } from "../lib/errors";
 import { serializeUniversity } from "../lib/serializers";
-import { validate, validatedParams } from "../middleware/validate";
-import { idParamSchema, type IdParam } from "../schemas/post.schema";
+import { z } from "zod";
+import { validate, validatedParams, validatedQuery } from "../middleware/validate";
+import {
+  idParamSchema,
+  LEGACY_POST_TYPES,
+  postSectionSchema,
+  SECTION_OF_TYPE,
+  type IdParam,
+} from "../schemas/post.schema";
 import { PostCategory, PostType } from "../generated/prisma/enums";
 
 /** Registration pickers list departments and branches in their configured order. */
@@ -56,7 +63,19 @@ metaRouter.get("/categories", (_req, res) => {
   res.status(200).json({ data: Object.values(PostCategory) });
 });
 
-/** Post types for the feed filter - from the enum, so a new type shows up without an app change. */
-metaRouter.get("/post-types", (_req, res) => {
-  res.status(200).json({ data: Object.values(PostType) });
+const postTypesQuerySchema = z.object({ section: postSectionSchema.optional() });
+
+/**
+ * Post types for the feed filter. With ?section= the types of that half of the home page;
+ * without it, the four types clients from before sections know (their filter sheet would
+ * otherwise show types it cannot render).
+ */
+metaRouter.get("/post-types", validate({ query: postTypesQuerySchema }), (req, res) => {
+  const { section } = validatedQuery<z.infer<typeof postTypesQuerySchema>>(req);
+  const types = section
+    ? Object.values(PostType).filter(
+        (type) => type === PostType.POST || SECTION_OF_TYPE[type as Exclude<PostType, "POST">] === section,
+      )
+    : LEGACY_POST_TYPES;
+  res.status(200).json({ data: types });
 });

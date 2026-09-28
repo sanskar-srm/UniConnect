@@ -26,6 +26,8 @@ ALTER TABLE public.quiz_keys            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.poll_votes           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.quiz_attempts        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_participants    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.join_requests        ENABLE ROW LEVEL SECURITY;
 
 -- Force RLS even for the table owner, so nothing but an explicit BYPASSRLS role gets through.
 ALTER TABLE public.otp_codes      FORCE ROW LEVEL SECURITY;
@@ -40,6 +42,7 @@ ALTER TABLE public.quiz_keys            FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.quiz_attempts        FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.poll_votes           FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications        FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.join_requests        FORCE ROW LEVEL SECURITY;
 
 -- No CREATE POLICY statements: with RLS enabled and zero policies, every row is invisible
 -- and every write is rejected for any role that does not bypass RLS. That is exactly the
@@ -55,7 +58,7 @@ BEGIN
     'public.conversations', 'public.conversation_members', 'public.messages',
     'public.message_requests', 'public.branches', 'public.post_likes', 'public.post_upranks',
     'public.post_options', 'public.quiz_keys', 'public.poll_votes', 'public.quiz_attempts',
-    'public.notifications'
+    'public.notifications', 'public.post_participants', 'public.join_requests'
   ]
   LOOP
     BEGIN

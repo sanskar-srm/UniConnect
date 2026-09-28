@@ -1,26 +1,58 @@
 import { prisma } from "../db/prisma";
 import { ApiError } from "../lib/errors";
 import { decodeCursor, encodeCursor } from "../lib/cursor";
-import { serializeComment, serializePost, type PostViewerState } from "../lib/serializers";
+import {
+  aspectFromLabel,
+  isAnonymousType,
+  isExpired,
+  JOINABLE_TYPES,
+  REQUEST_TYPES,
+  serializeComment,
+  serializeJoinRequest,
+  serializePost,
+  type PostViewerState,
+} from "../lib/serializers";
+import { confirmPostImageUpload, destroyImage, type ConfirmedPostImage } from "../lib/cloudinary";
+import { logger } from "../lib/logger";
 import { publish } from "../realtime/hub";
 import {
   AnnouncementAudience,
+  JoinRequestStatus,
   NotificationType,
+  PostSection,
+  PostStatus,
   PostType,
   UserRole,
   VerificationStatus,
   type PostCategory,
 } from "../generated/prisma/enums";
 import type { Prisma } from "../generated/prisma/client";
-import type { CreatePostBody } from "../schemas/post.schema";
+import {
+  LEGACY_POST_TYPES,
+  SECTION_OF_TYPE,
+  type CreatePostBody,
+  type JoinRequestBody,
+} from "../schemas/post.schema";
 
 const authorInclude = { author: { include: { department: true } } } as const;
+
+/** How many participants ride along with each card for the avatar row. */
+const PARTICIPANT_PREVIEW = 5;
+
+/** Confessions per author per rolling 24 hours (deleted ones count, so delete-and-repost does not reset it). */
+export const CONFESSIONS_PER_DAY = 5;
 
 /** Everything a feed card needs, loaded per page with one query per relation - never per post. */
 function postInclude(viewerId: string) {
   return {
     author: { include: { department: true } },
     audienceDepartment: true,
+    department: true,
+    participants: {
+      orderBy: { createdAt: "asc" },
+      take: PARTICIPANT_PREVIEW,
+      include: { user: true },
+    },
     options: { orderBy: { position: "asc" } },
     likes: { where: { userId: viewerId }, select: { userId: true } },
     upranks: { where: { userId: viewerId }, select: { userId: true } },
@@ -81,6 +113,39 @@ async function hydrate(rows: PostRow[], viewer: Viewer) {
       : [];
   const keyByPost = new Map(keys.map((key) => [key.postId, key.correctOptionId]));
 
+  // Joinable posts: whether the viewer is in, their own join request, and (for their own
+  // posts) how many requests wait. One query each for the whole page, and only when needed.
+  const joinableIds = rows.filter((row) => JOINABLE_TYPES.includes(row.type)).map((row) => row.id);
+  const requestIds = rows.filter((row) => REQUEST_TYPES.includes(row.type)).map((row) => row.id);
+  const ownRequestIds = rows
+    .filter((row) => REQUEST_TYPES.includes(row.type) && row.authorId === viewer.id)
+    .map((row) => row.id);
+
+  const [joined, myRequests, pending] = await Promise.all([
+    joinableIds.length > 0
+      ? prisma.postParticipant.findMany({
+          where: { postId: { in: joinableIds }, userId: viewer.id },
+          select: { postId: true },
+        })
+      : Promise.resolve([]),
+    requestIds.length > 0
+      ? prisma.joinRequest.findMany({
+          where: { postId: { in: requestIds }, applicantId: viewer.id },
+          select: { id: true, postId: true, status: true },
+        })
+      : Promise.resolve([]),
+    ownRequestIds.length > 0
+      ? prisma.joinRequest.groupBy({
+          by: ["postId"],
+          where: { postId: { in: ownRequestIds }, status: JoinRequestStatus.PENDING },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const joinedIds = new Set(joined.map((row) => row.postId));
+  const requestByPost = new Map(myRequests.map((row) => [row.postId, { id: row.id, status: row.status }]));
+  const pendingByPost = new Map(pending.map((row) => [row.postId, row._count._all]));
+
   return rows.map((row) => {
     const state: PostViewerState = {
       viewerId: viewer.id,
@@ -89,6 +154,9 @@ async function hydrate(rows: PostRow[], viewer: Viewer) {
       pollVoteOptionId: row.pollVotes[0]?.optionId ?? null,
       quizAnswer: row.quizAttempts[0] ?? null,
       quizCorrectOptionId: keyByPost.get(row.id) ?? null,
+      joined: joinedIds.has(row.id),
+      myJoinRequest: requestByPost.get(row.id) ?? null,
+      pendingJoinRequests: pendingByPost.get(row.id) ?? 0,
     };
     return serializePost(row, state);
   });
@@ -99,9 +167,38 @@ export interface FeedQuery {
   category?: PostCategory | undefined;
   type?: PostType | undefined;
   authorId?: string | undefined;
+  section?: PostSection | "ALL" | undefined;
+  /** UniLearn only: "mine", "all" or a department id. */
+  department?: string | undefined;
   sort: "ranked" | "latest";
   limit: number;
   cursor?: string | undefined;
+}
+
+/**
+ * Section, department and legacy-client rules for a feed query:
+ *  - no section: a client from before sections - both halves, but only the types it knows;
+ *  - a section: that half only, every type; "ALL": both halves, every type (profiles);
+ *  - department applies to UniLearn only; "mine" with no department on the profile is "all";
+ *  - a list by author never includes their confessions - that would unmask them.
+ */
+function sectionFilter(query: FeedQuery): Prisma.PostWhereInput {
+  const where: Prisma.PostWhereInput[] = [];
+
+  if (!query.section) {
+    where.push({ type: { in: LEGACY_POST_TYPES } });
+  } else if (query.section !== "ALL") {
+    where.push({ section: query.section });
+  }
+
+  if (query.section === PostSection.UNILEARN && query.department && query.department !== "all") {
+    const departmentId = query.department === "mine" ? query.viewer.departmentId : query.department;
+    if (departmentId) where.push({ departmentId });
+  }
+
+  if (query.authorId) where.push({ type: { not: PostType.CONFESSION } });
+
+  return { AND: where };
 }
 
 /**
@@ -119,6 +216,7 @@ export async function listFeed(query: FeedQuery): Promise<Page<Awaited<ReturnTyp
     where: {
       AND: [
         visibleTo(query.viewer),
+        sectionFilter(query),
         {
           ...(query.category ? { category: query.category } : {}),
           ...(query.type ? { type: query.type } : {}),
@@ -160,7 +258,87 @@ function isVerifiedFaculty(viewer: Viewer): boolean {
  * notifications in that transaction, so a post never exists without them; the realtime
  * nudge goes out only after the commit.
  */
+/** The type-specific columns of a new post. Section comes from the type (POST: the client's pick). */
+function typedColumns(body: CreatePostBody, image: ConfirmedPostImage | null) {
+  const section = body.type === PostType.POST ? body.section : SECTION_OF_TYPE[body.type];
+
+  switch (body.type) {
+    case PostType.IMAGE:
+      return {
+        section,
+        imageUrl: image!.url,
+        imagePublicId: image!.publicId,
+        imageWidth: image!.width,
+        imageHeight: image!.height,
+        imageAspect: aspectFromLabel(body.image.aspect),
+        imageFormat: image!.format,
+      };
+    case PostType.MEETUP:
+      return {
+        section,
+        details: { meetupCategory: body.meetupCategory, location: body.location?.trim() || null },
+        eventAt: body.eventAt ? new Date(body.eventAt) : null,
+        spotsTotal: body.spots ?? null,
+      };
+    case PostType.TEAM:
+      return {
+        section,
+        details: { skills: body.skills },
+        eventAt: body.eventAt ? new Date(body.eventAt) : null,
+        spotsTotal: body.spots,
+      };
+    case PostType.HACKATHON:
+      return {
+        section,
+        details: {
+          mode: body.mode,
+          currentMembers: body.currentMembers,
+          teamSizeCap: body.teamSizeCap,
+          rolesNeeded: body.rolesNeeded,
+          skills: body.skills,
+        },
+        eventAt: new Date(body.eventAt),
+        // Places still to fill; the post closes itself when they are taken.
+        spotsTotal: body.teamSizeCap - body.currentMembers,
+      };
+    default:
+      return { section };
+  }
+}
+
+/**
+ * Abuse guard for anonymous posting. Counted from the database (not an in-memory limiter), so
+ * it survives restarts and cannot be dodged by deleting and reposting.
+ */
+async function assertConfessionAllowance(viewer: Viewer) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const recent = await prisma.post.count({
+    where: { authorId: viewer.id, type: PostType.CONFESSION, createdAt: { gte: since } },
+  });
+  if (recent >= CONFESSIONS_PER_DAY) {
+    throw ApiError.tooManyRequests(`You can post up to ${CONFESSIONS_PER_DAY} confessions a day. Try again later.`);
+  }
+}
+
 export async function createPost(viewer: Viewer, body: CreatePostBody) {
+  if (body.type === PostType.CONFESSION) await assertConfessionAllowance(viewer);
+
+  // The photo is confirmed with Cloudinary (ownership, format, size, exact shape) before any
+  // row is written. If the write then fails, the asset is deleted, so nothing is left behind.
+  const image =
+    body.type === PostType.IMAGE
+      ? await confirmPostImageUpload(body.image.publicId, viewer.id, body.image.aspect)
+      : null;
+
+  try {
+    return await insertPost(viewer, body, image);
+  } catch (error) {
+    if (image) void destroyImage(image.publicId);
+    throw error;
+  }
+}
+
+async function insertPost(viewer: Viewer, body: CreatePostBody, image: ConfirmedPostImage | null) {
   const base = {
     authorId: viewer.id,
     universityId: viewer.universityId,
@@ -169,6 +347,7 @@ export async function createPost(viewer: Viewer, body: CreatePostBody) {
     title: body.title?.trim() || null,
     content: body.content.trim(),
     tags: body.tags ?? [],
+    ...typedColumns(body, image),
   };
 
   let audienceDepartmentId: string | null = null;
@@ -254,6 +433,10 @@ export async function deletePost(postId: string, requesterId: string) {
   if (post.authorId !== requesterId) throw ApiError.forbidden("You can only delete your own posts");
 
   await prisma.post.update({ where: { id: postId }, data: { isDeleted: true } });
+
+  // Posts are soft-deleted, but a deleted photo should not stay online. Best effort: a failed
+  // destroy is logged and leaves an orphaned asset, never a broken delete.
+  if (post.imagePublicId) void destroyImage(post.imagePublicId);
 }
 
 /**
@@ -263,10 +446,36 @@ export async function deletePost(postId: string, requesterId: string) {
 async function assertPostVisible(postId: string, viewer: Viewer) {
   const post = await prisma.post.findFirst({
     where: { AND: [{ id: postId }, visibleTo(viewer)] },
-    select: { id: true, type: true, authorId: true },
+    select: {
+      id: true,
+      type: true,
+      authorId: true,
+      status: true,
+      eventAt: true,
+      spotsTotal: true,
+      participantCount: true,
+    },
   });
   if (!post) throw ApiError.notFound("Post not found");
   return post;
+}
+
+/**
+ * The join triggers raise check_violation with a sentence meant for people. Services check
+ * every rule first; this turns the race that slips past those checks (the last place taken a
+ * moment earlier) into the same 409 instead of a 500.
+ */
+const TRIGGER_MESSAGES = [
+  "This post is full",
+  "This post is closed",
+  "This meetup has already happened",
+  "You cannot join your own post",
+];
+
+function asTriggerConflict(error: unknown): ApiError | null {
+  const message = error instanceof Error ? error.message : "";
+  const known = TRIGGER_MESSAGES.find((text) => message.includes(text));
+  return known ? ApiError.conflict(known) : null;
 }
 
 // ------------------------------------------------------------------------ likes / upranks
@@ -363,10 +572,19 @@ export interface CommentQuery {
 }
 
 /** Comments read oldest-first, so the keyset walks forward on (createdAt ASC, id ASC). */
+/** On a confession every commenter is shown under a per-post alias. */
+function commentContext(post: { type: PostType; authorId: string }, viewer: Viewer) {
+  return {
+    viewerId: viewer.id,
+    anonymousPost: isAnonymousType(post.type) ? { postAuthorId: post.authorId } : null,
+  };
+}
+
 export async function listComments(
   query: CommentQuery,
 ): Promise<Page<ReturnType<typeof serializeComment>>> {
-  await assertPostVisible(query.postId, query.viewer);
+  const post = await assertPostVisible(query.postId, query.viewer);
+  const context = commentContext(post, query.viewer);
 
   const cursor = query.cursor ? decodeCursor(query.cursor) : null;
 
@@ -393,14 +611,14 @@ export async function listComments(
   const last = page[page.length - 1];
 
   return {
-    items: page.map(serializeComment),
+    items: page.map((comment) => serializeComment(comment, context)),
     nextCursor: hasMore && last ? encodeCursor({ createdAt: last.createdAt, id: last.id }) : null,
     hasMore,
   };
 }
 
 export async function createComment(input: { postId: string; viewer: Viewer; content: string }) {
-  await assertPostVisible(input.postId, input.viewer);
+  const post = await assertPostVisible(input.postId, input.viewer);
 
   // The denormalised commentCount and the comment row must move together.
   const [comment] = await prisma.$transaction([
@@ -418,7 +636,7 @@ export async function createComment(input: { postId: string; viewer: Viewer; con
     }),
   ]);
 
-  return serializeComment(comment);
+  return serializeComment(comment, commentContext(post, input.viewer));
 }
 
 export async function deleteComment(commentId: string, requesterId: string) {
@@ -436,4 +654,209 @@ export async function deleteComment(commentId: string, requesterId: string) {
       data: { commentCount: { decrement: 1 } },
     }),
   ]);
+}
+
+// -------------------------------------------------------------- meetups, teams, hackathons
+
+/**
+ * "I'm in" on a meetup (PUT to join, DELETE to leave - both idempotent). Team and hackathon
+ * posts are joined through an accepted request instead. The trigger on post_participants is
+ * the backstop for every rule checked here, including the last place being taken concurrently.
+ */
+export async function setParticipation(postId: string, viewer: Viewer, joined: boolean) {
+  const post = await assertPostVisible(postId, viewer);
+  if (post.type !== PostType.MEETUP) {
+    throw ApiError.badRequest(
+      REQUEST_TYPES.includes(post.type) ? "Send a request to join this team" : "This post cannot be joined",
+    );
+  }
+
+  if (joined) {
+    if (post.authorId === viewer.id) throw ApiError.forbidden("You cannot join your own meetup");
+    const already = await prisma.postParticipant.findUnique({
+      where: { postId_userId: { postId, userId: viewer.id } },
+    });
+    if (!already) {
+      if (post.status !== PostStatus.OPEN) throw ApiError.conflict("This meetup is closed");
+      if (isExpired(post)) throw ApiError.conflict("This meetup has already happened");
+      if (post.spotsTotal !== null && post.participantCount >= post.spotsTotal) {
+        throw ApiError.conflict("This meetup is full");
+      }
+      try {
+        await prisma.postParticipant.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+      } catch (error) {
+        throw asTriggerConflict(error) ?? error;
+      }
+    }
+  } else {
+    await prisma.postParticipant.deleteMany({ where: { postId, userId: viewer.id } });
+  }
+
+  return getPost(postId, viewer);
+}
+
+/** The author closes a meetup, team call or hackathon team. Closing twice is harmless. */
+export async function closePost(postId: string, viewer: Viewer) {
+  const post = await assertPostVisible(postId, viewer);
+  if (post.authorId !== viewer.id) throw ApiError.forbidden("Only the author can close this post");
+  if (!JOINABLE_TYPES.includes(post.type)) throw ApiError.badRequest("This post cannot be closed");
+
+  if (post.status !== PostStatus.CLOSED) {
+    await prisma.post.update({ where: { id: postId }, data: { status: PostStatus.CLOSED } });
+  }
+  return getPost(postId, viewer);
+}
+
+/**
+ * One Activity row per (recipient, type, post). A repeat - a second applicant to the same
+ * post - refreshes that row (new actor, unread again, moved to the top) instead of being lost
+ * to the unique key.
+ */
+async function upsertNotification(
+  tx: Prisma.TransactionClient,
+  input: { recipientId: string; actorId: string; type: NotificationType; postId: string },
+) {
+  await tx.$executeRaw`
+    INSERT INTO "notifications" ("id", "recipientId", "actorId", "type", "postId", "createdAt")
+    VALUES (gen_random_uuid(), ${input.recipientId}::uuid, ${input.actorId}::uuid,
+            ${input.type}::"NotificationType", ${input.postId}::uuid, CURRENT_TIMESTAMP)
+    ON CONFLICT ("recipientId", "type", "postId")
+    DO UPDATE SET "actorId" = EXCLUDED."actorId", "createdAt" = EXCLUDED."createdAt", "readAt" = NULL`;
+}
+
+async function assertRequestablePost(postId: string, viewer: Viewer) {
+  const post = await assertPostVisible(postId, viewer);
+  if (!REQUEST_TYPES.includes(post.type)) throw ApiError.badRequest("This post does not take join requests");
+  return post;
+}
+
+/**
+ * "I have these skills" / "Request to join". One request per person per post; a withdrawn one
+ * can be sent again, a declined one cannot. The author is told through Activity.
+ */
+export async function requestToJoin(postId: string, viewer: Viewer, body: JoinRequestBody) {
+  const post = await assertRequestablePost(postId, viewer);
+  if (post.authorId === viewer.id) throw ApiError.forbidden("This is your own post");
+  if (post.status !== PostStatus.OPEN) throw ApiError.conflict("This team is no longer looking for people");
+
+  const existing = await prisma.joinRequest.findUnique({
+    where: { postId_applicantId: { postId, applicantId: viewer.id } },
+  });
+  if (existing && existing.status !== JoinRequestStatus.WITHDRAWN) {
+    const reason: Record<JoinRequestStatus, string> = {
+      PENDING: "You have already asked to join",
+      ACCEPTED: "You are already on this team",
+      DECLINED: "The author has already answered your request",
+      WITHDRAWN: "",
+    };
+    throw ApiError.conflict(reason[existing.status]);
+  }
+
+  const data = { message: body.message.trim(), skills: body.skills };
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (existing) {
+        // Conditional, so two resends at once cannot both reopen it.
+        const reopened = await tx.joinRequest.updateMany({
+          where: { id: existing.id, status: JoinRequestStatus.WITHDRAWN },
+          data: { ...data, status: JoinRequestStatus.PENDING, respondedAt: null },
+        });
+        if (reopened.count === 0) throw ApiError.conflict("You have already asked to join");
+      } else {
+        await tx.joinRequest.create({ data: { ...data, postId, applicantId: viewer.id } });
+      }
+      await upsertNotification(tx, {
+        recipientId: post.authorId,
+        actorId: viewer.id,
+        type: NotificationType.JOIN_REQUEST,
+        postId,
+      });
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw ApiError.conflict("You have already asked to join");
+    throw error;
+  }
+
+  publish([post.authorId], { type: "notification.created", notificationType: NotificationType.JOIN_REQUEST, postId });
+  return getPost(postId, viewer);
+}
+
+export async function withdrawJoinRequest(postId: string, viewer: Viewer) {
+  await assertRequestablePost(postId, viewer);
+  const result = await prisma.joinRequest.updateMany({
+    where: { postId, applicantId: viewer.id, status: JoinRequestStatus.PENDING },
+    data: { status: JoinRequestStatus.WITHDRAWN },
+  });
+  if (result.count === 0) throw ApiError.notFound("You have no pending request on this post");
+  return getPost(postId, viewer);
+}
+
+/** The author's inbox for one post: pending first, then answered. Withdrawn ones are left out. */
+export async function listJoinRequests(postId: string, viewer: Viewer) {
+  const post = await assertRequestablePost(postId, viewer);
+  if (post.authorId !== viewer.id) throw ApiError.forbidden("Only the author can see the requests");
+
+  const requests = await prisma.joinRequest.findMany({
+    where: { postId, status: { not: JoinRequestStatus.WITHDRAWN } },
+    include: { applicant: { include: { department: true } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+
+  const order: Record<JoinRequestStatus, number> = { PENDING: 0, ACCEPTED: 1, DECLINED: 2, WITHDRAWN: 3 };
+  return requests.sort((a, b) => order[a.status] - order[b.status]).map(serializeJoinRequest);
+}
+
+/**
+ * Accept or decline. Accepting makes the applicant a member in the same transaction; the
+ * participants trigger refuses a closed or full post (and closes it when the last place goes),
+ * so concurrent accepts can never overfill a team. Only a PENDING request can be answered.
+ */
+export async function respondToJoinRequest(requestId: string, viewer: Viewer, accept: boolean) {
+  const request = await prisma.joinRequest.findUnique({ where: { id: requestId } });
+  if (!request) throw ApiError.notFound("Request not found");
+
+  const post = await assertRequestablePost(request.postId, viewer);
+  if (post.authorId !== viewer.id) throw ApiError.notFound("Request not found");
+  if (request.status !== JoinRequestStatus.PENDING) throw ApiError.conflict("This request has already been answered");
+  if (accept && post.status !== PostStatus.OPEN) throw ApiError.conflict("This post is closed");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.joinRequest.updateMany({
+        where: { id: requestId, status: JoinRequestStatus.PENDING },
+        data: {
+          status: accept ? JoinRequestStatus.ACCEPTED : JoinRequestStatus.DECLINED,
+          respondedAt: new Date(),
+        },
+      });
+      if (claimed.count === 0) throw ApiError.conflict("This request has already been answered");
+
+      if (accept) {
+        await tx.postParticipant.create({ data: { postId: request.postId, userId: request.applicantId } });
+        await upsertNotification(tx, {
+          recipientId: request.applicantId,
+          actorId: viewer.id,
+          type: NotificationType.JOIN_ACCEPTED,
+          postId: request.postId,
+        });
+      }
+    });
+  } catch (error) {
+    throw asTriggerConflict(error) ?? error;
+  }
+
+  if (accept) {
+    publish([request.applicantId], {
+      type: "notification.created",
+      notificationType: NotificationType.JOIN_ACCEPTED,
+      postId: request.postId,
+    });
+  }
+  logger.info("Join request answered", { requestId, accepted: accept });
+
+  const [requests, updatedPost] = await Promise.all([
+    listJoinRequests(request.postId, viewer),
+    getPost(request.postId, viewer),
+  ]);
+  return { requests, post: updatedPost };
 }

@@ -1,11 +1,32 @@
 import { z } from "zod";
-import { AnnouncementAudience, PostCategory, PostType } from "../generated/prisma/enums";
+import { AnnouncementAudience, PostCategory, PostSection, PostType } from "../generated/prisma/enums";
 
 export const postCategorySchema = z.enum(
   Object.values(PostCategory) as [PostCategory, ...PostCategory[]],
 );
 
 export const postTypeSchema = z.enum(Object.values(PostType) as [PostType, ...PostType[]]);
+
+export const postSectionSchema = z.enum(Object.values(PostSection) as [PostSection, ...PostSection[]]);
+
+/** Which half of the home page each type belongs to. POST is valid in both (the client says). */
+export const SECTION_OF_TYPE: Record<Exclude<PostType, "POST">, PostSection> = {
+  IMAGE: PostSection.UNILIFE,
+  MEETUP: PostSection.UNILIFE,
+  CONFESSION: PostSection.UNILIFE,
+  ANNOUNCEMENT: PostSection.UNILIFE,
+  POLL: PostSection.UNILEARN,
+  QUIZ: PostSection.UNILEARN,
+  TEAM: PostSection.UNILEARN,
+  HACKATHON: PostSection.UNILEARN,
+};
+
+/** What clients from before sections understood. A feed request without a section gets only these. */
+export const LEGACY_POST_TYPES: PostType[] = [PostType.POST, PostType.POLL, PostType.QUIZ, PostType.ANNOUNCEMENT];
+
+export const MEETUP_CATEGORIES = ["SPORTS", "STUDY", "FOOD", "GAMING", "TRIP", "OTHER"] as const;
+export const HACKATHON_MODES = ["ONLINE", "OFFLINE"] as const;
+export const POST_IMAGE_ASPECTS = ["1:1", "4:5"] as const;
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 10;
@@ -15,6 +36,21 @@ const common = {
   title: z.string().trim().max(160).optional(),
   tags: z.array(z.string().trim().min(1).max(32)).max(8).optional(),
 };
+
+/** Only the IMAGE type carries a photo. Anything else that sends one is refused, not stripped. */
+const noImage = z.undefined({ error: "Photos can only be shared as a UniLife photo post" }).optional();
+const noImageInUniLearn = z.undefined({ error: "Photos are not allowed in UniLearn" }).optional();
+
+const skill = z.string().trim().min(1).max(32);
+const skills = z
+  .array(skill)
+  .max(10, "Add at most 10 skills")
+  .refine((values) => new Set(values.map((value) => value.toLowerCase())).size === values.length, "Each skill must be different");
+
+/** An ISO timestamp that has not passed yet. */
+const futureTime = z.iso
+  .datetime({ offset: true, error: "Choose a valid date and time" })
+  .refine((value) => new Date(value).getTime() > Date.now(), "Choose a time in the future");
 
 const question = z.string().trim().min(1, "Write the question").max(500, "Keep the question under 500 characters");
 
@@ -31,13 +67,17 @@ const createByType = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(PostType.POST),
     ...common,
+    /** Absent (every client before sections) means UniLife. */
+    section: postSectionSchema.default(PostSection.UNILIFE),
     content: z.string().trim().min(1, "Post cannot be empty").max(5000),
+    image: noImage,
   }),
   z.object({
     type: z.literal(PostType.POLL),
     ...common,
     content: question,
     options,
+    image: noImageInUniLearn,
   }),
   z
     .object({
@@ -47,6 +87,7 @@ const createByType = z.discriminatedUnion("type", [
       options,
       /** Index into `options`. Stored server-side in quiz_keys; never echoed to other users. */
       correctOptionIndex: z.number().int().min(0),
+      image: noImageInUniLearn,
     })
     .refine((body) => body.correctOptionIndex < body.options.length, {
       message: "Choose which option is correct",
@@ -57,7 +98,65 @@ const createByType = z.discriminatedUnion("type", [
     ...common,
     content: z.string().trim().min(1, "Announcement cannot be empty").max(5000),
     audience: z.enum(Object.values(AnnouncementAudience) as [AnnouncementAudience, ...AnnouncementAudience[]]),
+    image: noImage,
   }),
+  z.object({
+    type: z.literal(PostType.IMAGE),
+    ...common,
+    /** The caption; optional. */
+    content: z.string().trim().max(2200, "Keep the caption under 2200 characters").default(""),
+    image: z.object({
+      publicId: z.string().trim().min(1).max(255),
+      aspect: z.enum(POST_IMAGE_ASPECTS, { error: "The photo must be 1:1 or 4:5" }),
+    }),
+  }),
+  z.object({
+    type: z.literal(PostType.MEETUP),
+    ...common,
+    title: z.string().trim().min(3, "Say what you are up for").max(160),
+    content: z.string().trim().max(2000).default(""),
+    meetupCategory: z.enum(MEETUP_CATEGORIES).default("OTHER"),
+    location: z.string().trim().max(120).optional(),
+    eventAt: futureTime.optional(),
+    spots: z.number().int().min(1, "At least 1 spot").max(100, "At most 100 spots").optional(),
+    image: noImage,
+  }),
+  z.object({
+    type: z.literal(PostType.CONFESSION),
+    ...common,
+    title: z.undefined({ error: "Confessions have no title" }).optional(),
+    content: z.string().trim().min(1, "Write your confession").max(2000, "Keep it under 2000 characters"),
+    image: noImage,
+  }),
+  z.object({
+    type: z.literal(PostType.TEAM),
+    ...common,
+    title: z.string().trim().min(3, "Name the project").max(120),
+    content: z.string().trim().min(1, "Describe the project").max(3000),
+    skills: skills.min(1, "Add at least one skill you need"),
+    spots: z.number().int().min(1, "At least 1 teammate").max(20, "At most 20 teammates"),
+    eventAt: futureTime.optional(),
+    image: noImageInUniLearn,
+  }),
+  z
+    .object({
+      type: z.literal(PostType.HACKATHON),
+      ...common,
+      title: z.string().trim().min(2, "Name the hackathon").max(120),
+      content: z.string().trim().max(3000).default(""),
+      eventAt: futureTime,
+      mode: z.enum(HACKATHON_MODES),
+      /** Including the author. */
+      currentMembers: z.number().int().min(1).max(19),
+      teamSizeCap: z.number().int().min(2, "A team has at least 2 people").max(20),
+      rolesNeeded: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
+      skills: skills.default([]),
+      image: noImageInUniLearn,
+    })
+    .refine((body) => body.teamSizeCap > body.currentMembers, {
+      message: "The team is already full at that size",
+      path: ["teamSizeCap"],
+    }),
 ]);
 
 /** A body without `type` is a normal post - that is what every client sent before post types. */
@@ -75,8 +174,24 @@ export const feedQuerySchema = z.object({
   category: postCategorySchema.optional(),
   type: postTypeSchema.optional(),
   authorId: z.uuid().optional(),
+  /**
+   * UNILIFE / UNILEARN, or ALL (both halves, every type - profiles). Clients from before
+   * sections send none and get exactly what they got before: both halves, legacy types only.
+   */
+  section: z.union([postSectionSchema, z.literal("ALL")]).optional(),
+  /** UniLearn only: "mine" (the viewer's department), "all", or a department id. */
+  department: z.union([z.enum(["mine", "all"]), z.uuid()]).optional(),
   /** ranked: upranks lift posts (home feed). latest: strictly newest first (profiles). */
   sort: z.enum(["ranked", "latest"]).default("ranked"),
+});
+
+export const postImageTicketSchema = z.object({
+  aspect: z.enum(POST_IMAGE_ASPECTS, { error: "The photo must be 1:1 or 4:5" }),
+});
+
+export const joinRequestBodySchema = z.object({
+  message: z.string().trim().min(1, "Write a short message").max(500, "Keep it under 500 characters"),
+  skills: skills.default([]),
 });
 
 export const commentsQuerySchema = z.object({
@@ -102,3 +217,5 @@ export type CommentsQuery = z.infer<typeof commentsQuerySchema>;
 export type CreateCommentBody = z.infer<typeof createCommentSchema>;
 export type ChooseOptionBody = z.infer<typeof chooseOptionSchema>;
 export type IdParam = z.infer<typeof idParamSchema>;
+export type PostImageTicketBody = z.infer<typeof postImageTicketSchema>;
+export type JoinRequestBody = z.infer<typeof joinRequestBodySchema>;

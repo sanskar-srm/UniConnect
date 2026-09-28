@@ -52,6 +52,12 @@ const envSchema = z.object({
     .trim()
     .default("")
     .transform((v) => v.replace(/^\/+|\/+$/g, "")),
+  /** Folder for UniLife photo posts. Same Cloudinary account; each user gets a subfolder. */
+  CLOUDINARY_POST_FOLDER: z
+    .string()
+    .trim()
+    .default("unilife/posts")
+    .transform((v) => v.replace(/^\/+|\/+$/g, "")),
   /** Only ever changed to point tests at a local stand-in for Cloudinary. */
   CLOUDINARY_API_BASE_URL: z.string().url().default("https://api.cloudinary.com/v1_1"),
   PROFILE_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),

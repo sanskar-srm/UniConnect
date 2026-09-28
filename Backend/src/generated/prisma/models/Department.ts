@@ -228,6 +228,7 @@ export type DepartmentWhereInput = {
   users?: Prisma.UserListRelationFilter
   branches?: Prisma.BranchListRelationFilter
   announcements?: Prisma.PostListRelationFilter
+  learnPosts?: Prisma.PostListRelationFilter
 }
 
 export type DepartmentOrderByWithRelationInput = {
@@ -241,6 +242,7 @@ export type DepartmentOrderByWithRelationInput = {
   users?: Prisma.UserOrderByRelationAggregateInput
   branches?: Prisma.BranchOrderByRelationAggregateInput
   announcements?: Prisma.PostOrderByRelationAggregateInput
+  learnPosts?: Prisma.PostOrderByRelationAggregateInput
 }
 
 export type DepartmentWhereUniqueInput = Prisma.AtLeast<{
@@ -258,6 +260,7 @@ export type DepartmentWhereUniqueInput = Prisma.AtLeast<{
   users?: Prisma.UserListRelationFilter
   branches?: Prisma.BranchListRelationFilter
   announcements?: Prisma.PostListRelationFilter
+  learnPosts?: Prisma.PostListRelationFilter
 }, "id" | "universityId_shortName">
 
 export type DepartmentOrderByWithAggregationInput = {
@@ -296,6 +299,7 @@ export type DepartmentCreateInput = {
   users?: Prisma.UserCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateInput = {
@@ -308,6 +312,7 @@ export type DepartmentUncheckedCreateInput = {
   users?: Prisma.UserUncheckedCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUpdateInput = {
@@ -320,6 +325,7 @@ export type DepartmentUpdateInput = {
   users?: Prisma.UserUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateInput = {
@@ -332,6 +338,7 @@ export type DepartmentUncheckedUpdateInput = {
   users?: Prisma.UserUncheckedUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUncheckedUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUncheckedUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentCreateManyInput = {
@@ -506,6 +513,12 @@ export type DepartmentCreateNestedOneWithoutAnnouncementsInput = {
   connect?: Prisma.DepartmentWhereUniqueInput
 }
 
+export type DepartmentCreateNestedOneWithoutLearnPostsInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutLearnPostsInput, Prisma.DepartmentUncheckedCreateWithoutLearnPostsInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutLearnPostsInput
+  connect?: Prisma.DepartmentWhereUniqueInput
+}
+
 export type DepartmentUpdateOneWithoutAnnouncementsNestedInput = {
   create?: Prisma.XOR<Prisma.DepartmentCreateWithoutAnnouncementsInput, Prisma.DepartmentUncheckedCreateWithoutAnnouncementsInput>
   connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutAnnouncementsInput
@@ -514,6 +527,16 @@ export type DepartmentUpdateOneWithoutAnnouncementsNestedInput = {
   delete?: Prisma.DepartmentWhereInput | boolean
   connect?: Prisma.DepartmentWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutAnnouncementsInput, Prisma.DepartmentUpdateWithoutAnnouncementsInput>, Prisma.DepartmentUncheckedUpdateWithoutAnnouncementsInput>
+}
+
+export type DepartmentUpdateOneWithoutLearnPostsNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutLearnPostsInput, Prisma.DepartmentUncheckedCreateWithoutLearnPostsInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutLearnPostsInput
+  upsert?: Prisma.DepartmentUpsertWithoutLearnPostsInput
+  disconnect?: Prisma.DepartmentWhereInput | boolean
+  delete?: Prisma.DepartmentWhereInput | boolean
+  connect?: Prisma.DepartmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutLearnPostsInput, Prisma.DepartmentUpdateWithoutLearnPostsInput>, Prisma.DepartmentUncheckedUpdateWithoutLearnPostsInput>
 }
 
 export type DepartmentCreateWithoutUniversityInput = {
@@ -525,6 +548,7 @@ export type DepartmentCreateWithoutUniversityInput = {
   users?: Prisma.UserCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateWithoutUniversityInput = {
@@ -536,6 +560,7 @@ export type DepartmentUncheckedCreateWithoutUniversityInput = {
   users?: Prisma.UserUncheckedCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentCreateOrConnectWithoutUniversityInput = {
@@ -585,6 +610,7 @@ export type DepartmentCreateWithoutBranchesInput = {
   university: Prisma.UniversityCreateNestedOneWithoutDepartmentsInput
   users?: Prisma.UserCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateWithoutBranchesInput = {
@@ -596,6 +622,7 @@ export type DepartmentUncheckedCreateWithoutBranchesInput = {
   createdAt?: Date | string
   users?: Prisma.UserUncheckedCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentCreateOrConnectWithoutBranchesInput = {
@@ -623,6 +650,7 @@ export type DepartmentUpdateWithoutBranchesInput = {
   university?: Prisma.UniversityUpdateOneRequiredWithoutDepartmentsNestedInput
   users?: Prisma.UserUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateWithoutBranchesInput = {
@@ -634,6 +662,7 @@ export type DepartmentUncheckedUpdateWithoutBranchesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   users?: Prisma.UserUncheckedUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUncheckedUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentCreateWithoutUsersInput = {
@@ -645,6 +674,7 @@ export type DepartmentCreateWithoutUsersInput = {
   university: Prisma.UniversityCreateNestedOneWithoutDepartmentsInput
   branches?: Prisma.BranchCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateWithoutUsersInput = {
@@ -656,6 +686,7 @@ export type DepartmentUncheckedCreateWithoutUsersInput = {
   createdAt?: Date | string
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutDepartmentInput
   announcements?: Prisma.PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput
+  learnPosts?: Prisma.PostUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentCreateOrConnectWithoutUsersInput = {
@@ -683,6 +714,7 @@ export type DepartmentUpdateWithoutUsersInput = {
   university?: Prisma.UniversityUpdateOneRequiredWithoutDepartmentsNestedInput
   branches?: Prisma.BranchUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateWithoutUsersInput = {
@@ -694,6 +726,7 @@ export type DepartmentUncheckedUpdateWithoutUsersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branches?: Prisma.BranchUncheckedUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUncheckedUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentCreateWithoutAnnouncementsInput = {
@@ -705,6 +738,7 @@ export type DepartmentCreateWithoutAnnouncementsInput = {
   university: Prisma.UniversityCreateNestedOneWithoutDepartmentsInput
   users?: Prisma.UserCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchCreateNestedManyWithoutDepartmentInput
+  learnPosts?: Prisma.PostCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateWithoutAnnouncementsInput = {
@@ -716,11 +750,41 @@ export type DepartmentUncheckedCreateWithoutAnnouncementsInput = {
   createdAt?: Date | string
   users?: Prisma.UserUncheckedCreateNestedManyWithoutDepartmentInput
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutDepartmentInput
+  learnPosts?: Prisma.PostUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentCreateOrConnectWithoutAnnouncementsInput = {
   where: Prisma.DepartmentWhereUniqueInput
   create: Prisma.XOR<Prisma.DepartmentCreateWithoutAnnouncementsInput, Prisma.DepartmentUncheckedCreateWithoutAnnouncementsInput>
+}
+
+export type DepartmentCreateWithoutLearnPostsInput = {
+  id?: string
+  name: string
+  shortName: string
+  sortOrder?: number
+  createdAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutDepartmentsInput
+  users?: Prisma.UserCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchCreateNestedManyWithoutDepartmentInput
+  announcements?: Prisma.PostCreateNestedManyWithoutAudienceDepartmentInput
+}
+
+export type DepartmentUncheckedCreateWithoutLearnPostsInput = {
+  id?: string
+  universityId: string
+  name: string
+  shortName: string
+  sortOrder?: number
+  createdAt?: Date | string
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchUncheckedCreateNestedManyWithoutDepartmentInput
+  announcements?: Prisma.PostUncheckedCreateNestedManyWithoutAudienceDepartmentInput
+}
+
+export type DepartmentCreateOrConnectWithoutLearnPostsInput = {
+  where: Prisma.DepartmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutLearnPostsInput, Prisma.DepartmentUncheckedCreateWithoutLearnPostsInput>
 }
 
 export type DepartmentUpsertWithoutAnnouncementsInput = {
@@ -743,6 +807,7 @@ export type DepartmentUpdateWithoutAnnouncementsInput = {
   university?: Prisma.UniversityUpdateOneRequiredWithoutDepartmentsNestedInput
   users?: Prisma.UserUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUpdateManyWithoutDepartmentNestedInput
+  learnPosts?: Prisma.PostUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateWithoutAnnouncementsInput = {
@@ -754,6 +819,42 @@ export type DepartmentUncheckedUpdateWithoutAnnouncementsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   users?: Prisma.UserUncheckedUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUncheckedUpdateManyWithoutDepartmentNestedInput
+  learnPosts?: Prisma.PostUncheckedUpdateManyWithoutDepartmentNestedInput
+}
+
+export type DepartmentUpsertWithoutLearnPostsInput = {
+  update: Prisma.XOR<Prisma.DepartmentUpdateWithoutLearnPostsInput, Prisma.DepartmentUncheckedUpdateWithoutLearnPostsInput>
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutLearnPostsInput, Prisma.DepartmentUncheckedCreateWithoutLearnPostsInput>
+  where?: Prisma.DepartmentWhereInput
+}
+
+export type DepartmentUpdateToOneWithWhereWithoutLearnPostsInput = {
+  where?: Prisma.DepartmentWhereInput
+  data: Prisma.XOR<Prisma.DepartmentUpdateWithoutLearnPostsInput, Prisma.DepartmentUncheckedUpdateWithoutLearnPostsInput>
+}
+
+export type DepartmentUpdateWithoutLearnPostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  shortName?: Prisma.StringFieldUpdateOperationsInput | string
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutDepartmentsNestedInput
+  users?: Prisma.UserUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUpdateManyWithoutDepartmentNestedInput
+  announcements?: Prisma.PostUpdateManyWithoutAudienceDepartmentNestedInput
+}
+
+export type DepartmentUncheckedUpdateWithoutLearnPostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  shortName?: Prisma.StringFieldUpdateOperationsInput | string
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  users?: Prisma.UserUncheckedUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUncheckedUpdateManyWithoutDepartmentNestedInput
+  announcements?: Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput
 }
 
 export type DepartmentCreateManyUniversityInput = {
@@ -773,6 +874,7 @@ export type DepartmentUpdateWithoutUniversityInput = {
   users?: Prisma.UserUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateWithoutUniversityInput = {
@@ -784,6 +886,7 @@ export type DepartmentUncheckedUpdateWithoutUniversityInput = {
   users?: Prisma.UserUncheckedUpdateManyWithoutDepartmentNestedInput
   branches?: Prisma.BranchUncheckedUpdateManyWithoutDepartmentNestedInput
   announcements?: Prisma.PostUncheckedUpdateManyWithoutAudienceDepartmentNestedInput
+  learnPosts?: Prisma.PostUncheckedUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateManyWithoutUniversityInput = {
@@ -803,12 +906,14 @@ export type DepartmentCountOutputType = {
   users: number
   branches: number
   announcements: number
+  learnPosts: number
 }
 
 export type DepartmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   users?: boolean | DepartmentCountOutputTypeCountUsersArgs
   branches?: boolean | DepartmentCountOutputTypeCountBranchesArgs
   announcements?: boolean | DepartmentCountOutputTypeCountAnnouncementsArgs
+  learnPosts?: boolean | DepartmentCountOutputTypeCountLearnPostsArgs
 }
 
 /**
@@ -842,6 +947,13 @@ export type DepartmentCountOutputTypeCountAnnouncementsArgs<ExtArgs extends runt
   where?: Prisma.PostWhereInput
 }
 
+/**
+ * DepartmentCountOutputType without action
+ */
+export type DepartmentCountOutputTypeCountLearnPostsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PostWhereInput
+}
+
 
 export type DepartmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -854,6 +966,7 @@ export type DepartmentSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   users?: boolean | Prisma.Department$usersArgs<ExtArgs>
   branches?: boolean | Prisma.Department$branchesArgs<ExtArgs>
   announcements?: boolean | Prisma.Department$announcementsArgs<ExtArgs>
+  learnPosts?: boolean | Prisma.Department$learnPostsArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["department"]>
 
@@ -892,6 +1005,7 @@ export type DepartmentInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   users?: boolean | Prisma.Department$usersArgs<ExtArgs>
   branches?: boolean | Prisma.Department$branchesArgs<ExtArgs>
   announcements?: boolean | Prisma.Department$announcementsArgs<ExtArgs>
+  learnPosts?: boolean | Prisma.Department$learnPostsArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DepartmentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -908,6 +1022,7 @@ export type $DepartmentPayload<ExtArgs extends runtime.Types.Extensions.Internal
     users: Prisma.$UserPayload<ExtArgs>[]
     branches: Prisma.$BranchPayload<ExtArgs>[]
     announcements: Prisma.$PostPayload<ExtArgs>[]
+    learnPosts: Prisma.$PostPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1317,6 +1432,7 @@ export interface Prisma__DepartmentClient<T, Null = never, ExtArgs extends runti
   users<T extends Prisma.Department$usersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$usersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   branches<T extends Prisma.Department$branchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$branchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   announcements<T extends Prisma.Department$announcementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$announcementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  learnPosts<T extends Prisma.Department$learnPostsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$learnPostsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1804,6 +1920,30 @@ export type Department$branchesArgs<ExtArgs extends runtime.Types.Extensions.Int
  * Department.announcements
  */
 export type Department$announcementsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Post
+   */
+  select?: Prisma.PostSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Post
+   */
+  omit?: Prisma.PostOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PostInclude<ExtArgs> | null
+  where?: Prisma.PostWhereInput
+  orderBy?: Prisma.PostOrderByWithRelationInput | Prisma.PostOrderByWithRelationInput[]
+  cursor?: Prisma.PostWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PostScalarFieldEnum | Prisma.PostScalarFieldEnum[]
+}
+
+/**
+ * Department.learnPosts
+ */
+export type Department$learnPostsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
    * Select specific fields to fetch from the Post
    */

@@ -408,6 +408,8 @@ export const ModelName = {
   PostUprank: 'PostUprank',
   PostOption: 'PostOption',
   QuizKey: 'QuizKey',
+  PostParticipant: 'PostParticipant',
+  JoinRequest: 'JoinRequest',
   PollVote: 'PollVote',
   QuizAttempt: 'QuizAttempt',
   Notification: 'Notification',
@@ -431,7 +433,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "pollVote" | "quizAttempt" | "notification" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest"
+    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "postParticipant" | "joinRequest" | "pollVote" | "quizAttempt" | "notification" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1249,6 +1251,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PostParticipant: {
+      payload: Prisma.$PostParticipantPayload<ExtArgs>
+      fields: Prisma.PostParticipantFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PostParticipantFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PostParticipantFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        findFirst: {
+          args: Prisma.PostParticipantFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PostParticipantFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        findMany: {
+          args: Prisma.PostParticipantFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>[]
+        }
+        create: {
+          args: Prisma.PostParticipantCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        createMany: {
+          args: Prisma.PostParticipantCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PostParticipantCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>[]
+        }
+        delete: {
+          args: Prisma.PostParticipantDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        update: {
+          args: Prisma.PostParticipantUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        deleteMany: {
+          args: Prisma.PostParticipantDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PostParticipantUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PostParticipantUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>[]
+        }
+        upsert: {
+          args: Prisma.PostParticipantUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PostParticipantPayload>
+        }
+        aggregate: {
+          args: Prisma.PostParticipantAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePostParticipant>
+        }
+        groupBy: {
+          args: Prisma.PostParticipantGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PostParticipantGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PostParticipantCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PostParticipantCountAggregateOutputType> | number
+        }
+      }
+    }
+    JoinRequest: {
+      payload: Prisma.$JoinRequestPayload<ExtArgs>
+      fields: Prisma.JoinRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.JoinRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.JoinRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.JoinRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.JoinRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        findMany: {
+          args: Prisma.JoinRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>[]
+        }
+        create: {
+          args: Prisma.JoinRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        createMany: {
+          args: Prisma.JoinRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.JoinRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.JoinRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        update: {
+          args: Prisma.JoinRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.JoinRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.JoinRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.JoinRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.JoinRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$JoinRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.JoinRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateJoinRequest>
+        }
+        groupBy: {
+          args: Prisma.JoinRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JoinRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.JoinRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.JoinRequestCountAggregateOutputType> | number
+        }
+      }
+    }
     PollVote: {
       payload: Prisma.$PollVotePayload<ExtArgs>
       fields: Prisma.PollVoteFieldRefs
@@ -1996,6 +2146,19 @@ export const PostScalarFieldEnum = {
   audience: 'audience',
   audienceDepartmentId: 'audienceDepartmentId',
   rankedAt: 'rankedAt',
+  section: 'section',
+  departmentId: 'departmentId',
+  status: 'status',
+  details: 'details',
+  eventAt: 'eventAt',
+  spotsTotal: 'spotsTotal',
+  participantCount: 'participantCount',
+  imageUrl: 'imageUrl',
+  imagePublicId: 'imagePublicId',
+  imageWidth: 'imageWidth',
+  imageHeight: 'imageHeight',
+  imageAspect: 'imageAspect',
+  imageFormat: 'imageFormat',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2040,6 +2203,30 @@ export const QuizKeyScalarFieldEnum = {
 } as const
 
 export type QuizKeyScalarFieldEnum = (typeof QuizKeyScalarFieldEnum)[keyof typeof QuizKeyScalarFieldEnum]
+
+
+export const PostParticipantScalarFieldEnum = {
+  postId: 'postId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type PostParticipantScalarFieldEnum = (typeof PostParticipantScalarFieldEnum)[keyof typeof PostParticipantScalarFieldEnum]
+
+
+export const JoinRequestScalarFieldEnum = {
+  id: 'id',
+  postId: 'postId',
+  applicantId: 'applicantId',
+  message: 'message',
+  skills: 'skills',
+  status: 'status',
+  respondedAt: 'respondedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JoinRequestScalarFieldEnum = (typeof JoinRequestScalarFieldEnum)[keyof typeof JoinRequestScalarFieldEnum]
 
 
 export const PollVoteScalarFieldEnum = {
@@ -2149,6 +2336,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -2163,6 +2358,15 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -2357,6 +2561,76 @@ export type EnumAnnouncementAudienceFieldRefInput<$PrismaModel> = FieldRefInputT
  * Reference to a field of type 'AnnouncementAudience[]'
  */
 export type ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementAudience[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PostSection'
+ */
+export type EnumPostSectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PostSection'>
+    
+
+
+/**
+ * Reference to a field of type 'PostSection[]'
+ */
+export type ListEnumPostSectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PostSection[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PostStatus'
+ */
+export type EnumPostStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PostStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PostStatus[]'
+ */
+export type ListEnumPostStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PostStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'ImageAspect'
+ */
+export type EnumImageAspectFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImageAspect'>
+    
+
+
+/**
+ * Reference to a field of type 'ImageAspect[]'
+ */
+export type ListEnumImageAspectFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImageAspect[]'>
+    
+
+
+/**
+ * Reference to a field of type 'JoinRequestStatus'
+ */
+export type EnumJoinRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JoinRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'JoinRequestStatus[]'
+ */
+export type ListEnumJoinRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JoinRequestStatus[]'>
     
 
 
@@ -2591,6 +2865,8 @@ export type GlobalOmitConfig = {
   postUprank?: Prisma.PostUprankOmit
   postOption?: Prisma.PostOptionOmit
   quizKey?: Prisma.QuizKeyOmit
+  postParticipant?: Prisma.PostParticipantOmit
+  joinRequest?: Prisma.JoinRequestOmit
   pollVote?: Prisma.PollVoteOmit
   quizAttempt?: Prisma.QuizAttemptOmit
   notification?: Prisma.NotificationOmit

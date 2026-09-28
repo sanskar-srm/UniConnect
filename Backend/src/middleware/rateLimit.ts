@@ -105,6 +105,15 @@ export const profileWriteLimiter = rateLimit({
   handler: rejectWith("You are saving your profile too quickly. Slow down."),
 });
 
+/** Asking to join, withdrawing, and the author accepting / declining. */
+export const joinRequestLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many join requests. Try again later."),
+});
+
 /** Likes, upranks, poll votes and quiz answers: quick taps, so a generous per-user bucket. */
 export const reactionLimiter = rateLimit({
   ...base,
