@@ -30,6 +30,7 @@ import {
   roleLabel,
   verificationLabel,
 } from '../../lib/format';
+import { toast } from '../../lib/toast';
 import type { Post } from '../../types';
 import { useTheme } from '../../theme';
 
@@ -59,7 +60,11 @@ export default function ProfileScreen() {
     (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
     [router],
   );
-  const removePost = deletePost.mutate;
+  const deleteMutate = deletePost.mutate;
+  const removePost = useCallback(
+    (postId: string) => deleteMutate(postId, { onSuccess: () => toast.success('Post deleted') }),
+    [deleteMutate],
+  );
   const deletingId = deletePost.isPending ? deletePost.variables : undefined;
 
   const handleSignOut = useCallback(() => {

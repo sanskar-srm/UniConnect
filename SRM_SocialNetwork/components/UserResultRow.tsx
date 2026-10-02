@@ -1,6 +1,7 @@
 import { BadgeCheck, ChevronRight } from 'lucide-react-native';
 import React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { designationLabel, displayName, isVerified, roleLabel } from '../lib/format';
@@ -26,8 +27,9 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
     .join(' • ');
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      scaleTo={0.985}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityLabel={`Open ${user.fullName}`}
@@ -64,6 +66,6 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
       ) : (
         (accessory ?? <ChevronRight size={18} color={colors.mutedForeground} />)
       )}
-    </Pressable>
+    </PressableScale>
   );
 };

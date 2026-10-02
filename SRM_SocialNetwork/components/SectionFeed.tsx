@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
 import { haptics } from '../lib/haptics';
+import { toast } from '../lib/toast';
 import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
 import { FeedPostCard } from './PostCard';
@@ -92,7 +93,11 @@ export const SectionFeed = memo(function SectionFeed({
   );
 
   // `mutate` is stable; only the id being deleted changes, so only that card re-renders.
-  const removePost = deletePost.mutate;
+  const deleteMutate = deletePost.mutate;
+  const removePost = useCallback(
+    (postId: string) => deleteMutate(postId, { onSuccess: () => toast.success('Post deleted') }),
+    [deleteMutate],
+  );
   const deletingId = deletePost.isPending ? deletePost.variables : undefined;
   const renderPost = useCallback(
     ({ item }: { item: Post }) => (
