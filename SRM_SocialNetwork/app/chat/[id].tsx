@@ -13,7 +13,6 @@ import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { ChatHeaderSkeleton, ChatMessagesSkeleton, LoadMoreRowSkeleton } from '../../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import {
   useConversation,
@@ -32,6 +31,7 @@ import {
   roleLabel,
 } from '../../lib/format';
 import type { ChatMessage, UserRole } from '../../types';
+import { useTheme } from '../../theme';
 
 /** A row in the list: a confirmed message, or one of ours still in the outbox. */
 interface Row {
@@ -68,6 +68,7 @@ function confirmedRow(message: ChatMessage): Row {
 }
 
 export default function ChatScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const conversationId = id ?? '';
@@ -210,8 +211,8 @@ export default function ChatScreen() {
             accessibilityLabel={isGroup ? 'Group info' : `Open ${title}'s profile`}
           >
             {isGroup ? (
-              <View className="border-border h-[38px] w-[38px] items-center justify-center rounded-full border bg-[#EAE1D7]">
-                <Users size={17} color={COLORS.primaryDark} />
+              <View className="border-border h-[38px] w-[38px] items-center justify-center rounded-full border bg-secondary">
+                <Users size={17} color={colors.secondaryForeground} />
               </View>
             ) : (
               <Avatar
@@ -276,7 +277,7 @@ export default function ChatScreen() {
                 <ChatMessagesSkeleton group={isGroup} />
               ) : (
                 <EmptyState
-                  icon={<MessageCircle size={28} color={COLORS.mutedText} />}
+                  icon={<MessageCircle size={28} color={colors.mutedForeground} />}
                   title="No messages yet"
                   subtitle={isGroup ? `Say hello to ${title}.` : `Say hello to ${firstName(title)}.`}
                 />
@@ -287,7 +288,7 @@ export default function ChatScreen() {
 
         {sendError && (
           <View className="flex-row items-center gap-1.5 px-4 pb-1.5">
-            <AlertCircle size={13} color={COLORS.errorRed} />
+            <AlertCircle size={13} color={colors.destructive} />
             <Text className="text-destructive flex-1 text-xs">{sendError}</Text>
           </View>
         )}
@@ -356,7 +357,7 @@ const MessageRow = memo(function MessageRow({
             'max-w-[78%] rounded-2xl px-3 pb-1.5 pt-2 active:opacity-70',
             mine ? 'bg-primary rounded-br-[4px]' : 'bg-card border-border rounded-bl-[4px] border',
             item.pending?.status === 'sending' && 'opacity-60',
-            failed && 'bg-[#8C4A3A]',
+            failed && 'bg-destructive',
           )}
         >
           {showSender && (
@@ -365,8 +366,8 @@ const MessageRow = memo(function MessageRow({
               <FacultyBadge role={item.senderRole} />
             </View>
           )}
-          <Text className={cn('text-sm leading-[19px]', mine && 'text-white')}>{item.content}</Text>
-          <Text className={cn('mt-[3px] self-end text-[10px]', mine ? 'text-[#E9DCCF]' : 'text-muted-foreground')}>
+          <Text className={cn('text-sm leading-[19px]', mine && 'text-primary-foreground')}>{item.content}</Text>
+          <Text className={cn('mt-[3px] self-end text-[10px]', mine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
             {item.pending?.status === 'sending'
               ? 'Sending...'
               : failed
@@ -381,6 +382,7 @@ const MessageRow = memo(function MessageRow({
 
 /** Owns the draft, so typing re-renders only the input - not the whole conversation. */
 function Composer({ onSend }: { onSend: (content: string) => void }) {
+  const { colors } = useTheme();
   const [draft, setDraft] = useState('');
 
   const submit = () => {
@@ -393,10 +395,10 @@ function Composer({ onSend }: { onSend: (content: string) => void }) {
   return (
     <View className="bg-card border-border flex-row items-end gap-2.5 border-t px-3 py-2.5">
       <Textarea
-        className="max-h-[120px] min-h-10 flex-1 rounded-[20px] bg-[#FCFAF7] px-3.5 text-[13.5px] shadow-none"
+        className="max-h-[120px] min-h-10 flex-1 rounded-[20px] bg-background px-3.5 text-[13.5px] shadow-none"
         style={{ paddingTop: Platform.OS === 'ios' ? 11 : 8, paddingBottom: Platform.OS === 'ios' ? 11 : 8 }}
         placeholder="Write a message..."
-        placeholderTextColor={COLORS.mutedText}
+        placeholderTextColor={colors.mutedForeground}
         value={draft}
         onChangeText={setDraft}
         numberOfLines={5}
@@ -409,7 +411,7 @@ function Composer({ onSend }: { onSend: (content: string) => void }) {
         accessibilityLabel="Send message"
         className="h-10 w-10 rounded-full sm:h-10 sm:w-10"
       >
-        <Send size={16} color={COLORS.whiteText} />
+        <Send size={16} color={colors.primaryForeground} />
       </Button>
     </View>
   );

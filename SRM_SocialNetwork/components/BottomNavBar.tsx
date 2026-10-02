@@ -25,10 +25,13 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  ZoomIn,
+  ZoomOut,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { COLORS, FONTS } from '../constants/theme';
+import { haptics } from '../lib/haptics';
+import { fontFamily, useTheme } from '../theme';
 import { useNavbarScroll } from '../context/ScrollContext';
 import { useUnreadNotificationCount } from '../hooks/useNotifications';
 import { getHomeSection, sectionParam } from '../lib/homeSection';
@@ -84,6 +87,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
   navigation,
 }) => {
   const router = useRouter();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { collapseProgress, expandNavbar } = useNavbarScroll();
   const { data: unreadNotifications = 0 } = useUnreadNotificationCount();
@@ -177,6 +181,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
           canPreventDefault: true,
         });
         if (!isFocused && !event.defaultPrevented) {
+          haptics.selection();
           navigation.navigate(tab.name);
         }
         return;
@@ -194,6 +199,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
       expandNavbar();
     } else {
       // While expanded, triggers Create Post - for whichever half of Home is selected.
+      haptics.medium();
       router.push({ pathname: '/create-post', params: { section: sectionParam(getHomeSection()) } });
     }
   };
@@ -303,6 +309,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
               borderTopLeftRadius: PILL_RADIUS,
               borderBottomLeftRadius: PILL_RADIUS,
               borderLeftWidth: 1.5,
+              borderColor: colors.navbarBorder,
             },
             leftPillAnimatedStyle,
           ]}
@@ -316,8 +323,8 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
           >
             <Path
               d={leftPillPath}
-              fill="#251A14"
-              stroke="#4E372A"
+              fill={colors.navbar}
+              stroke={colors.navbarBorder}
               strokeWidth={1.5}
             />
           </Svg>
@@ -332,6 +339,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
               borderTopRightRadius: PILL_RADIUS,
               borderBottomRightRadius: PILL_RADIUS,
               borderRightWidth: 1.5,
+              borderColor: colors.navbarBorder,
             },
             rightPillAnimatedStyle,
           ]}
@@ -345,8 +353,8 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
           >
             <Path
               d={rightPillPath}
-              fill="#251A14"
-              stroke="#4E372A"
+              fill={colors.navbar}
+              stroke={colors.navbarBorder}
               strokeWidth={1.5}
             />
           </Svg>
@@ -356,7 +364,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
         {/* LAYER 2: Shared Coordinate Jelly Indicator (Underneath Icons) */}
         {/* ============================================================ */}
         <Animated.View
-          style={[styles.jellyIndicator, activeIndicatorStyle]}
+          style={[styles.jellyIndicator, { backgroundColor: colors.brand, shadowColor: colors.brand }, activeIndicatorStyle]}
           pointerEvents="none"
         />
 
@@ -391,11 +399,17 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
                 }
               >
                 {tab.name === 'notifications' && unreadNotifications > 0 ? (
-                  <View style={styles.unreadDot} pointerEvents="none" />
+                  // Pops in when the first unread lands, and out when Activity is read.
+                  <Animated.View
+                    entering={ZoomIn.springify().damping(9).stiffness(260)}
+                    exiting={ZoomOut.duration(150)}
+                    style={[styles.unreadDot, { backgroundColor: colors.brand, borderColor: colors.navbar }]}
+                    pointerEvents="none"
+                  />
                 ) : null}
                 <Icon
                   size={20}
-                  color={isActive ? COLORS.whiteText : COLORS.mutedText}
+                  color={isActive ? colors.onAccent : colors.navbarInk}
                   strokeWidth={isActive ? 2.5 : 1.8}
                 />
                 <Text
@@ -403,6 +417,7 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
                   style={[
                     styles.labelText,
                     isActive ? styles.activeLabelText : styles.inactiveLabelText,
+                    { color: isActive ? colors.onAccent : colors.navbarInk },
                   ]}
                 >
                   {tab.label}
@@ -420,6 +435,8 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
             styles.centerCircle,
             {
               left: CENTER_X - CENTER_CIRCLE_RADIUS,
+              backgroundColor: colors.navbar,
+              borderColor: colors.navbarBorder,
             },
           ]}
           activeOpacity={0.85}
@@ -429,14 +446,14 @@ export const BottomNavBar: React.FC<CustomTabBarProps> = ({
         >
           {/* Expanded State: "+" Create Post Icon */}
           <Animated.View style={[styles.centerIconContainer, plusIconAnimatedStyle]}>
-            <Plus size={24} color={COLORS.accentOrange} strokeWidth={2.6} />
+            <Plus size={24} color={colors.brand} strokeWidth={2.6} />
           </Animated.View>
 
           {/* Collapsed State: Current Active Tab Icon (Morphed) */}
           <Animated.View style={[styles.centerIconContainer, activeTabIconAnimatedStyle]}>
             <ActiveTabIconComponent
               size={22}
-              color={COLORS.accentOrange}
+              color={colors.brand}
               strokeWidth={2.4}
             />
           </Animated.View>
@@ -463,7 +480,6 @@ const styles = StyleSheet.create({
     height: NAVBAR_HEIGHT,
     top: (CENTER_CIRCLE_SIZE - NAVBAR_HEIGHT) / 2,
     overflow: 'hidden',
-    borderColor: '#4E372A',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
@@ -490,8 +506,6 @@ const styles = StyleSheet.create({
     width: JELLY_WIDTH,
     height: JELLY_HEIGHT,
     borderRadius: 18,
-    backgroundColor: COLORS.accentOrange,
-    shadowColor: COLORS.accentOrange,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
     shadowRadius: 6,
@@ -516,17 +530,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   labelText: {
+    fontFamily,
     fontSize: 9.5,
-    fontWeight: FONTS.medium as any,
+    fontWeight: '500',
     marginTop: 2,
   },
   activeLabelText: {
-    color: COLORS.whiteText,
-    fontWeight: FONTS.bold as any,
+    fontWeight: '700',
   },
-  inactiveLabelText: {
-    color: COLORS.mutedText,
-  },
+  inactiveLabelText: {},
   unreadDot: {
     position: 'absolute',
     top: 9,
@@ -534,9 +546,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.accentOrange,
     borderWidth: 1.5,
-    borderColor: '#251A14',
     zIndex: 2,
   },
   centerCircle: {
@@ -545,9 +555,7 @@ const styles = StyleSheet.create({
     width: CENTER_CIRCLE_SIZE,
     height: CENTER_CIRCLE_SIZE,
     borderRadius: CENTER_CIRCLE_RADIUS,
-    backgroundColor: '#251A14',
     borderWidth: 1.5,
-    borderColor: '#4E372A',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000000',

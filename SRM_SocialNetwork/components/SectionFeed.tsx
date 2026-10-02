@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
@@ -21,8 +20,9 @@ import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
 import { FeedPostCard } from './PostCard';
 import { FeedSkeleton, LoadMoreSkeleton } from './PostSkeletons';
-import { SECTION_META, sectionPanelId } from './SectionSwitcher';
+import { sectionPanelId, useSectionMeta } from './SectionSwitcher';
 import { EmptyState, ErrorState } from './StateViews';
+import { useTheme } from '../theme';
 
 interface SectionFeedProps {
   section: PostSection;
@@ -62,10 +62,12 @@ export const SectionFeed = memo(function SectionFeed({
   onScroll,
   canPost,
 }: SectionFeedProps) {
+  const { colors } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const deletePost = useDeletePost();
   const learn = section === 'UNILEARN';
+  const sectionMeta = useSectionMeta(section);
   const departments = useDepartments(learn ? user?.university.id : undefined);
   const myDepartment = user?.department ?? null;
   // "My department" with no department on the profile means everything (the server agrees).
@@ -136,9 +138,9 @@ export const SectionFeed = memo(function SectionFeed({
                   accessibilityState={{ checked: selected }}
                 >
                   {chip.key === 'mine' ? (
-                    <Building2 size={13} color={selected ? COLORS.whiteText : COLORS.unilearn} />
+                    <Building2 size={13} color={selected ? colors.onAccent : colors.unilearn} />
                   ) : null}
-                  <Text className={cn('text-[12.5px] font-semibold', selected ? 'text-white' : 'text-unilearn')}>
+                  <Text className={cn('text-[12.5px] font-semibold', selected ? 'text-on-accent' : 'text-unilearn')}>
                     {chip.label}
                   </Text>
                 </Pressable>
@@ -162,7 +164,7 @@ export const SectionFeed = memo(function SectionFeed({
           </Text>
           {filtered ? (
             <Pressable onPress={onClearFilter} accessibilityRole="button" className="active:opacity-70">
-              <Text className="mt-0.5 text-xs font-semibold" style={{ color: SECTION_META[section].accent }}>
+              <Text className="mt-0.5 text-xs font-semibold" style={{ color: sectionMeta.accent }}>
                 Clear filter
               </Text>
             </Pressable>
@@ -197,8 +199,8 @@ export const SectionFeed = memo(function SectionFeed({
         <RefreshControl
           refreshing={feed.isRefetching && !feed.isFetchingNextPage && !feed.isLoading}
           onRefresh={() => void feed.refetch()}
-          tintColor={SECTION_META[section].accent}
-          colors={[SECTION_META[section].accent]}
+          tintColor={sectionMeta.accent}
+          colors={[sectionMeta.accent]}
         />
       }
       onEndReachedThreshold={0.4}
@@ -215,7 +217,7 @@ export const SectionFeed = memo(function SectionFeed({
           <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />
         ) : (
           <EmptyState
-            icon={<Sparkles size={28} color={COLORS.mutedText} />}
+            icon={<Sparkles size={28} color={colors.mutedForeground} />}
             title={filtered ? 'Nothing matches this filter yet' : EMPTY_COPY[section].title}
             subtitle={
               filtered

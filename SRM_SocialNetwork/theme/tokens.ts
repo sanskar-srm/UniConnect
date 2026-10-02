@@ -12,6 +12,8 @@
  * warm surface stack (not grey), with every text level kept at WCAG AA on its surface.
  */
 
+import { Platform } from 'react-native';
+
 export type ColorScheme = 'light' | 'dark';
 
 export interface Palette {
@@ -203,9 +205,11 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
 /**
  * Inter, linked natively as one family (app.json, expo-font plugin), so `fontWeight` picks the
- * right file on both platforms. Sizes follow a 1.125 scale around a 15 px body.
+ * right file on both platforms. The web build has no linked font, so it gets a sans-serif stack
+ * (without one the browser would fall back to a serif). Sizes follow a 1.125 scale around a
+ * 15 px body.
  */
-export const fontFamily = 'Inter';
+export const fontFamily = Platform.select({ web: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', default: 'Inter' });
 
 export const typography = {
   display: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },

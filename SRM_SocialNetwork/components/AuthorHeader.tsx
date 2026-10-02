@@ -1,13 +1,14 @@
 import { BadgeCheck } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
-import { COLORS } from '../constants/theme';
 import { designationLabel, displayName, isVerified, roleLabel, timeAgo } from '../lib/format';
 import type { PostAuthor } from '../types';
 import { Avatar } from './Avatar';
 import { FacultyBadge } from './FacultyBadge';
+import { useTheme } from '../theme';
 
 interface AuthorHeaderProps {
   author: PostAuthor;
@@ -21,24 +22,27 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
   author,
   createdAt,
   badgeLabel,
-  badgeColor = COLORS.accentOrange,
+  badgeColor,
   onPress,
 }) => {
+  const { colors, isDark } = useTheme();
   const verified = isVerified(author.verificationStatus);
+  const tint = badgeColor ?? colors.brand;
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={!onPress}
-      className="mb-2.5 flex-row items-center active:opacity-70"
+      scaleTo={0.98}
+      className="mb-3 flex-row items-center"
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={onPress ? `Open ${displayName(author)}'s profile` : undefined}
     >
       <View className="relative mr-2.5">
         <Avatar name={author.fullName} uri={author.avatarUrl} size={44} role={author.role} />
         {verified && (
-          <View className="absolute -bottom-0.5 -right-0.5 rounded-full bg-white">
-            <BadgeCheck size={14} color="#FFFFFF" fill={COLORS.accentOrange} />
+          <View className="bg-card absolute -bottom-0.5 -right-0.5 rounded-full">
+            <BadgeCheck size={14} color={colors.card} fill={colors.brand} />
           </View>
         )}
       </View>
@@ -46,7 +50,7 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
       <View className="flex-1">
         <View className="flex-row items-center justify-between">
           <View className="shrink flex-row items-center">
-            <Text className="shrink text-[15px] font-bold" numberOfLines={1}>
+            <Text className="shrink text-[15px] font-bold tracking-tight" numberOfLines={1}>
               {displayName(author)}
             </Text>
             <FacultyBadge role={author.role} />
@@ -54,16 +58,17 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
           {badgeLabel && (
             <Badge
               className="ml-1.5 px-2 py-0.5"
-              style={{ backgroundColor: `${badgeColor}20`, borderColor: `${badgeColor}50` }}
+              style={{ backgroundColor: `${tint}${isDark ? '33' : '1A'}`, borderColor: `${tint}${isDark ? '66' : '40'}` }}
             >
-              <Text className="text-[10px] font-bold" style={{ color: badgeColor }}>
+              {/* Category colours are tuned for light surfaces; on dark ones the label uses ink. */}
+              <Text className="text-[10px] font-bold" style={{ color: isDark ? colors.subtleForeground : tint }}>
                 {badgeLabel}
               </Text>
             </Badge>
           )}
         </View>
 
-        <Text className="mt-px text-xs text-[#5E4B40]" numberOfLines={1}>
+        <Text className="text-subtle mt-px text-xs" numberOfLines={1}>
           {author.department?.shortName ?? 'No department'} •{' '}
           <Text className="text-brand text-[10px] font-semibold">
             {(author.designation ? designationLabel(author.designation) : roleLabel(author.role)).toUpperCase()}
@@ -72,6 +77,6 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
 
         <Text className="text-muted-foreground mt-px text-[11px]">{timeAgo(createdAt)}</Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 };

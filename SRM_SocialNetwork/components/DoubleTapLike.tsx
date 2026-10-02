@@ -9,7 +9,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { COLORS } from '../constants/theme';
+import { useTheme } from '../theme';
 
 /** Two taps closer together than this are a double tap. */
 const DOUBLE_TAP_MS = 280;
@@ -38,6 +38,7 @@ interface DoubleTapLikeProps {
  *   (the like button is also always there).
  */
 export function DoubleTapLike({ children, onLike, onPress, style, accessibilityLabel }: DoubleTapLikeProps) {
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const lastTap = useRef(0);
   const singleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,7 +128,7 @@ export function DoubleTapLike({ children, onLike, onPress, style, accessibilityL
       {showHeart ? (
         <View pointerEvents="none" style={styles.overlay}>
           <Animated.View style={heartStyle}>
-            <Heart size={84} color={COLORS.whiteText} fill={COLORS.likeRed} strokeWidth={1.5} />
+            <Heart size={84} color={colors.knob} fill={colors.like} strokeWidth={1.5} />
           </Animated.View>
         </View>
       ) : null}

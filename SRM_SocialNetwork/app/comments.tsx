@@ -14,27 +14,29 @@ import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { PostCard, shareMessage, useOpenProfile } from '../components/PostCard';
 import { CommentsSkeleton, PostCardSkeleton } from '../components/PostSkeletons';
 import { EmptyState, ErrorState } from '../components/StateViews';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useComments, useCreateComment, useDeleteComment, usePost } from '../hooks/useComments';
 import { ApiError } from '../lib/api';
 import { displayName, isVerified, timeAgo } from '../lib/format';
 import type { Comment } from '../types';
+import { useTheme } from '../theme';
 
 function AnonAvatar({ author = false }: { author?: boolean }) {
+  const { colors } = useTheme();
   return (
     <View
       className={cn(
         'h-[34px] w-[34px] items-center justify-center rounded-full',
-        author ? 'bg-[#5B4B8A]' : 'bg-[#F1EEF9]',
+        author ? 'bg-confession' : 'bg-confession-soft',
       )}
     >
-      <VenetianMask size={17} color={author ? COLORS.whiteText : COLORS.confessionInk} />
+      <VenetianMask size={17} color={author ? colors.onAccent : colors.confession} />
     </View>
   );
 }
 
 export default function CommentsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const { user } = useAuth();
@@ -101,7 +103,7 @@ export default function CommentsScreen() {
                 <FacultyBadge role={author.role} />
               </Pressable>
             ) : (
-              <Text className="shrink text-[13px] font-bold text-[#5B4B8A]" numberOfLines={1}>
+              <Text className="shrink text-[13px] font-bold text-confession" numberOfLines={1}>
                 {item.anonymous?.alias ?? 'Anonymous'}
                 {mine ? <Text className="text-muted-foreground text-[11.5px] font-normal"> (you)</Text> : null}
               </Text>
@@ -109,7 +111,7 @@ export default function CommentsScreen() {
             <Text className="text-muted-foreground ml-2 text-[11px]">{timeAgo(item.createdAt)}</Text>
           </View>
 
-          <Text className="mt-1 text-[13.5px] leading-[19px] text-[#5E4B40]">{item.content}</Text>
+          <Text className="mt-1 text-[13.5px] leading-[19px] text-subtle">{item.content}</Text>
 
           {mine && (
             <Button
@@ -119,7 +121,7 @@ export default function CommentsScreen() {
               disabled={deleteComment.isPending}
               className="active:bg-destructive/10 -ml-2 mt-1 h-7 self-start"
             >
-              <Trash2 size={13} color={COLORS.errorRed} />
+              <Trash2 size={13} color={colors.destructive} />
               <Text className="text-destructive text-[11px] font-semibold">Delete</Text>
             </Button>
           )}
@@ -178,7 +180,7 @@ export default function CommentsScreen() {
                 <ErrorState error={commentsQuery.error} onRetry={() => void commentsQuery.refetch()} />
               ) : (
                 <EmptyState
-                  icon={<MessageSquare size={28} color={COLORS.mutedText} />}
+                  icon={<MessageSquare size={28} color={colors.mutedForeground} />}
                   title="No comments yet"
                   subtitle={
                     canComment
@@ -205,10 +207,10 @@ export default function CommentsScreen() {
             )}
             <Textarea
               ref={composerRef}
-              className="max-h-[110px] min-h-10 flex-1 rounded-[20px] bg-[#FCFAF7] px-3.5 text-[13.5px] shadow-none"
+              className="max-h-[110px] min-h-10 flex-1 rounded-[20px] bg-background px-3.5 text-[13.5px] shadow-none"
               style={{ paddingTop: Platform.OS === 'ios' ? 11 : 8, paddingBottom: Platform.OS === 'ios' ? 11 : 8 }}
               placeholder={anonymousThread ? 'Reply anonymously...' : 'Write a comment...'}
-              placeholderTextColor={COLORS.mutedText}
+              placeholderTextColor={colors.mutedForeground}
               value={draft}
               onChangeText={setDraft}
               numberOfLines={5}
@@ -222,7 +224,7 @@ export default function CommentsScreen() {
               accessibilityLabel="Post comment"
               className="h-10 w-10 rounded-full sm:h-10 sm:w-10"
             >
-              <Send size={16} color={COLORS.whiteText} />
+              <Send size={16} color={colors.primaryForeground} />
             </Button>
           </View>
         ) : (

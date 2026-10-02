@@ -17,7 +17,6 @@ import { ProfileCardSkeleton } from '../../components/ListSkeletons';
 import { FeedPostCard } from '../../components/PostCard';
 import { LoadMoreSkeleton, PostCardSkeleton } from '../../components/PostSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import {
   useAcceptMessageRequest,
@@ -37,8 +36,10 @@ import {
   verificationLabel,
 } from '../../lib/format';
 import type { Post, UserProfileResponse } from '../../types';
+import { useTheme } from '../../theme';
 
 export default function UserProfileScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { id, compose } = useLocalSearchParams<{ id: string; compose?: string }>();
   const { user: me } = useAuth();
@@ -94,8 +95,8 @@ export default function UserProfileScreen() {
                   void profileQuery.refetch();
                   void postsQuery.refetch();
                 }}
-                tintColor={COLORS.accentOrange}
-                colors={[COLORS.accentOrange]}
+                tintColor={colors.brand}
+                colors={[colors.brand]}
               />
             }
             onEndReachedThreshold={0.4}
@@ -130,6 +131,7 @@ export default function UserProfileScreen() {
 }
 
 function ProfileCard({ profile }: { profile: UserProfileResponse }) {
+  const { colors } = useTheme();
   const { user } = profile;
   const verified = isVerified(user.verificationStatus);
 
@@ -139,12 +141,12 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
 
       <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
         <Text className="mr-1.5 text-[19px] font-bold">{displayName(user)}</Text>
-        {verified && <BadgeCheck size={17} color={COLORS.accentOrange} fill={COLORS.accentOrange} />}
+        {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
         <FacultyBadge role={user.role} size="md" />
       </View>
       <Text className="text-muted-foreground mt-1 text-xs">{verificationLabel(user.verificationStatus)}</Text>
 
-      {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-[#5E4B40]">{user.bio}</Text> : null}
+      {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
       <Separator className="bg-border/60 my-4" />
 
@@ -181,12 +183,12 @@ function MetaItem({ label, value }: { label: string; value: string }) {
 /** A tinted notice card for the relationship states that have nothing to press. */
 function StateCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <View className="mb-5 rounded-2xl border border-[#F5DCA8] bg-[#FCEFD9] p-3.5">
+    <View className="mb-5 rounded-2xl border border-notice-border bg-notice p-3.5">
       <View className="flex-row items-center gap-1.5">
         {icon}
-        <Text className="text-[13.5px] font-bold text-[#6E390A]">{title}</Text>
+        <Text className="text-[13.5px] font-bold text-notice-foreground">{title}</Text>
       </View>
-      <Text className="mt-1.5 text-[12.5px] leading-[18px] text-[#6E390A]">{children}</Text>
+      <Text className="mt-1.5 text-[12.5px] leading-[18px] text-notice-foreground">{children}</Text>
     </View>
   );
 }
@@ -200,6 +202,7 @@ function StateCard({ icon, title, children }: { icon: React.ReactNode; title: st
  *   request_declined  -> when they can try again
  */
 function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse; autoCompose: boolean }) {
+  const { colors } = useTheme();
   const router = useRouter();
   const { relationship, user, canMessage } = profile;
   const name = firstName(user.fullName);
@@ -217,7 +220,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
 
   const messageButton = (onPress: () => void) => (
     <Button size="lg" className="mb-5 h-12 rounded-2xl" onPress={onPress}>
-      <MessageCircle size={16} color={COLORS.whiteText} />
+      <MessageCircle size={16} color={colors.primaryForeground} />
       <Text className="font-bold">Message</Text>
     </Button>
   );
@@ -228,7 +231,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
 
   if (relationship.status === 'request_sent') {
     return (
-      <StateCard icon={<Clock size={15} color={COLORS.grantText} />} title="Request sent">
+      <StateCard icon={<Clock size={15} color={colors.noticeForeground} />} title="Request sent">
         {name} will see your message in their requests. You can chat once they accept.
       </StateCard>
     );
@@ -236,7 +239,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
 
   if (relationship.status === 'request_declined') {
     return (
-      <StateCard icon={<ShieldAlert size={15} color={COLORS.grantText} />} title="Request declined">
+      <StateCard icon={<ShieldAlert size={15} color={colors.noticeForeground} />} title="Request declined">
         {name} declined your earlier request. You can ask again after{' '}
         {new Date(relationship.retryAfter).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.
       </StateCard>
@@ -271,8 +274,8 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
               });
             }}
           >
-            <X size={15} color={COLORS.secondaryText} />
-            <Text className="text-[12.5px] font-bold text-[#5E4B40]">Reject</Text>
+            <X size={15} color={colors.subtleForeground} />
+            <Text className="text-[12.5px] font-bold text-subtle">Reject</Text>
           </Button>
           <Button
             size="sm"
@@ -288,7 +291,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
               });
             }}
           >
-            <Check size={15} color={COLORS.whiteText} />
+            <Check size={15} color={colors.primaryForeground} />
             <Text className="text-[12.5px] font-bold">Accept</Text>
           </Button>
         </View>
@@ -301,7 +304,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
   // status === 'none'
   if (!canMessage) {
     return (
-      <StateCard icon={<ShieldAlert size={15} color={COLORS.grantText} />} title="Messaging unavailable">
+      <StateCard icon={<ShieldAlert size={15} color={colors.noticeForeground} />} title="Messaging unavailable">
         Messaging is open between verified university members only.
       </StateCard>
     );
@@ -334,9 +337,9 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
         Your first message goes to their requests. Once they accept, you can chat freely.
       </Text>
       <Textarea
-        className="mt-3 max-h-40 min-h-20 rounded-xl bg-[#FCFAF7] text-[13.5px]"
+        className="mt-3 max-h-40 min-h-20 rounded-xl bg-background text-[13.5px]"
         placeholder={`Hi ${name}, ...`}
-        placeholderTextColor={COLORS.mutedText}
+        placeholderTextColor={colors.mutedForeground}
         value={draft}
         onChangeText={setDraft}
         maxLength={1000}
@@ -354,7 +357,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
           disabled={!draft.trim()}
           loading={createRequest.isPending}
         >
-          <Send size={14} color={COLORS.whiteText} />
+          <Send size={14} color={colors.primaryForeground} />
           <Text className="text-[12.5px] font-bold">Send request</Text>
         </Button>
       </View>

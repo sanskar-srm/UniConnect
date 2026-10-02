@@ -13,9 +13,9 @@ import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { verificationLabel } from '../lib/format';
+import { useTheme } from '../theme';
 
 function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -57,6 +57,7 @@ function ToggleRow({
 }
 
 export default function SettingsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { user, signOut } = useAuth();
   const [pushEnabled, setPushEnabled] = useState(true);
@@ -96,7 +97,7 @@ export default function SettingsScreen() {
                 </View>
                 <Text className="text-muted-foreground mt-0.5 text-xs">{user?.email}</Text>
                 <View className="mt-1.5 flex-row items-center gap-1">
-                  <GraduationCap size={12} color={COLORS.accentOrange} />
+                  <GraduationCap size={12} color={colors.brand} />
                   <Text className="text-brand text-[11px] font-semibold">
                     {user?.university.shortName ?? 'University'} • {user ? verificationLabel(user.verificationStatus) : ''}
                   </Text>
@@ -109,7 +110,7 @@ export default function SettingsScreen() {
           <SectionTitle>NOTIFICATIONS</SectionTitle>
           <Card className="gap-0 rounded-2xl p-3.5">
             <ToggleRow
-              icon={<Bell size={16} color={COLORS.primaryDark} />}
+              icon={<Bell size={16} color={colors.secondaryForeground} />}
               label="Discussion Alerts"
               description="Replies on your posts & mentions"
               value={pushEnabled}
@@ -117,7 +118,7 @@ export default function SettingsScreen() {
             />
             <Separator className="my-2.5" />
             <ToggleRow
-              icon={<Shield size={16} color={COLORS.primaryDark} />}
+              icon={<Shield size={16} color={colors.secondaryForeground} />}
               label="Campus Weekly Digest"
               description="Top trending research & announcements"
               value={emailDigest}
@@ -131,11 +132,11 @@ export default function SettingsScreen() {
             <Pressable className="flex-row items-center justify-between py-1 active:opacity-70">
               <View className="flex-1 flex-row items-center gap-3">
                 <IconTile>
-                  <Lock size={16} color={COLORS.primaryDark} />
+                  <Lock size={16} color={colors.secondaryForeground} />
                 </IconTile>
                 <Text className="text-secondary-foreground text-[13.5px] font-medium">Campus Domain Verification</Text>
               </View>
-              <ChevronRight size={18} color={COLORS.mutedText} />
+              <ChevronRight size={18} color={colors.mutedForeground} />
             </Pressable>
           </Card>
 
@@ -146,10 +147,10 @@ export default function SettingsScreen() {
             size="lg"
             onPress={handleSignOut}
             accessibilityLabel="Sign out of UniConnect"
-            className="mt-1 h-[52px] rounded-2xl border-[#FECACA] bg-[#FEF2F2]"
+            className="mt-1 h-[52px] rounded-2xl border-destructive/30 bg-destructive-soft"
           >
             <LogOut size={18} color="#DC2626" />
-            <Text className="text-[13.5px] font-bold text-[#DC2626]">Sign Out of UniConnect</Text>
+            <Text className="text-[13.5px] font-bold text-destructive">Sign Out of UniConnect</Text>
           </Button>
         </ScrollView>
       </KeyboardAvoidingWrapper>

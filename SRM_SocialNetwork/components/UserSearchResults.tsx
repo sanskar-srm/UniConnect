@@ -7,12 +7,12 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { COLORS } from '../constants/theme';
 import { MIN_SEARCH_LENGTH, useUserSearch } from '../hooks/useUsers';
 import type { UserCard } from '../types';
 import { UserRowsSkeleton } from './ListSkeletons';
 import { EmptyState, ErrorState } from './StateViews';
 import { UserResultRow } from './UserResultRow';
+import { useTheme } from '../theme';
 
 interface UserSearchResultsProps {
   query: string;
@@ -42,13 +42,14 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
   contentContainerStyle,
   onScroll,
 }) => {
+  const { colors } = useTheme();
   const search = useUserSearch(query);
 
   let empty: React.ReactElement;
   if (!search.isActive) {
     empty = (
       <EmptyState
-        icon={<Users size={28} color={COLORS.mutedText} />}
+        icon={<Users size={28} color={colors.mutedForeground} />}
         title="Find people on UniConnect"
         subtitle={`${idleHint} Type at least ${MIN_SEARCH_LENGTH} characters.`}
       />
@@ -60,7 +61,7 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
   } else {
     empty = (
       <EmptyState
-        icon={<SearchX size={28} color={COLORS.mutedText} />}
+        icon={<SearchX size={28} color={colors.mutedForeground} />}
         title="No users found"
         subtitle={`Nobody verified matches "${query.trim()}".`}
       />

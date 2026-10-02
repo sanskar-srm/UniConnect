@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
+import { useTheme } from '../theme';
 
 interface InteractionButtonsProps {
   likeCount: number;
@@ -50,6 +50,7 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
   onDelete,
   deleting,
 }) => {
+  const { colors } = useTheme();
   return (
     <View className="mt-2.5">
       <Separator className="bg-border/50 mb-2" />
@@ -59,17 +60,17 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
             variant="ghost"
             onPress={onLike}
             disabled={!onLike}
-            className={cn(ACTION, liked && 'bg-[#D6456B]/10', 'opacity-100')}
+            className={cn(ACTION, liked && 'bg-like-soft', 'opacity-100')}
             accessibilityState={{ selected: liked, disabled: !onLike }}
             accessibilityLabel={`${liked ? 'Unlike' : 'Like'}, ${likeCount} ${likeCount === 1 ? 'like' : 'likes'}`}
             hitSlop={6}
           >
             <Heart
               size={19}
-              color={liked ? COLORS.likeRed : COLORS.secondaryText}
-              fill={liked ? COLORS.likeRed : 'transparent'}
+              color={liked ? colors.like : colors.subtleForeground}
+              fill={liked ? colors.like : 'transparent'}
             />
-            <Text className={cn('min-w-2.5 text-[13px]', liked ? 'font-bold text-[#D6456B]' : 'font-medium text-[#5E4B40]')}>
+            <Text className={cn('min-w-2.5 text-[13px]', liked ? 'font-bold text-like' : 'font-medium text-subtle')}>
               {likeCount}
             </Text>
           </Button>
@@ -85,10 +86,10 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
           >
             <ArrowBigUp
               size={20}
-              color={upranked ? COLORS.accentOrange : COLORS.secondaryText}
-              fill={upranked ? COLORS.accentOrange : 'transparent'}
+              color={upranked ? colors.brand : colors.subtleForeground}
+              fill={upranked ? colors.brand : 'transparent'}
             />
-            <Text className={cn('min-w-2.5 text-[13px]', upranked ? 'text-brand font-bold' : 'font-medium text-[#5E4B40]')}>
+            <Text className={cn('min-w-2.5 text-[13px]', upranked ? 'text-brand font-bold' : 'font-medium text-subtle')}>
               {uprankCount}
             </Text>
           </Button>
@@ -99,13 +100,13 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
             className={cn(ACTION, commentLabel && 'shrink')}
             accessibilityLabel={`${commentLabel ? `${commentLabel}, ` : ''}${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}`}
           >
-            <MessageCircle size={18} color={COLORS.secondaryText} />
+            <MessageCircle size={18} color={colors.subtleForeground} />
             {commentLabel ? (
-              <Text className="shrink text-[13px] font-semibold text-[#5E4B40]" numberOfLines={1}>
+              <Text className="shrink text-[13px] font-semibold text-subtle" numberOfLines={1}>
                 {commentLabel}
               </Text>
             ) : null}
-            <Text className={cn('min-w-2.5 text-[13px] font-medium', commentLabel ? 'text-muted-foreground' : 'text-[#5E4B40]')}>
+            <Text className={cn('min-w-2.5 text-[13px] font-medium', commentLabel ? 'text-muted-foreground' : 'text-subtle')}>
               {commentCount}
             </Text>
           </Button>
@@ -113,7 +114,7 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
 
         <View className="flex-row items-center">
           <Button variant="ghost" size="icon-sm" onPress={onShare} accessibilityLabel="Share" className="rounded-xl">
-            <Share2 size={18} color={COLORS.secondaryText} />
+            <Share2 size={18} color={colors.subtleForeground} />
           </Button>
 
           {onDelete && (
@@ -125,7 +126,7 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
               accessibilityLabel="Delete post"
               className="rounded-xl active:bg-destructive/10"
             >
-              <Trash2 size={18} color={COLORS.errorRed} />
+              <Trash2 size={18} color={colors.destructive} />
             </Button>
           )}
         </View>

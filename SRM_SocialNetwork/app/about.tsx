@@ -8,13 +8,13 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { COLORS } from '../constants/theme';
+import { useTheme } from '../theme';
 
 function Feature({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View className="mt-2 flex-row items-start gap-2">
       <View className="bg-brand mt-[7px] h-[5px] w-[5px] rounded-full" />
-      <Text className="flex-1 text-[12.5px] leading-[18px] text-[#5E4B40]">
+      <Text className="flex-1 text-[12.5px] leading-[18px] text-subtle">
         <Text className="text-[12.5px] font-bold">{title}: </Text>
         {children}
       </Text>
@@ -35,6 +35,7 @@ function SectionCard({ icon, title, children }: { icon: React.ReactNode; title: 
 }
 
 export default function AboutScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
 
   return (
@@ -50,20 +51,20 @@ export default function AboutScreen() {
           {/* App Branding Badge */}
           <Card className="mb-4 items-center gap-0 rounded-[20px] px-4 py-7">
             <View className="bg-secondary-foreground mb-3.5 h-[72px] w-[72px] items-center justify-center rounded-[20px] shadow-lg shadow-black/25">
-              <GraduationCap size={36} color={COLORS.whiteText} />
+              <GraduationCap size={36} color={colors.onAccent} />
             </View>
             <Text className="text-secondary-foreground text-2xl font-bold tracking-tight">
               Uni<Text className="text-brand text-2xl font-bold">Connect</Text>
             </Text>
             <Text className="text-muted-foreground mt-1 text-[12.5px]">Verified Academic Network</Text>
             <Badge variant="secondary" className="border-border mt-3.5 px-3 py-1">
-              <Text className="text-[11px] font-semibold text-[#5E4B40]">Version 1.0.0 (Build 2026.09)</Text>
+              <Text className="text-[11px] font-semibold text-subtle">Version 1.0.0 (Build 2026.09)</Text>
             </Badge>
           </Card>
 
           {/* Mission Section */}
-          <SectionCard icon={<Sparkles size={18} color={COLORS.accentOrange} />} title="OUR MISSION">
-            <Text className="text-[13px] leading-5 text-[#5E4B40]">
+          <SectionCard icon={<Sparkles size={18} color={colors.brand} />} title="OUR MISSION">
+            <Text className="text-[13px] leading-5 text-subtle">
               UniConnect connects verified university students, faculty, and campus researchers in
               a focused academic environment. Foster campus collaboration, academic paper
               discussions, project peer reviews, and verified university announcements without social
@@ -72,7 +73,7 @@ export default function AboutScreen() {
           </SectionCard>
 
           {/* Highlights */}
-          <SectionCard icon={<ShieldCheck size={18} color={COLORS.accentOrange} />} title="SECURITY & TRUST">
+          <SectionCard icon={<ShieldCheck size={18} color={colors.brand} />} title="SECURITY & TRUST">
             <Feature title="Domain Gated">
               Only authenticated university email domains (.edu, .ac.in, srmist.edu.in) can publish.
             </Feature>

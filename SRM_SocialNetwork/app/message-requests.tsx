@@ -12,17 +12,18 @@ import { FacultyBadge } from '../components/FacultyBadge';
 import { RequestCardsSkeleton } from '../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../components/StateViews';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { COLORS } from '../constants/theme';
 import { useAcceptMessageRequest, useMessageRequests, useRejectMessageRequest } from '../hooks/useChat';
 import { ApiError } from '../lib/api';
 import { roleLabel, timeAgo } from '../lib/format';
 import type { MessageRequest } from '../types';
+import { useTheme } from '../theme';
 
 /**
  * People who want to start a conversation. The only actions are Accept and Reject - by
  * product decision there is deliberately no Report option on requests.
  */
 export default function MessageRequestsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const incoming = useMessageRequests('incoming');
   const outgoing = useMessageRequests('outgoing');
@@ -93,8 +94,8 @@ export default function MessageRequestsScreen() {
             onPress={() => handleReject(request)}
             accessibilityLabel={`Reject request from ${request.sender.fullName}`}
           >
-            <X size={15} color={COLORS.secondaryText} />
-            <Text className="text-[12.5px] font-bold text-[#5E4B40]">Reject</Text>
+            <X size={15} color={colors.subtleForeground} />
+            <Text className="text-[12.5px] font-bold text-subtle">Reject</Text>
           </Button>
           <Button
             size="sm"
@@ -104,7 +105,7 @@ export default function MessageRequestsScreen() {
             onPress={() => handleAccept(request)}
             accessibilityLabel={`Accept request from ${request.sender.fullName}`}
           >
-            <Check size={15} color={COLORS.whiteText} />
+            <Check size={15} color={colors.primaryForeground} />
             <Text className="text-[12.5px] font-bold">Accept</Text>
           </Button>
         </View>
@@ -130,9 +131,9 @@ export default function MessageRequestsScreen() {
           {request.initialMessage}
         </Text>
       </View>
-      <Badge className="ml-2 gap-1 border-[#F5DCA8] bg-[#FCEFD9] px-2 py-0.5">
-        <Clock size={11} color={COLORS.grantText} />
-        <Text className="text-[10.5px] font-bold text-[#6E390A]">Pending</Text>
+      <Badge className="ml-2 gap-1 border-notice-border bg-notice px-2 py-0.5">
+        <Clock size={11} color={colors.noticeForeground} />
+        <Text className="text-[10.5px] font-bold text-notice-foreground">Pending</Text>
       </Badge>
     </Pressable>
   );
@@ -154,8 +155,8 @@ export default function MessageRequestsScreen() {
               void incoming.refetch();
               void outgoing.refetch();
             }}
-            tintColor={COLORS.accentOrange}
-            colors={[COLORS.accentOrange]}
+            tintColor={colors.brand}
+            colors={[colors.brand]}
           />
         }
       >
@@ -166,7 +167,7 @@ export default function MessageRequestsScreen() {
           <ErrorState error={incoming.error} onRetry={() => void incoming.refetch()} />
         ) : incomingList.length === 0 ? (
           <EmptyState
-            icon={<Inbox size={28} color={COLORS.mutedText} />}
+            icon={<Inbox size={28} color={colors.mutedForeground} />}
             title="No message requests"
             subtitle="When someone you have not chatted with messages you, it shows up here first."
           />

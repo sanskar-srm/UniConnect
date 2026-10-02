@@ -15,9 +15,8 @@ import { FeedFilterSheet, isFiltered, NO_FILTER, type FeedFilter } from '../../c
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../../components/SearchBar';
 import { SectionFeed } from '../../components/SectionFeed';
-import { SECTION_META, SectionSwitcher } from '../../components/SectionSwitcher';
+import { SectionSwitcher, useSectionMeta } from '../../components/SectionSwitcher';
 import { UserSearchResults } from '../../components/UserSearchResults';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useDrawer } from '../../context/DrawerContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
@@ -32,6 +31,7 @@ import {
   useHomeSection,
 } from '../../lib/homeSection';
 import type { PostSection } from '../../types';
+import { useTheme } from '../../theme';
 
 const SECTIONS: PostSection[] = ['UNILIFE', 'UNILEARN'];
 
@@ -52,6 +52,7 @@ const DIRECTION_THRESHOLD = 8;
  * last one is remembered for the next launch.
  */
 export default function HomeScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ section?: string }>();
   const { user } = useAuth();
@@ -117,7 +118,7 @@ export default function HomeScreen() {
   }, []);
 
   const identity = IDENTITY[section];
-  const meta = SECTION_META[section];
+  const meta = useSectionMeta(section);
 
   return (
     <SafeAreaView className="bg-background flex-1">
@@ -131,7 +132,7 @@ export default function HomeScreen() {
               className="mr-2.5 h-[38px] w-[38px] items-center justify-center rounded-xl shadow-sm shadow-black/10"
               style={{ backgroundColor: meta.accent }}
             >
-              <GraduationCap size={20} color={COLORS.whiteText} />
+              <GraduationCap size={20} color={colors.onAccent} />
             </View>
             <View className="shrink">
               <Text className="text-secondary-foreground text-lg font-bold tracking-tight">
@@ -151,7 +152,7 @@ export default function HomeScreen() {
             accessibilityLabel="Open navigation menu"
             className="bg-card h-10 w-10 rounded-full sm:h-10 sm:w-10"
           >
-            <Menu size={20} color={COLORS.primaryDark} strokeWidth={2.2} />
+            <Menu size={20} color={colors.secondaryForeground} strokeWidth={2.2} />
           </Button>
         </View>
 
@@ -180,9 +181,9 @@ export default function HomeScreen() {
         ) : (
           <>
             {user && !canPost ? (
-              <View className="flex-row items-center border-b border-[#F5DCA8] bg-[#FCEFD9] px-4 py-2.5">
-                <ShieldAlert size={16} color={COLORS.grantText} />
-                <Text className="ml-2 flex-1 text-[11.5px] leading-4 text-[#6E390A]">
+              <View className="flex-row items-center border-b border-notice-border bg-notice px-4 py-2.5">
+                <ShieldAlert size={16} color={colors.noticeForeground} />
+                <Text className="ml-2 flex-1 text-[11.5px] leading-4 text-notice-foreground">
                   {verificationLabel(user.verificationStatus)} - you can read the feed, but posting needs a verified
                   university email.
                 </Text>

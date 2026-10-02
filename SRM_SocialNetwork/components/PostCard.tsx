@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { ChartNoAxesColumn, Hand, ListChecks, Megaphone, Trophy, UsersRound } from 'lucide-react-native';
 import React, { memo } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { commentLabelFor } from '../constants/labels';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { usePostReaction } from '../hooks/useFeed';
 import { audienceLabel, categoryColor, categoryLabel, isVerified } from '../lib/format';
@@ -17,6 +17,7 @@ import { AuthorHeader } from './AuthorHeader';
 import { InteractionButtons } from './InteractionButtons';
 import { PollBlock, QuizBlock } from './PostChoices';
 import { TagPill } from './TagPill';
+import { useTheme, type Palette } from '../theme';
 
 interface PostCardProps {
   post: Post;
@@ -49,6 +50,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   authorLink = true,
 }) => {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const openProfile = useOpenProfile();
   const toggleLike = usePostReaction('like');
   const toggleUprank = usePostReaction('uprank');
@@ -76,10 +78,10 @@ export const PostCard: React.FC<PostCardProps> = ({
   );
 
   return (
-    <Card className={cn('mb-3.5 gap-0 rounded-2xl p-4', isAnnouncement && 'border-faculty-border')}>
+    <Card className={cn('mb-3.5 gap-0 rounded-3xl p-4', isAnnouncement && 'border-faculty-border')}>
       {isAnnouncement && post.audience ? (
         <View className="bg-faculty-soft mb-3 flex-row items-center gap-1.5 rounded-xl px-2.5 py-1.5">
-          <Megaphone size={14} color={COLORS.facultyBlue} />
+          <Megaphone size={14} color={colors.faculty} />
           <Text className="text-faculty text-xs font-bold">Announcement</Text>
           <Text className="text-faculty shrink text-xs" numberOfLines={1}>
             • For {audienceLabel(post.audience, post.audienceDepartment?.name).toLowerCase()}
@@ -101,8 +103,8 @@ export const PostCard: React.FC<PostCardProps> = ({
 
       {kind ? (
         <View className="mb-1.5 flex-row items-center gap-1.5">
-          <kind.icon size={13} color={kind.color} />
-          <Text className="text-[10.5px] font-bold uppercase tracking-[0.6px]" style={{ color: kind.color }}>
+          <kind.icon size={13} color={colors[kind.tone]} />
+          <Text className="text-[10.5px] font-bold uppercase tracking-[0.6px]" style={{ color: colors[kind.tone] }}>
             {kind.label}
           </Text>
         </View>
@@ -117,9 +119,9 @@ export const PostCard: React.FC<PostCardProps> = ({
           {body}
         </DoubleTapLike>
       ) : (
-        <Pressable onPress={onPress} disabled={!onPress} className="active:opacity-70">
+        <PressableScale onPress={onPress} disabled={!onPress} scaleTo={0.985}>
           {body}
-        </Pressable>
+        </PressableScale>
       )}
 
       {post.poll ? <PollBlock post={post} canAnswer={canInteract} /> : null}
@@ -154,12 +156,14 @@ export const PostCard: React.FC<PostCardProps> = ({
 };
 
 /** The small label above a post's body, for kinds that are not a plain post. */
-const KIND_META: Partial<Record<Post['type'], { label: string; icon: React.ComponentType<{ size: number; color: string }>; color: string }>> = {
-  POLL: { label: 'Poll', icon: ChartNoAxesColumn, color: COLORS.grantText },
-  QUIZ: { label: 'MCQ Quiz', icon: ListChecks, color: COLORS.grantText },
-  MEETUP: { label: 'Anyone up for?', icon: Hand, color: COLORS.unilife },
-  TEAM: { label: 'Looking for teammates', icon: UsersRound, color: COLORS.unilearn },
-  HACKATHON: { label: 'Hackathon team', icon: Trophy, color: COLORS.unilearn },
+const KIND_META: Partial<
+  Record<Post['type'], { label: string; icon: React.ComponentType<{ size: number; color: string }>; tone: keyof Palette }>
+> = {
+  POLL: { label: 'Poll', icon: ChartNoAxesColumn, tone: 'noticeForeground' },
+  QUIZ: { label: 'MCQ Quiz', icon: ListChecks, tone: 'noticeForeground' },
+  MEETUP: { label: 'Anyone up for?', icon: Hand, tone: 'unilife' },
+  TEAM: { label: 'Looking for teammates', icon: UsersRound, tone: 'unilearn' },
+  HACKATHON: { label: 'Hackathon team', icon: Trophy, tone: 'unilearn' },
 };
 
 /** Text for the system share sheet. A confession is shared without any name. */

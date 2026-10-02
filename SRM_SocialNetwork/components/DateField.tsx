@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { formatDateOnly } from '../lib/format';
 import { toDateOnly } from '../lib/profileValidation';
+import { useTheme } from '../theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ROW_HEIGHT = 42;
@@ -45,6 +45,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   initialDate,
   className = 'mb-3.5',
 }) => {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
@@ -86,7 +87,7 @@ export const DateField: React.FC<DateFieldProps> = ({
 
   return (
     <View className={className}>
-      <Text className="mb-1.5 text-xs font-bold text-[#5E4B40]">{label}</Text>
+      <Text className="mb-1.5 text-xs font-bold text-subtle">{label}</Text>
       <Pressable
         className={cn(
           'bg-card active:bg-secondary/60 h-[46px] flex-row items-center gap-2 rounded-2xl border px-3.5',
@@ -96,7 +97,7 @@ export const DateField: React.FC<DateFieldProps> = ({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value ? formatDateOnly(value) : 'not set'}`}
       >
-        <CalendarDays size={16} color={COLORS.mutedText} />
+        <CalendarDays size={16} color={colors.mutedForeground} />
         <Text className={cn('text-sm font-medium', !value && 'text-muted-foreground')}>
           {value ? formatDateOnly(value) : 'Choose a date'}
         </Text>
@@ -123,7 +124,7 @@ export const DateField: React.FC<DateFieldProps> = ({
           <Text
             className={cn(
               'my-2 text-center text-[13px] font-semibold',
-              outOfRange ? 'text-destructive' : 'text-[#5E4B40]',
+              outOfRange ? 'text-destructive' : 'text-subtle',
             )}
           >
             {outOfRange ? 'That date is outside the allowed range' : formatDateOnly(toDateOnly(draft))}
@@ -188,7 +189,7 @@ function Column({
               accessibilityState={{ selected: active }}
               accessibilityLabel={`${label} ${render(item)}`}
             >
-              <Text className={cn('text-sm', active && 'font-bold text-white')}>{render(item)}</Text>
+              <Text className={cn('text-sm', active && 'text-primary-foreground font-bold')}>{render(item)}</Text>
             </Pressable>
           );
         }}

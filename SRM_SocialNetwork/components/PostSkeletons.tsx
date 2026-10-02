@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS } from '../constants/theme';
 import type { ImageAspect, PostSection } from '../types';
 import { Bone, SkeletonBlock, skeletonStyles } from './Skeleton';
 
@@ -26,7 +25,7 @@ function AuthorBones() {
 
 function ActionBones() {
   return (
-    <View style={[skeletonStyles.row, styles.actions]}>
+    <View className="border-border/50" style={[skeletonStyles.row, styles.actions]}>
       <Bone width={42} height={20} radius={10} />
       <Bone width={42} height={20} radius={10} style={styles.gap12h} />
       <Bone width={96} height={20} radius={10} style={styles.gap12h} />
@@ -38,7 +37,7 @@ function ActionBones() {
 
 function PostCardBones({ kind, aspect }: { kind: PostSkeletonKind; aspect: ImageAspect }) {
   return (
-    <View style={styles.card}>
+    <View className="bg-card border-border" style={styles.card}>
       <AuthorBones />
       {kind === 'image' ? (
         <>
@@ -107,7 +106,7 @@ export function FeedSkeleton({ section }: { section: PostSection }) {
 export function LoadMoreSkeleton() {
   return (
     <SkeletonBlock label="Loading more posts" style={styles.loadMore}>
-      <View style={[styles.card, styles.slimCard]}>
+      <View className="bg-card border-border" style={[styles.card, styles.slimCard]}>
         <AuthorBones />
         <Bone width="75%" height={12} />
       </View>
@@ -121,7 +120,7 @@ export function CommentsSkeleton({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }, (_, index) => (
         <View key={index} style={styles.commentRow}>
           <Bone width={34} height={34} radius={17} />
-          <View style={styles.commentBody}>
+          <View className="bg-card border-border" style={styles.commentBody}>
             <View style={skeletonStyles.row}>
               <Bone width="40%" height={11} />
               <View style={{ flex: 1 }} />
@@ -150,13 +149,12 @@ export function SectionHeaderSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  // Colours come from classes (bg-card / border-border) so they follow the theme.
   card: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: COLORS.borderBeige,
   },
   slimCard: { paddingBottom: 18 },
   author: { marginBottom: 10 },
@@ -166,17 +164,14 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: `${COLORS.borderBeige}80`,
   },
   loadMore: { marginBottom: 8 },
   commentRow: { flexDirection: 'row', marginBottom: 16 },
   commentBody: {
     flex: 1,
     marginLeft: 10,
-    backgroundColor: COLORS.cardBackground,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.borderBeige,
     padding: 12,
   },
   headerBlock: { paddingHorizontal: 16, paddingTop: 12 },

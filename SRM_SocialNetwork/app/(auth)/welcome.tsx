@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useUniversities } from '../../hooks/useMeta';
+import { useTheme } from '../../theme';
 
 /**
  * First screen for anyone signed out. Everything after it is one path: email -> code ->
@@ -17,6 +17,7 @@ import { useUniversities } from '../../hooks/useMeta';
  * email domain -> the app.
  */
 export default function WelcomeScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { sessionExpired } = useAuth();
   const { data: universities } = useUniversities();
@@ -26,7 +27,7 @@ export default function WelcomeScreen() {
     <SafeAreaView className="bg-background flex-1">
       <ScrollView contentContainerClassName="grow justify-center p-6" showsVerticalScrollIndicator={false}>
         <View className="bg-primary h-[68px] w-[68px] items-center justify-center self-center rounded-[22px] shadow-lg shadow-black/20">
-          <GraduationCap size={34} color={COLORS.whiteText} />
+          <GraduationCap size={34} color={colors.primaryForeground} />
         </View>
         <Text className="text-secondary-foreground mt-3.5 text-center text-[30px] font-bold tracking-tight">
           Uni<Text className="text-brand text-[30px] font-bold">Connect</Text>
@@ -35,12 +36,12 @@ export default function WelcomeScreen() {
           VERIFIED ACADEMIC NETWORK
         </Text>
         {universityName ? (
-          <Text className="mt-2.5 text-center text-[12.5px] text-[#5E4B40]">{universityName}</Text>
+          <Text className="mt-2.5 text-center text-[12.5px] text-subtle">{universityName}</Text>
         ) : null}
 
         {sessionExpired && (
-          <View className="mt-4 rounded-xl border border-[#F5DCA8] bg-[#FCEFD9] p-3">
-            <Text className="text-xs font-semibold text-[#6E390A]">
+          <View className="mt-4 rounded-xl border border-notice-border bg-notice p-3">
+            <Text className="text-xs font-semibold text-notice-foreground">
               Your session expired. Sign in again to continue.
             </Text>
           </View>
@@ -55,7 +56,7 @@ export default function WelcomeScreen() {
           accessibilityLabel="Continue with university email"
         >
           <Text className="text-[14.5px] font-bold">Continue with university email</Text>
-          <ArrowRight size={17} color={COLORS.whiteText} />
+          <ArrowRight size={17} color={colors.primaryForeground} />
         </Button>
         <Text className="text-muted-foreground mt-2.5 text-center text-[11px]">
           No passwords. We send a one-time code to your inbox.

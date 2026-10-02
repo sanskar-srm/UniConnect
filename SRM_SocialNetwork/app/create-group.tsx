@@ -11,11 +11,11 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
-import { COLORS } from '../constants/theme';
 import { useAddGroupMembers, useConversation, useCreateGroup } from '../hooks/useChat';
 import { ApiError } from '../lib/api';
 import { firstName } from '../lib/format';
 import type { UserCard } from '../types';
+import { useTheme } from '../theme';
 
 const MIN_OTHER_MEMBERS = 2;
 const MAX_GROUP_MEMBERS = 50;
@@ -25,6 +25,7 @@ const MAX_GROUP_MEMBERS = 50;
  * adds people to an existing group instead (owner only - the server enforces that).
  */
 export default function CreateGroupScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { conversationId } = useLocalSearchParams<{ conversationId?: string }>();
   const addMode = Boolean(conversationId);
@@ -111,7 +112,7 @@ export default function CreateGroupScreen() {
             <Input
               className="bg-card h-[46px] rounded-2xl px-3.5 text-sm font-semibold sm:h-[46px]"
               placeholder="Group name"
-              placeholderTextColor={COLORS.mutedText}
+              placeholderTextColor={colors.mutedForeground}
               value={name}
               onChangeText={setName}
               maxLength={80}
@@ -137,8 +138,8 @@ export default function CreateGroupScreen() {
                   onPress={() => toggle(person)}
                   accessibilityLabel={`Remove ${person.fullName}`}
                 >
-                  <Text className="text-xs font-bold text-white">{firstName(person.fullName)}</Text>
-                  <X size={12} color={COLORS.whiteText} />
+                  <Text className="text-primary-foreground text-xs font-bold">{firstName(person.fullName)}</Text>
+                  <X size={12} color={colors.primaryForeground} />
                 </Pressable>
               ))}
             </ScrollView>
@@ -163,7 +164,7 @@ export default function CreateGroupScreen() {
                   selected.has(person.id) ? 'bg-brand border-brand' : 'border-border',
                 )}
               >
-                {selected.has(person.id) && <Check size={13} color={COLORS.whiteText} />}
+                {selected.has(person.id) && <Check size={13} color={colors.onAccent} />}
               </View>
             )
           }

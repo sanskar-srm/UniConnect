@@ -4,10 +4,10 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { useAnswerQuiz, useVotePoll } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
 import type { Post, PostOption } from '../types';
+import { useTheme } from '../theme';
 
 function percent(count: number | null, total: number): number {
   if (!count || total === 0) return 0;
@@ -30,20 +30,21 @@ function ResultRow({
   tone: 'neutral' | 'mine' | 'correct' | 'wrong';
   marker?: React.ReactNode;
 }) {
+  const { colors } = useTheme();
   const share = percent(option.voteCount, total);
   const barColor =
     tone === 'correct'
-      ? COLORS.successGreen
+      ? colors.success
       : tone === 'wrong'
-        ? COLORS.errorRed
+        ? colors.destructive
         : tone === 'mine'
-          ? COLORS.accentOrange
-          : COLORS.borderBeige;
+          ? colors.brand
+          : colors.input;
 
   return (
     <View
       className={cn(
-        'border-border mb-2 overflow-hidden rounded-xl border bg-[#FCFAF7]',
+        'border-border mb-2 overflow-hidden rounded-xl border bg-background',
         tone === 'correct' && 'border-success/50',
         tone === 'wrong' && 'border-destructive/45',
       )}
@@ -58,7 +59,7 @@ function ResultRow({
         <Text className={cn('flex-1 text-[13.5px]', tone !== 'neutral' && 'font-bold')} numberOfLines={3}>
           {option.text}
         </Text>
-        <Text className="text-[12.5px] font-bold text-[#5E4B40]">{share}%</Text>
+        <Text className="text-[12.5px] font-bold text-subtle">{share}%</Text>
       </View>
     </View>
   );
@@ -71,6 +72,7 @@ const CHOICE = 'mb-2 flex-row items-center justify-between gap-2.5 rounded-xl bo
  * server does not send them), only the total - so nothing on screen can nudge the vote.
  */
 export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean }) {
+  const { colors } = useTheme();
   const poll = post.poll!;
   const vote = useVotePoll();
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
               total={poll.totalVotes}
               tone={option.id === poll.myVoteOptionId ? 'mine' : 'neutral'}
               marker={
-                option.id === poll.myVoteOptionId ? <Check size={14} color={COLORS.accentOrange} strokeWidth={3} /> : null
+                option.id === poll.myVoteOptionId ? <Check size={14} color={colors.brand} strokeWidth={3} /> : null
               }
             />
           ))
@@ -104,7 +106,7 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
               key={option.id}
               className={cn(
                 CHOICE,
-                'border-border active:border-brand active:bg-brand/5 bg-[#FCFAF7]',
+                'border-border active:border-brand active:bg-brand/5 bg-background',
                 (!canAnswer || vote.isPending) && 'opacity-60',
               )}
               onPress={() => choose(option.id)}
@@ -113,7 +115,7 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
               accessibilityLabel={`Vote for ${option.text}`}
             >
               <Text className="shrink text-[13.5px]">{option.text}</Text>
-              {pendingOption === option.id ? <ActivityIndicator size="small" color={COLORS.accentOrange} /> : null}
+              {pendingOption === option.id ? <ActivityIndicator size="small" color={colors.brand} /> : null}
             </Pressable>
           ))}
 
@@ -137,6 +139,7 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
  * the server marks the attempt and only its reply reveals the correct option.
  */
 export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean }) {
+  const { colors } = useTheme();
   const quiz = post.quiz!;
   const answer = useAnswerQuiz();
   const [selected, setSelected] = useState<string | null>(null);
@@ -159,13 +162,13 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
           <View
             className={cn(
               'mb-2.5 flex-row items-center gap-2 rounded-xl px-3 py-[9px]',
-              mine.isCorrect ? 'bg-success-soft' : 'bg-[#FDF4F4]',
+              mine.isCorrect ? 'bg-success-soft' : 'bg-destructive-soft',
             )}
           >
             {mine.isCorrect ? (
-              <CircleCheck size={16} color={COLORS.successGreen} />
+              <CircleCheck size={16} color={colors.success} />
             ) : (
-              <CircleX size={16} color={COLORS.errorRed} />
+              <CircleX size={16} color={colors.destructive} />
             )}
             <Text className={cn('flex-1 text-[13px] font-bold', mine.isCorrect ? 'text-success' : 'text-destructive')}>
               {mine.isCorrect ? 'Correct!' : 'Not quite - the correct answer is marked below.'}
@@ -186,9 +189,9 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
               tone={isCorrect ? 'correct' : isMine ? 'wrong' : 'neutral'}
               marker={
                 isCorrect ? (
-                  <CircleCheck size={15} color={COLORS.successGreen} />
+                  <CircleCheck size={15} color={colors.success} />
                 ) : isMine ? (
-                  <CircleX size={15} color={COLORS.errorRed} />
+                  <CircleX size={15} color={colors.destructive} />
                 ) : null
               }
             />
@@ -208,7 +211,7 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
             key={option.id}
             className={cn(
               CHOICE,
-              isSelected ? 'border-brand bg-brand/5' : 'border-border bg-[#FCFAF7]',
+              isSelected ? 'border-brand bg-brand/5' : 'border-border bg-background',
               !canAnswer && 'opacity-60',
             )}
             onPress={() => setSelected(option.id)}
@@ -223,7 +226,7 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
                 isSelected ? 'bg-brand border-brand' : 'border-border',
               )}
             >
-              <Text className={cn('text-[11px] font-bold', isSelected ? 'text-white' : 'text-[#5E4B40]')}>
+              <Text className={cn('text-[11px] font-bold', isSelected ? 'text-on-accent' : 'text-subtle')}>
                 {String.fromCharCode(65 + index)}
               </Text>
             </View>

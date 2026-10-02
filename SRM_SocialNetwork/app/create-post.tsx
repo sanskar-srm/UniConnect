@@ -29,9 +29,8 @@ import { DateField } from '../components/DateField';
 import { FilterChip } from '../components/FilterChip';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
-import { SECTION_META } from '../components/SectionSwitcher';
+import { useSectionMeta } from '../components/SectionSwitcher';
 import { TagPill } from '../components/TagPill';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useCreatePost } from '../hooks/useFeed';
 import { useCategories } from '../hooks/useMeta';
@@ -49,6 +48,7 @@ import type {
   PostSection,
   PostType,
 } from '../types';
+import { useTheme } from '../theme';
 
 const MAX_CONTENT = 5000;
 const MAX_QUESTION = 500;
@@ -125,7 +125,7 @@ function describeError(caught: unknown, fallback: string): string {
 
 /** A section label above a field. */
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">{children}</Text>;
+  return <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-subtle">{children}</Text>;
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
@@ -148,6 +148,7 @@ function Stepper({
   onChange: (value: number) => void;
   label: string;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       className="bg-card border-border flex-row items-center self-start rounded-xl border"
@@ -160,7 +161,7 @@ function Stepper({
         disabled={value <= min}
         accessibilityLabel={`Fewer ${label.toLowerCase()}`}
       >
-        <Minus size={16} color={COLORS.primaryBrown} />
+        <Minus size={16} color={colors.primary} />
       </Button>
       <Text className="min-w-9 text-center text-[15px] font-bold">{value}</Text>
       <Button
@@ -170,7 +171,7 @@ function Stepper({
         disabled={value >= max}
         accessibilityLabel={`More ${label.toLowerCase()}`}
       >
-        <Plus size={16} color={COLORS.primaryBrown} />
+        <Plus size={16} color={colors.primary} />
       </Button>
     </View>
   );
@@ -188,6 +189,7 @@ function ChipInput({
   max: number;
   placeholder: string;
 }) {
+  const { colors } = useTheme();
   const [draft, setDraft] = useState('');
   const add = () => {
     const value = draft.trim().replace(/^#/, '').slice(0, 32);
@@ -200,7 +202,7 @@ function ChipInput({
       <Input
         className={FIELD}
         placeholder={placeholder}
-        placeholderTextColor={COLORS.mutedText}
+        placeholderTextColor={colors.mutedForeground}
         value={draft}
         onChangeText={setDraft}
         onSubmitEditing={add}
@@ -245,7 +247,9 @@ function SegmentOption({
 }) {
   return (
     <Pressable
-      className={cn('min-h-10 flex-1 flex-row items-center justify-center gap-[7px] rounded-[10px]', !active && 'active:bg-secondary')}
+      // `active:` stays unconditional (adding it after mount remounts the view); the selected
+      // option's inline background overrides it.
+      className="active:bg-secondary min-h-10 flex-1 flex-row items-center justify-center gap-[7px] rounded-[10px]"
       style={active ? { backgroundColor: accent } : undefined}
       onPress={onPress}
       accessibilityRole="radio"
@@ -253,12 +257,13 @@ function SegmentOption({
       accessibilityLabel={accessibilityLabel ?? label}
     >
       {children}
-      <Text className={cn('text-[12.5px] font-bold', active ? 'text-white' : 'text-primary')}>{label}</Text>
+      <Text className={cn('text-[12.5px] font-bold', active ? 'text-on-accent' : 'text-primary')}>{label}</Text>
     </Pressable>
   );
 }
 
 export default function CreatePostScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ section?: string }>();
   const { user } = useAuth();
@@ -268,7 +273,7 @@ export default function CreatePostScreen() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   const section: PostSection = sectionFromParam(params.section) ?? getHomeSection();
-  const sectionMeta = SECTION_META[section];
+  const sectionMeta = useSectionMeta(section);
   // Announcements are a faculty tool; the server refuses them from anyone else.
   const canAnnounce = user?.role === 'FACULTY' && user.verificationStatus === 'VERIFIED_FACULTY';
   const types = typesFor(section, canAnnounce);
@@ -524,7 +529,7 @@ export default function CreatePostScreen() {
           className="h-9 min-w-[72px] rounded-full px-[18px]"
           style={{ backgroundColor: sectionMeta.accent }}
         >
-          <Text className="text-[13px] font-bold text-white">Post</Text>
+          <Text className="text-on-accent text-[13px] font-bold">Post</Text>
         </Button>
       </View>
 
@@ -538,7 +543,7 @@ export default function CreatePostScreen() {
             {types.map((item) => {
               const TypeIcon = TYPE_META[item].icon;
               const active = type === item;
-              const activeColor = item === 'ANNOUNCEMENT' ? COLORS.facultyBlue : sectionMeta.accent;
+              const activeColor = item === 'ANNOUNCEMENT' ? colors.faculty : sectionMeta.accent;
               return (
                 <Pressable
                   key={item}
@@ -553,8 +558,8 @@ export default function CreatePostScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                 >
-                  <TypeIcon size={16} color={active ? COLORS.whiteText : COLORS.primaryBrown} />
-                  <Text className={cn('text-[12.5px] font-bold', active ? 'text-white' : 'text-primary')}>
+                  <TypeIcon size={16} color={active ? colors.onAccent : colors.primary} />
+                  <Text className={cn('text-[12.5px] font-bold', active ? 'text-on-accent' : 'text-primary')}>
                     {TYPE_META[item].label}
                   </Text>
                 </Pressable>
@@ -563,9 +568,9 @@ export default function CreatePostScreen() {
           </View>
 
           {type === 'CONFESSION' ? (
-            <View className="mt-3.5 flex-row gap-2 rounded-xl bg-[#F1EEF9] p-3" accessibilityRole="text">
-              <VenetianMask size={16} color={COLORS.confessionInk} />
-              <Text className="flex-1 text-xs leading-[17px] text-[#5B4B8A]">
+            <View className="mt-3.5 flex-row gap-2 rounded-xl bg-confession-soft p-3" accessibilityRole="text">
+              <VenetianMask size={16} color={colors.confession} />
+              <Text className="flex-1 text-xs leading-[17px] text-confession">
                 Your name is never shown to anyone - not in the app, not in what the server sends. Be kind: no names,
                 no harassment, nothing that identifies someone else. You can post up to 5 confessions a day and delete
                 yours at any time.
@@ -664,7 +669,7 @@ export default function CreatePostScreen() {
                   </Pressable>
                 )}
                 {uploadProgress !== null ? (
-                  <View className="absolute bottom-0 left-0 right-0 bg-[#251A14]/65 p-3" accessibilityLiveRegion="polite">
+                  <View className="absolute bottom-0 left-0 right-0 bg-scrim/65 p-3" accessibilityLiveRegion="polite">
                     <Text className="mb-1.5 text-xs font-bold text-white">
                       Uploading {Math.round(uploadProgress * 100)}%
                     </Text>
@@ -684,7 +689,7 @@ export default function CreatePostScreen() {
                   onPress={() => void choosePhoto()}
                   disabled={busy}
                 >
-                  <RefreshCw size={14} color={COLORS.primaryBrown} />
+                  <RefreshCw size={14} color={colors.primary} />
                   <Text className="text-primary text-[12.5px] font-bold">Choose another photo</Text>
                 </Button>
               ) : null}
@@ -747,7 +752,7 @@ export default function CreatePostScreen() {
                           ? 'e.g. Lab moved to Friday'
                           : 'Give your post a headline'
                 }
-                placeholderTextColor={COLORS.mutedText}
+                placeholderTextColor={colors.mutedForeground}
                 value={title}
                 onChangeText={(text) => {
                   setTitle(text);
@@ -801,7 +806,7 @@ export default function CreatePostScreen() {
                                 ? 'Ask a doubt, share a resource, start a discussion...'
                                 : "What's happening on campus?"
             }
-            placeholderTextColor={COLORS.mutedText}
+            placeholderTextColor={colors.mutedForeground}
             value={content}
             onChangeText={(text) => {
               setContent(text);
@@ -841,7 +846,7 @@ export default function CreatePostScreen() {
               <Input
                 className={FIELD}
                 placeholder="e.g. Main ground, Block A canteen"
-                placeholderTextColor={COLORS.mutedText}
+                placeholderTextColor={colors.mutedForeground}
                 value={location}
                 onChangeText={setLocation}
                 maxLength={120}
@@ -951,7 +956,7 @@ export default function CreatePostScreen() {
                         hitSlop={8}
                       >
                         {isCorrect ? (
-                          <CircleCheck size={22} color={COLORS.successGreen} />
+                          <CircleCheck size={22} color={colors.success} />
                         ) : (
                           <View className="border-border h-5 w-5 rounded-full border-2" />
                         )}
@@ -963,7 +968,7 @@ export default function CreatePostScreen() {
                         isCorrect && 'border-success/60',
                       )}
                       placeholder={`Option ${index + 1}`}
-                      placeholderTextColor={COLORS.mutedText}
+                      placeholderTextColor={colors.mutedForeground}
                       value={option.text}
                       onChangeText={(text) => setOptionText(option.key, text)}
                       maxLength={MAX_OPTION}
@@ -978,7 +983,7 @@ export default function CreatePostScreen() {
                         hitSlop={8}
                         className="rounded-full"
                       >
-                        <X size={16} color={COLORS.mutedText} />
+                        <X size={16} color={colors.mutedForeground} />
                       </Button>
                     ) : null}
                   </View>
@@ -991,7 +996,7 @@ export default function CreatePostScreen() {
                   className="border-border h-9 self-start rounded-full border px-3"
                   onPress={addOption}
                 >
-                  <Plus size={15} color={COLORS.primaryBrown} />
+                  <Plus size={15} color={colors.primary} />
                   <Text className="text-primary text-[12.5px] font-bold">Add option</Text>
                 </Button>
               ) : null}
@@ -1011,7 +1016,7 @@ export default function CreatePostScreen() {
               <Input
                 className={FIELD}
                 placeholder="Add a tag and press enter"
-                placeholderTextColor={COLORS.mutedText}
+                placeholderTextColor={colors.mutedForeground}
                 value={tagDraft}
                 onChangeText={setTagDraft}
                 onSubmitEditing={addTag}
@@ -1031,7 +1036,7 @@ export default function CreatePostScreen() {
           ) : null}
 
           {error && (
-            <View className="mt-3.5 rounded-xl border border-[#E8C9C9] bg-[#FDF4F4] p-2.5">
+            <View className="mt-3.5 rounded-xl border border-destructive/30 bg-destructive-soft p-2.5">
               <Text className="text-destructive text-xs">{error}</Text>
             </View>
           )}

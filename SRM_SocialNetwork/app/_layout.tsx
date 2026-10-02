@@ -15,7 +15,7 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { RealtimeProvider } from '../context/RealtimeContext';
 import { useReactQueryAppState } from '../hooks/useReactQueryNative';
 import { queryClient } from '../lib/queryClient';
-import { ThemeProvider, typography, useTheme } from '../theme';
+import { fontFamily, ThemeProvider, typography, useTheme } from '../theme';
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -150,8 +150,8 @@ function AppToaster() {
       swipeToDismissDirection="left"
       toastOptions={{
         style: { backgroundColor: colors.elevated, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
-        titleStyle: { color: colors.foreground, fontFamily: 'Inter', fontWeight: '600' },
-        descriptionStyle: { color: colors.mutedForeground, fontFamily: 'Inter' },
+        titleStyle: { color: colors.foreground, fontFamily, fontWeight: '600' },
+        descriptionStyle: { color: colors.mutedForeground, fontFamily },
       }}
     />
   );
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   splashText: {
     ...typography.bodyStrong,
     marginTop: 14,
-    fontFamily: 'Inter',
+    fontFamily,
     letterSpacing: 0.5,
   },
 });

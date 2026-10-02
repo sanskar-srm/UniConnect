@@ -50,7 +50,8 @@ module.exports = {
       },
       fontFamily: {
         // Inter is linked natively as one family; weights come from font-medium / -bold etc.
-        sans: ['Inter'],
+        // Native uses the first entry (the linked family); web gets the fallback stack.
+        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       borderRadius: {
         lg: '12px',

@@ -9,28 +9,53 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { COLORS, FONTS } from '../constants/theme';
+import { haptics } from '../lib/haptics';
+import { useTheme, type Palette } from '../theme';
+import { fontFamily, palettes, typography } from '../theme/tokens';
 import type { PostSection } from '../types';
 
-export const SECTION_META: Record<
-  PostSection,
-  {
-    label: string;
-    subtitle: string;
-    accent: string;
-    soft: string;
-    icon: React.ComponentType<{ size: number; color: string }>;
-  }
-> = {
-  UNILIFE: { label: 'UniLife', subtitle: 'Campus life', accent: COLORS.unilife, soft: COLORS.unilifeSoft, icon: Sparkles },
+interface SectionMeta {
+  label: string;
+  subtitle: string;
+  /** Palette keys of this half's accent and its soft tint. */
+  tone: 'unilife' | 'unilearn';
+  softTone: 'unilifeSoft' | 'unilearnSoft';
+  /** Light-scheme values, kept for existing callers - prefer `useSectionMeta()`. */
+  accent: string;
+  soft: string;
+  icon: React.ComponentType<{ size: number; color: string }>;
+}
+
+export const SECTION_META: Record<PostSection, SectionMeta> = {
+  UNILIFE: {
+    label: 'UniLife',
+    subtitle: 'Campus life',
+    tone: 'unilife',
+    softTone: 'unilifeSoft',
+    accent: palettes.light.unilife,
+    soft: palettes.light.unilifeSoft,
+    icon: Sparkles,
+  },
   UNILEARN: {
     label: 'UniLearn',
     subtitle: 'Study & teams',
-    accent: COLORS.unilearn,
-    soft: COLORS.unilearnSoft,
+    tone: 'unilearn',
+    softTone: 'unilearnSoft',
+    accent: palettes.light.unilearn,
+    soft: palettes.light.unilearnSoft,
     icon: GraduationCap,
   },
 };
+
+function resolve(meta: SectionMeta, colors: Palette): SectionMeta {
+  return { ...meta, accent: colors[meta.tone], soft: colors[meta.softTone] };
+}
+
+/** A half's label, icon and accent colours for the current light / dark scheme. */
+export function useSectionMeta(section: PostSection): SectionMeta {
+  const { colors } = useTheme();
+  return resolve(SECTION_META[section], colors);
+}
 
 const ORDER: PostSection[] = ['UNILIFE', 'UNILEARN'];
 const FULL_HEIGHT = 58;
@@ -58,6 +83,7 @@ interface SectionSwitcherProps {
  */
 export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherProps) {
   const reduceMotion = useReducedMotion();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const [focused, setFocused] = useState<PostSection | null>(null);
   const index = ORDER.indexOf(value);
@@ -76,7 +102,7 @@ export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherPro
   const pillStyle = useAnimatedStyle(() => ({
     width: Math.max(half - 4, 0),
     transform: [{ translateX: position.value * half }],
-    backgroundColor: interpolateColor(position.value, [0, 1], [COLORS.unilife, COLORS.unilearn]),
+    backgroundColor: interpolateColor(position.value, [0, 1], [colors.unilife, colors.unilearn]),
   }));
   const heightStyle = useAnimatedStyle(() => ({
     height: interpolate(slim.value, [0, 1], [FULL_HEIGHT, COMPACT_HEIGHT]),
@@ -106,14 +132,14 @@ export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherPro
 
   return (
     <Animated.View
-      style={[styles.track, heightStyle]}
+      style={[styles.track, { backgroundColor: colors.card, borderColor: colors.border }, heightStyle]}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width - 8)}
       accessibilityRole="tablist"
       {...webKeys}
     >
       {width > 0 ? <Animated.View pointerEvents="none" style={[styles.pill, pillStyle]} /> : null}
       {ORDER.map((section) => {
-        const meta = SECTION_META[section];
+        const meta = resolve(SECTION_META[section], colors);
         const active = section === value;
         const Icon = meta.icon;
         const webAria =
@@ -121,8 +147,11 @@ export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherPro
         return (
           <Pressable
             key={section}
-            style={[styles.tab, focused === section && styles.tabFocused]}
-            onPress={() => onChange(section)}
+            style={[styles.tab, focused === section && [styles.tabFocused, { borderColor: colors.ring }]]}
+            onPress={() => {
+              if (!active) haptics.selection();
+              onChange(section);
+            }}
             onFocus={() => setFocused(section)}
             onBlur={() => setFocused((current) => (current === section ? null : current))}
             accessibilityRole="tab"
@@ -130,11 +159,15 @@ export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherPro
             accessibilityLabel={`${meta.label}, ${meta.subtitle}`}
             {...webAria}
           >
-            <Icon size={compact ? 16 : 18} color={active ? COLORS.whiteText : meta.accent} />
+            <Icon size={compact ? 16 : 18} color={active ? colors.onAccent : meta.accent} />
             <View style={styles.tabText}>
-              <Text style={[styles.label, { color: active ? COLORS.whiteText : COLORS.darkText }]}>{meta.label}</Text>
+              <Text style={[styles.label, { color: active ? colors.onAccent : colors.foreground }]}>{meta.label}</Text>
               <Animated.Text
-                style={[styles.subtitle, { color: active ? 'rgba(255,255,255,0.85)' : COLORS.mutedText }, subtitleStyle]}
+                style={[
+                  styles.subtitle,
+                  { color: active ? colors.onAccent : colors.mutedForeground, opacity: active ? 0.85 : 1 },
+                  subtitleStyle,
+                ]}
                 numberOfLines={1}
               >
                 {meta.subtitle}
@@ -150,10 +183,8 @@ export function SectionSwitcher({ value, onChange, compact }: SectionSwitcherPro
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: COLORS.borderBeige,
     padding: 4,
     overflow: 'hidden',
   },
@@ -162,8 +193,8 @@ const styles = StyleSheet.create({
     top: 4,
     bottom: 4,
     left: 4,
-    borderRadius: 14,
-    shadowColor: COLORS.primaryDark,
+    borderRadius: 16,
+    shadowColor: '#1A120D',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
     shadowRadius: 6,
@@ -175,10 +206,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 14,
+    borderRadius: 16,
   },
-  tabFocused: { borderWidth: 2, borderColor: COLORS.primaryDark },
+  tabFocused: { borderWidth: 2 },
   tabText: { alignItems: 'flex-start' },
-  label: { fontSize: 14.5, fontWeight: FONTS.bold as any, letterSpacing: -0.2 },
-  subtitle: { fontSize: 10.5, fontWeight: FONTS.medium as any, overflow: 'hidden' },
+  label: { fontFamily, fontSize: 14.5, fontWeight: '700', letterSpacing: -0.2 },
+  subtitle: { fontFamily, fontSize: typography.overline.fontSize, fontWeight: '500', overflow: 'hidden' },
 });

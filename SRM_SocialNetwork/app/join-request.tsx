@@ -14,16 +14,16 @@ import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
 import { PostCardSkeleton } from '../components/PostSkeletons';
 import { ErrorState } from '../components/StateViews';
-import { COLORS } from '../constants/theme';
 import { usePost } from '../hooks/useComments';
 import { useRequestToJoin } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
+import { useTheme } from '../theme';
 
 const MAX_MESSAGE = 500;
 const MAX_SKILLS = 10;
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <Label className="mb-2 mt-[18px] text-xs font-bold tracking-[0.3px] text-[#5E4B40]">{children}</Label>;
+  return <Label className="mb-2 mt-[18px] text-xs font-bold tracking-[0.3px] text-subtle">{children}</Label>;
 }
 
 /**
@@ -32,6 +32,7 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
  * private (email, phone) is shared - once accepted, you can message each other in the app.
  */
 export default function JoinRequestScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const postQuery = usePost(postId);
@@ -131,7 +132,7 @@ export default function JoinRequestScreen() {
                   ? 'Say what you would bring to the team, and how to reach you in the app.'
                   : 'Say which part you can take on and what you have built before.'
               }
-              placeholderTextColor={COLORS.mutedText}
+              placeholderTextColor={colors.mutedForeground}
               value={message}
               onChangeText={(text) => {
                 setMessage(text);
@@ -158,8 +159,8 @@ export default function JoinRequestScreen() {
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: on }}
                     >
-                      {on ? <Check size={13} color={COLORS.whiteText} /> : null}
-                      <Text className={cn('text-[12.5px] font-semibold', on ? 'text-white' : 'text-unilearn')}>
+                      {on ? <Check size={13} color={colors.onAccent} /> : null}
+                      <Text className={cn('text-[12.5px] font-semibold', on ? 'text-on-accent' : 'text-unilearn')}>
                         {skill}
                       </Text>
                     </Pressable>
@@ -177,8 +178,8 @@ export default function JoinRequestScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${skill}`}
                   >
-                    <Text className="text-[12.5px] font-semibold text-white">{skill}</Text>
-                    <X size={12} color={COLORS.whiteText} />
+                    <Text className="text-on-accent text-[12.5px] font-semibold">{skill}</Text>
+                    <X size={12} color={colors.onAccent} />
                   </Pressable>
                 ))}
               </View>
@@ -186,7 +187,7 @@ export default function JoinRequestScreen() {
             <Input
               className="bg-card h-11 rounded-xl px-3.5 text-[13px] sm:h-11"
               placeholder="Add another skill and press enter"
-              placeholderTextColor={COLORS.mutedText}
+              placeholderTextColor={colors.mutedForeground}
               value={extraDraft}
               onChangeText={setExtraDraft}
               onSubmitEditing={addExtra}

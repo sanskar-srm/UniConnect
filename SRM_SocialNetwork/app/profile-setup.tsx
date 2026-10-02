@@ -7,8 +7,8 @@ import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { FormSkeleton } from '../components/ListSkeletons';
 import { ProfileForm } from '../components/ProfileForm';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../theme';
 
 /**
  * Registration: the step between verifying the email code and the app. The root layout
@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
  * the tabs once the save lands, so this screen never navigates itself.
  */
 export default function ProfileSetupScreen() {
+  const { colors } = useTheme();
   const { user, signOut } = useAuth();
 
   if (!user) {
@@ -46,9 +47,9 @@ export default function ProfileSetupScreen() {
           size="icon"
           onPress={() => void signOut()}
           accessibilityLabel="Sign out"
-          className="h-[38px] w-[38px] rounded-full border-[#E8C9C9] bg-[#FDF4F4] sm:h-[38px] sm:w-[38px]"
+          className="h-[38px] w-[38px] rounded-full border-destructive/30 bg-destructive-soft sm:h-[38px] sm:w-[38px]"
         >
-          <LogOut size={15} color={COLORS.errorRed} />
+          <LogOut size={15} color={colors.destructive} />
         </Button>
       </View>
 

@@ -14,18 +14,19 @@ import { RequestCardsSkeleton } from '../../components/ListSkeletons';
 import { useOpenProfile } from '../../components/PostCard';
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { COLORS } from '../../constants/theme';
 import { usePost } from '../../hooks/useComments';
 import { useAnswerJoinRequest, useJoinRequests } from '../../hooks/useFeed';
 import { ApiError } from '../../lib/api';
 import { displayName, timeAgo } from '../../lib/format';
 import type { JoinRequest } from '../../types';
+import { useTheme } from '../../theme';
 
 /**
  * The author's requests for one teammate call / hackathon team: pending first. Accepting adds
  * the person to the team (the post closes itself when it is full); declining just answers.
  */
 export default function JoinRequestsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const postQuery = usePost(postId);
@@ -60,7 +61,7 @@ export default function JoinRequestsScreen() {
         </View>
       </Pressable>
 
-      <Text className="mt-2.5 text-[13.5px] leading-[19px] text-[#5E4B40]">{item.message}</Text>
+      <Text className="mt-2.5 text-[13.5px] leading-[19px] text-subtle">{item.message}</Text>
       {item.skills.length > 0 ? (
         <View className="mt-2 flex-row flex-wrap gap-1.5">
           {item.skills.map((skill) => (
@@ -81,8 +82,8 @@ export default function JoinRequestsScreen() {
             loading={answering === item.id && answer.variables?.accept === false}
             accessibilityLabel={`Decline ${item.applicant.fullName}`}
           >
-            <X size={15} color={COLORS.secondaryText} />
-            <Text className="text-[13px] font-bold text-[#5E4B40]">Decline</Text>
+            <X size={15} color={colors.subtleForeground} />
+            <Text className="text-[13px] font-bold text-subtle">Decline</Text>
           </Button>
           <Button
             variant="unilearn"
@@ -92,7 +93,7 @@ export default function JoinRequestsScreen() {
             loading={answering === item.id && answer.variables?.accept === true}
             accessibilityLabel={`Accept ${item.applicant.fullName}`}
           >
-            <Check size={15} color={COLORS.whiteText} />
+            <Check size={15} color={colors.onAccent} />
             <Text className="text-[13px] font-bold">Accept</Text>
           </Button>
         </View>
@@ -136,7 +137,7 @@ export default function JoinRequestsScreen() {
             <ErrorState error={requestsQuery.error} onRetry={() => void requestsQuery.refetch()} />
           ) : (
             <EmptyState
-              icon={<Inbox size={28} color={COLORS.mutedText} />}
+              icon={<Inbox size={28} color={colors.mutedForeground} />}
               title="No requests yet"
               subtitle="When someone asks to join, they show up here."
             />

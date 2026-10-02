@@ -14,12 +14,12 @@ import { FilterChip } from '../../components/FilterChip';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { ConversationListSkeleton, LoadMoreRowSkeleton } from '../../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useConversations, useMessageRequests } from '../../hooks/useChat';
 import { chatListTime, firstName, roleLabel } from '../../lib/format';
 import type { ConversationSummary } from '../../types';
+import { useTheme } from '../../theme';
 
 const FILTERS = ['All', 'Direct', 'Groups', 'Unread'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -31,7 +31,7 @@ function displayName(chat: ConversationSummary): string {
 function CountBadge({ count }: { count: number }) {
   return (
     <Badge className="bg-brand min-w-[18px] border-transparent px-1.5 py-px">
-      <Text className="text-[10px] font-bold text-white">{count > 99 ? '99+' : count}</Text>
+      <Text className="text-[10px] font-bold text-on-accent">{count > 99 ? '99+' : count}</Text>
     </Badge>
   );
 }
@@ -46,6 +46,7 @@ const ChatRow = memo(function ChatRow({
   myId: string | undefined;
   onOpen: (chatId: string) => void;
 }) {
+  const { colors } = useTheme();
   const isGroup = chat.type === 'GROUP';
   const unread = chat.unreadCount > 0;
   const last = chat.lastMessage;
@@ -68,8 +69,8 @@ const ChatRow = memo(function ChatRow({
     >
       <View className="mr-3">
         {isGroup ? (
-          <View className="border-border h-[46px] w-[46px] items-center justify-center rounded-full border bg-[#EAE1D7]">
-            <Users size={18} color={COLORS.primaryDark} />
+          <View className="border-border h-[46px] w-[46px] items-center justify-center rounded-full border bg-secondary">
+            <Users size={18} color={colors.secondaryForeground} />
           </View>
         ) : (
           <Avatar name={displayName(chat)} uri={chat.otherUser?.avatarUrl} size={46} role={chat.otherUser?.role} />
@@ -102,7 +103,7 @@ const ChatRow = memo(function ChatRow({
 
         <View className="mt-1 flex-row items-center justify-between">
           <Text
-            className={cn('mr-2 flex-1 text-[12.5px]', unread ? 'text-foreground font-bold' : 'text-[#5E4B40]')}
+            className={cn('mr-2 flex-1 text-[12.5px]', unread ? 'text-foreground font-bold' : 'text-subtle')}
             numberOfLines={1}
           >
             {preview}
@@ -115,6 +116,7 @@ const ChatRow = memo(function ChatRow({
 });
 
 export default function ChatsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const { onScrollHandler } = useNavbarScroll();
@@ -169,22 +171,22 @@ export default function ChatsScreen() {
   // Only shown while someone is waiting on a reply; the incoming box holds PENDING requests only.
   const listHeader = requestCount > 0 ? (
     <Pressable
-      className="mb-3.5 flex-row items-center gap-2.5 rounded-2xl border border-[#F5DCA8] bg-[#FCEFD9] p-3 active:opacity-85"
+      className="mb-3.5 flex-row items-center gap-2.5 rounded-2xl border border-notice-border bg-notice p-3 active:opacity-85"
       onPress={() => router.push('/message-requests')}
       accessibilityRole="button"
       accessibilityLabel="Open message requests"
     >
       <View className="bg-card h-[34px] w-[34px] items-center justify-center rounded-full">
-        <Inbox size={17} color={COLORS.primaryBrown} />
+        <Inbox size={17} color={colors.primary} />
       </View>
       <View className="flex-1">
-        <Text className="text-[13.5px] font-bold text-[#6E390A]">Message requests</Text>
-        <Text className="mt-px text-[11.5px] text-[#6E390A]">
+        <Text className="text-[13.5px] font-bold text-notice-foreground">Message requests</Text>
+        <Text className="mt-px text-[11.5px] text-notice-foreground">
           {`${requestCount} ${requestCount === 1 ? 'person wants' : 'people want'} to message you`}
         </Text>
       </View>
       <CountBadge count={requestCount} />
-      <ChevronRight size={18} color={COLORS.mutedText} />
+      <ChevronRight size={18} color={colors.mutedForeground} />
     </Pressable>
   ) : null;
 
@@ -196,12 +198,12 @@ export default function ChatsScreen() {
   } else if (conversations.length === 0) {
     emptyState = (
       <EmptyState
-        icon={<MessageCircle size={28} color={COLORS.mutedText} />}
+        icon={<MessageCircle size={28} color={colors.mutedForeground} />}
         title="No conversations yet"
         subtitle="Find a classmate or faculty member and send them a message request, or start a group."
         action={
           <Button size="sm" onPress={openSearch}>
-            <Search size={14} color={COLORS.whiteText} />
+            <Search size={14} color={colors.primaryForeground} />
             <Text className="font-bold">Find people</Text>
           </Button>
         }
@@ -210,7 +212,7 @@ export default function ChatsScreen() {
   } else {
     emptyState = (
       <EmptyState
-        icon={<MessageCircle size={28} color={COLORS.mutedText} />}
+        icon={<MessageCircle size={28} color={colors.mutedForeground} />}
         title="No conversations found"
         subtitle={searchQuery ? 'Try a different name or keyword.' : `Nothing under "${activeFilter}" yet.`}
       />
@@ -236,19 +238,19 @@ export default function ChatsScreen() {
               accessibilityLabel="Start new conversation"
               className="shadow-brand/40 h-9 w-9 rounded-full shadow-md sm:h-9 sm:w-9"
             >
-              <Plus size={18} color={COLORS.whiteText} />
+              <Plus size={18} color={colors.onAccent} />
             </Button>
           </View>
 
           {/* Search Bar */}
           <View className="mx-4 mt-3 justify-center">
             <View pointerEvents="none" className="absolute left-3 z-10">
-              <Search size={16} color={COLORS.mutedText} />
+              <Search size={16} color={colors.mutedForeground} />
             </View>
             <Input
               className="bg-card h-10 rounded-xl pl-9 text-[13px] shadow-none sm:h-10"
               placeholder="Search your conversations..."
-              placeholderTextColor={COLORS.mutedText}
+              placeholderTextColor={colors.mutedForeground}
               value={searchQuery}
               onChangeText={setSearchQuery}
               clearButtonMode="while-editing"
@@ -287,8 +289,8 @@ export default function ChatsScreen() {
                 void refetch();
                 void incoming.refetch();
               }}
-              tintColor={COLORS.accentOrange}
-              colors={[COLORS.accentOrange]}
+              tintColor={colors.brand}
+              colors={[colors.brand]}
             />
           }
           onScroll={onScrollHandler}

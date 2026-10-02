@@ -32,17 +32,18 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useDrawer } from '../context/DrawerContext';
 import { Avatar } from './Avatar';
 import { FacultyBadge } from './FacultyBadge';
+import { useTheme } from '../theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.78, 310);
 const ANIM_DURATION = 250;
 
 export const SideDrawer: React.FC = () => {
+  const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
@@ -166,7 +167,7 @@ export const SideDrawer: React.FC = () => {
           <View className="flex-row items-center justify-between py-2">
             <View className="flex-row items-center gap-2.5">
               <View className="bg-secondary-foreground h-9 w-9 items-center justify-center rounded-[10px]">
-                <GraduationCap size={20} color={COLORS.whiteText} />
+                <GraduationCap size={20} color={colors.onAccent} />
               </View>
               <View>
                 <Text className="text-secondary-foreground text-base font-bold tracking-tight">
@@ -185,7 +186,7 @@ export const SideDrawer: React.FC = () => {
               accessibilityLabel="Close menu"
               className="h-[34px] w-[34px] rounded-full"
             >
-              <X size={20} color={COLORS.secondaryText} />
+              <X size={20} color={colors.subtleForeground} />
             </Button>
           </View>
 
@@ -212,12 +213,12 @@ export const SideDrawer: React.FC = () => {
           {/* Menu Items */}
           <View className="flex-1 gap-1.5 pt-1.5">
             <MenuItem
-              icon={<Settings size={18} color={COLORS.primaryDark} />}
+              icon={<Settings size={18} color={colors.secondaryForeground} />}
               label="Settings"
               onPress={() => handleNavigate('/settings')}
             />
             <MenuItem
-              icon={<Info size={18} color={COLORS.primaryDark} />}
+              icon={<Info size={18} color={colors.secondaryForeground} />}
               label="About App"
               onPress={() => handleNavigate('/about')}
             />
@@ -228,14 +229,14 @@ export const SideDrawer: React.FC = () => {
             <Separator className="my-3.5" />
             <Button
               variant="ghost"
-              className="justify-start px-2 active:bg-[#DC2626]/10"
+              className="justify-start px-2 active:bg-destructive/10"
               onPress={() => {
                 closeDrawer();
                 signOut();
               }}
             >
               <LogOut size={16} color="#DC2626" />
-              <Text className="text-[13px] font-semibold text-[#DC2626]">Sign Out</Text>
+              <Text className="text-[13px] font-semibold text-destructive">Sign Out</Text>
             </Button>
             <Text className="text-muted-foreground mt-2.5 text-center text-[10.5px]">UniConnect Mobile v1.0.0</Text>
           </View>
@@ -247,6 +248,7 @@ export const SideDrawer: React.FC = () => {
 
 /** One row in the drawer's menu. */
 function MenuItem({ icon, label, onPress }: { icon: React.ReactNode; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       className="bg-card border-border active:bg-secondary/60 flex-row items-center rounded-xl border p-3"
@@ -256,7 +258,7 @@ function MenuItem({ icon, label, onPress }: { icon: React.ReactNode; label: stri
     >
       <View className="bg-secondary mr-3 h-8 w-8 items-center justify-center rounded-full">{icon}</View>
       <Text className="text-secondary-foreground flex-1 text-sm font-medium">{label}</Text>
-      <ChevronRight size={18} color={COLORS.mutedText} />
+      <ChevronRight size={18} color={colors.mutedForeground} />
     </Pressable>
   );
 }

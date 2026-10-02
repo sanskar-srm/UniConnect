@@ -16,7 +16,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { useClosePost, useParticipation, useWithdrawJoinRequest } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
 import {
@@ -28,6 +27,7 @@ import {
 } from '../lib/format';
 import type { Participation, Post } from '../types';
 import { Avatar } from './Avatar';
+import { useTheme } from '../theme';
 
 // ------------------------------------------------------------------------ photo
 
@@ -68,17 +68,18 @@ export function ImageBlock({ post }: { post: Post }) {
 
 /** Replaces the author header on a confession. There is no author in the payload to show. */
 export function AnonymousHeader({ post }: { post: Post }) {
+  const { colors } = useTheme();
   return (
     <View className="mb-2.5 flex-row items-center">
-      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-[#F1EEF9]">
-        <VenetianMask size={22} color={COLORS.confessionInk} />
+      <View className="mr-2.5 h-11 w-11 items-center justify-center rounded-full bg-confession-soft">
+        <VenetianMask size={22} color={colors.confession} />
       </View>
       <View className="flex-1">
         <Text className="text-sm font-bold">
           Anonymous
           {post.viewer.isAuthor ? <Text className="text-muted-foreground text-xs font-normal"> (you)</Text> : null}
         </Text>
-        <Text className="mt-0.5 text-[11.5px] text-[#5B4B8A]">Confession • {timeAgo(post.createdAt)}</Text>
+        <Text className="mt-0.5 text-[11.5px] text-confession">Confession • {timeAgo(post.createdAt)}</Text>
       </View>
     </View>
   );
@@ -97,7 +98,7 @@ function ParticipantRow({ participation, noun }: { participation: Participation;
           </View>
         ))}
       </View>
-      <Text className="ml-2 flex-1 text-xs text-[#5E4B40]">
+      <Text className="ml-2 flex-1 text-xs text-subtle">
         {participation.preview[0]?.fullName.split(' ')[0]}
         {participation.count > 1 ? ` and ${participation.count - 1} more` : ''} {noun}
       </Text>
@@ -114,7 +115,7 @@ function InfoLine({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
     <View className="mt-1 flex-row items-center gap-1.5">
       {icon}
-      <Text className="flex-1 text-[12.5px] text-[#5E4B40]" numberOfLines={2}>
+      <Text className="flex-1 text-[12.5px] text-subtle" numberOfLines={2}>
         {text}
       </Text>
     </View>
@@ -122,11 +123,12 @@ function InfoLine({ icon, text }: { icon: React.ReactNode; text: string }) {
 }
 
 function StatusPill({ label, tone }: { label: string; tone: 'closed' | 'open' }) {
+  const { colors } = useTheme();
   return (
     <Badge
       className={cn('gap-1 border-transparent px-2.5 py-0.5', tone === 'closed' ? 'bg-secondary' : 'bg-success-soft')}
     >
-      {tone === 'closed' ? <Lock size={11} color={COLORS.mutedText} /> : null}
+      {tone === 'closed' ? <Lock size={11} color={colors.mutedForeground} /> : null}
       <Text className={cn('text-[11px] font-bold', tone === 'closed' ? 'text-muted-foreground' : 'text-success')}>
         {label}
       </Text>
@@ -141,6 +143,7 @@ const ACTION = 'h-[42px] rounded-xl px-3.5 sm:h-[42px]';
 
 /** "Anyone up for ...?" - I'm in / leave, the author can close it; it expires after its time. */
 export function MeetupBlock({ post, canInteract }: { post: Post; canInteract: boolean }) {
+  const { colors } = useTheme();
   const participation = post.participation;
   const join = useParticipation();
   const close = useClosePost();
@@ -165,10 +168,10 @@ export function MeetupBlock({ post, canInteract }: { post: Post; canInteract: bo
         {ended ? <StatusPill label="Happened" tone="closed" /> : closed ? <StatusPill label="Closed" tone="closed" /> : null}
       </View>
       {post.eventAt ? (
-        <InfoLine icon={<CalendarClock size={14} color={COLORS.unilife} />} text={formatEventTime(post.eventAt)} />
+        <InfoLine icon={<CalendarClock size={14} color={colors.unilife} />} text={formatEventTime(post.eventAt)} />
       ) : null}
-      {location ? <InfoLine icon={<MapPin size={14} color={COLORS.unilife} />} text={location} /> : null}
-      {spots ? <InfoLine icon={<Users size={14} color={COLORS.unilife} />} text={spots} /> : null}
+      {location ? <InfoLine icon={<MapPin size={14} color={colors.unilife} />} text={location} /> : null}
+      {spots ? <InfoLine icon={<Users size={14} color={colors.unilife} />} text={spots} /> : null}
 
       <ParticipantRow participation={participation} noun={participation.count === 1 ? 'is in' : 'are in'} />
 
@@ -194,12 +197,12 @@ export function MeetupBlock({ post, canInteract }: { post: Post; canInteract: bo
         >
           {participation.joined ? (
             <>
-              <Check size={16} color={COLORS.unilife} />
+              <Check size={16} color={colors.unilife} />
               <Text className="text-unilife text-[13.5px] font-bold">You&apos;re in · Leave</Text>
             </>
           ) : (
             <>
-              <UserPlus size={16} color={COLORS.whiteText} />
+              <UserPlus size={16} color={colors.onAccent} />
               <Text className="text-[13.5px] font-bold">I&apos;m in</Text>
             </>
           )}
@@ -233,6 +236,7 @@ function SkillChips({ skills, label }: { skills: string[]; label: string }) {
  * closes itself when the last place is taken.
  */
 export function TeamBlock({ post, canInteract }: { post: Post; canInteract: boolean }) {
+  const { colors } = useTheme();
   const router = useRouter();
   const withdraw = useWithdrawJoinRequest();
   const close = useClosePost();
@@ -256,7 +260,7 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
       <View className="mb-1.5 flex-row flex-wrap gap-1.5">
         {hackathon && details.mode ? (
           <Badge className="bg-unilearn-soft gap-1 border-transparent px-2.5 py-0.5">
-            <Laptop size={12} color={COLORS.unilearn} />
+            <Laptop size={12} color={colors.unilearn} />
             <Text className="text-unilearn text-[11px] font-bold">{details.mode === 'ONLINE' ? 'Online' : 'Offline'}</Text>
           </Badge>
         ) : null}
@@ -265,12 +269,12 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
 
       {post.eventAt ? (
         <InfoLine
-          icon={<CalendarClock size={14} color={COLORS.unilearn} />}
+          icon={<CalendarClock size={14} color={colors.unilearn} />}
           text={hackathon ? formatEventTime(post.eventAt, false) : `Deadline ${formatEventTime(post.eventAt, false)}`}
         />
       ) : null}
       <InfoLine
-        icon={<Users size={14} color={COLORS.unilearn} />}
+        icon={<Users size={14} color={colors.unilearn} />}
         text={
           hackathon
             ? `Team ${members} / ${details.teamSizeCap ?? '?'}`
@@ -278,7 +282,7 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
         }
       />
       {hackathon && details.rolesNeeded && details.rolesNeeded.length > 0 ? (
-        <InfoLine icon={<UserPlus size={14} color={COLORS.unilearn} />} text={`Roles: ${details.rolesNeeded.join(', ')}`} />
+        <InfoLine icon={<UserPlus size={14} color={colors.unilearn} />} text={`Roles: ${details.rolesNeeded.join(', ')}`} />
       ) : null}
       <SkillChips skills={details.skills ?? []} label="Skills needed" />
 
@@ -300,12 +304,12 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
       ) : !canInteract ? null : mine?.status === 'ACCEPTED' ? (
         <View className="mt-3 flex-row items-center gap-2">
           <View className="bg-success-soft h-[42px] flex-1 flex-row items-center gap-1.5 rounded-xl px-3">
-            <Check size={15} color={COLORS.successGreen} />
+            <Check size={15} color={colors.success} />
             <Text className="text-success text-[13px] font-bold">You&apos;re on the team</Text>
           </View>
           {post.author ? (
             <Button variant="outline" className={ACTION} onPress={messageAuthor}>
-              <MessageCircle size={14} color={COLORS.primaryBrown} />
+              <MessageCircle size={14} color={colors.primary} />
               <Text className="text-primary text-[13px] font-bold">Message</Text>
             </Button>
           ) : null}
@@ -313,7 +317,7 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
       ) : mine?.status === 'PENDING' ? (
         <View className="mt-3 flex-row items-center gap-2">
           <View className="bg-secondary h-[42px] flex-1 justify-center rounded-xl px-3">
-            <Text className="text-[12.5px] font-semibold text-[#5E4B40]">Request sent - waiting for a reply</Text>
+            <Text className="text-[12.5px] font-semibold text-subtle">Request sent - waiting for a reply</Text>
           </View>
           <Button variant="outline" className={ACTION} onPress={() => withdraw.mutate(post.id)} loading={withdraw.isPending}>
             <Text className="text-primary text-[13px] font-bold">Withdraw</Text>
@@ -323,7 +327,7 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
         <Text className="text-muted-foreground mt-2.5 text-xs">The author went with someone else this time.</Text>
       ) : !closed ? (
         <Button variant="unilearn" className={cn(ACTION, 'mt-3')} onPress={openRequestForm}>
-          <UserPlus size={16} color={COLORS.whiteText} />
+          <UserPlus size={16} color={colors.onAccent} />
           <Text className="text-[13.5px] font-bold">{hackathon ? 'Request to join' : 'I have these skills'}</Text>
         </Button>
       ) : null}

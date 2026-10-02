@@ -16,7 +16,6 @@ import { ProfileCardSkeleton } from '../../components/ListSkeletons';
 import { FeedPostCard } from '../../components/PostCard';
 import { LoadMoreSkeleton, PostCardSkeleton } from '../../components/PostSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
@@ -30,8 +29,10 @@ import {
   verificationLabel,
 } from '../../lib/format';
 import type { Post } from '../../types';
+import { useTheme } from '../../theme';
 
 export default function ProfileScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { user, signOut, refreshUser } = useAuth();
   const { onScrollHandler } = useNavbarScroll();
@@ -102,8 +103,8 @@ export default function ProfileScreen() {
                 void refetch();
                 void refreshUser();
               }}
-              tintColor={COLORS.accentOrange}
-              colors={[COLORS.accentOrange]}
+              tintColor={colors.brand}
+              colors={[colors.brand]}
             />
           }
           onEndReachedThreshold={0.4}
@@ -124,16 +125,16 @@ export default function ProfileScreen() {
                       accessibilityLabel="Edit profile"
                       className="border-border h-8 rounded-full border px-3"
                     >
-                      <PencilLine size={14} color={COLORS.primaryBrown} />
+                      <PencilLine size={14} color={colors.primary} />
                       <Text className="text-primary text-xs font-bold">Edit profile</Text>
                     </Button>
                     <Button
                       variant="destructive-outline"
                       size="xs"
                       onPress={handleSignOut}
-                      className="h-8 rounded-full border-[#E8C9C9] bg-[#FDF4F4] px-3"
+                      className="h-8 rounded-full border-destructive/30 bg-destructive-soft px-3"
                     >
-                      <LogOut size={15} color={COLORS.errorRed} />
+                      <LogOut size={15} color={colors.destructive} />
                       <Text className="text-xs font-bold">Sign out</Text>
                     </Button>
                   </View>
@@ -141,16 +142,16 @@ export default function ProfileScreen() {
 
                 <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
                   <Text className="mr-1.5 text-[19px] font-bold">{displayName(user)}</Text>
-                  {verified && <BadgeCheck size={17} color={COLORS.accentOrange} fill={COLORS.accentOrange} />}
+                  {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
                   <FacultyBadge role={user.role} size="md" />
                 </View>
 
                 <View className="mt-1 flex-row items-center">
-                  <Mail size={13} color={COLORS.mutedText} />
+                  <Mail size={13} color={colors.mutedForeground} />
                   <Text className="text-muted-foreground ml-1.5 text-[12.5px]">{user.email}</Text>
                 </View>
 
-                {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-[#5E4B40]">{user.bio}</Text> : null}
+                {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
                 <Separator className="bg-border/60 my-4" />
 
@@ -185,11 +186,11 @@ export default function ProfileScreen() {
                 <Badge
                   className={cn(
                     'gap-1.5 self-start px-3 py-1.5',
-                    verified ? 'border-[#CCE3CC] bg-[#F0F7F0]' : 'border-[#F5DCA8] bg-[#FCEFD9]',
+                    verified ? 'border-success/30 bg-success-soft' : 'border-notice-border bg-notice',
                   )}
                 >
-                  {!verified && <ShieldAlert size={13} color={COLORS.grantText} />}
-                  <Text className={cn('text-[11.5px] font-bold', verified ? 'text-[#2E6B3A]' : 'text-[#6E390A]')}>
+                  {!verified && <ShieldAlert size={13} color={colors.noticeForeground} />}
+                  <Text className={cn('text-[11.5px] font-bold', verified ? 'text-success' : 'text-notice-foreground')}>
                     {verificationLabel(user.verificationStatus)}
                   </Text>
                 </Badge>

@@ -7,7 +7,6 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig, useDepartments } from '../hooks/useMeta';
 import { ApiError, api } from '../lib/api';
@@ -38,6 +37,7 @@ import { FilterChip } from './FilterChip';
 import { KeyboardAwareScrollView } from './KeyboardAwareScrollView';
 import { FormSkeleton } from './ListSkeletons';
 import { ErrorState } from './StateViews';
+import { useTheme } from '../theme';
 
 type Stage = 'idle' | 'uploading' | 'saving';
 
@@ -64,6 +64,7 @@ interface ProfileFormProps {
  * Edit Profile adds an optional date of birth and shows the role read-only.
  */
 export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const { applyUser } = useAuth();
   const config = useAuthConfig();
@@ -224,9 +225,9 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
             className={cn('h-10 w-10 items-center justify-center rounded-full', faculty ? 'bg-faculty' : 'bg-primary')}
           >
             {faculty ? (
-              <GraduationCap size={20} color={COLORS.whiteText} />
+              <GraduationCap size={20} color={colors.onAccent} />
             ) : (
-              <BookOpen size={20} color={COLORS.whiteText} />
+              <BookOpen size={20} color={colors.primaryForeground} />
             )}
           </View>
           <View className="flex-1">
@@ -256,7 +257,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
           disabled={!uploadsEnabled || busy}
           accessibilityLabel={photoUri ? 'Change profile photo' : 'Add profile photo'}
         >
-          <Camera size={15} color={COLORS.primaryBrown} />
+          <Camera size={15} color={colors.primary} />
           <Text className="text-primary text-[12.5px] font-bold">{photoUri ? 'Change photo' : 'Add photo'}</Text>
         </Button>
         {photo ? <Hint>New photo - it uploads when you save</Hint> : null}
@@ -274,13 +275,13 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         <Field label="Name" error={errors.fullName}>
           <Input
             className={cn(
-              'h-[46px] rounded-2xl bg-[#FCFAF7] px-3.5 text-sm sm:h-[46px]',
+              'h-[46px] rounded-2xl bg-background px-3.5 text-sm sm:h-[46px]',
               errors.fullName && 'border-destructive/50',
             )}
             value={values.fullName}
             onChangeText={(text) => update('fullName', text)}
             placeholder="Your full name"
-            placeholderTextColor={COLORS.mutedText}
+            placeholderTextColor={colors.mutedForeground}
             maxLength={120}
             autoCapitalize="words"
             autoComplete="name"
@@ -389,8 +390,8 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
       </Card>
 
       {formError ? (
-        <View className="mb-3 flex-row items-center gap-1.5 rounded-xl border border-[#E8C9C9] bg-[#FDF4F4] p-2.5">
-          <ShieldAlert size={14} color={COLORS.errorRed} />
+        <View className="mb-3 flex-row items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive-soft p-2.5">
+          <ShieldAlert size={14} color={colors.destructive} />
           <Text className="text-destructive flex-1 text-[12.5px]">{formError}</Text>
         </View>
       ) : null}
@@ -402,7 +403,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         disabled={busy}
         accessibilityLabel={submitLabel}
       >
-        {busy ? <ActivityIndicator size="small" color={COLORS.whiteText} /> : null}
+        {busy ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : null}
         <Text className="text-[14.5px] font-bold">
           {busy ? (stage === 'uploading' ? 'Uploading photo...' : 'Saving...') : submitLabel}
         </Text>
@@ -414,7 +415,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
 function Field({ label, error, children }: { label: string; error?: string | undefined; children: React.ReactNode }) {
   return (
     <View>
-      <Text className="mb-1.5 text-xs font-bold text-[#5E4B40]">{label}</Text>
+      <Text className="mb-1.5 text-xs font-bold text-subtle">{label}</Text>
       {children}
       <FieldError message={error} />
     </View>

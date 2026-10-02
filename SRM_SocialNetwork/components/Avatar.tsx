@@ -1,9 +1,9 @@
 import React from 'react';
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Text } from '@/components/ui/text';
-import { COLORS } from '../constants/theme';
 import { initials, isFaculty } from '../lib/format';
 import type { UserRole } from '../types';
+import { useTheme } from '../theme';
 
 interface AvatarProps {
   name: string;
@@ -18,11 +18,12 @@ interface AvatarProps {
  * also show while the photo loads and if it fails to load.
  */
 export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44, role }) => {
+  const { colors } = useTheme();
   const faculty = isFaculty(role);
   // The ring scales with the avatar so it stays visible at 28px and is not heavy at 88px.
   const ring = faculty
-    ? { borderColor: COLORS.facultyBlue, borderWidth: size >= 60 ? 3 : size >= 36 ? 2.5 : 2 }
-    : { borderColor: COLORS.borderBeige, borderWidth: 1.5 };
+    ? { borderColor: colors.faculty, borderWidth: size >= 60 ? 3 : size >= 36 ? 2.5 : 2 }
+    : { borderColor: colors.input, borderWidth: 1.5 };
 
   return (
     <AvatarRoot

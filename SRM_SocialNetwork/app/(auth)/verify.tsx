@@ -9,12 +9,13 @@ import { cn } from '@/lib/utils';
 import { BackButton } from '../../components/BackButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
+import { useTheme } from '../../theme';
 
 export default function VerifyScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{
     email: string;
@@ -102,11 +103,11 @@ export default function VerifyScreen() {
 
         <KeyboardAwareScrollView contentContainerClassName="grow items-center justify-center p-6">
           <View className="bg-brand h-14 w-14 items-center justify-center rounded-[18px] shadow-lg shadow-black/15">
-            <MailCheck size={26} color={COLORS.whiteText} />
+            <MailCheck size={26} color={colors.onAccent} />
           </View>
 
           <Text className="mt-3.5 text-xl font-bold">{isSignup ? 'Confirm your email' : 'Welcome back'}</Text>
-          <Text className="mt-1.5 text-center text-[13px] leading-5 text-[#5E4B40]">
+          <Text className="mt-1.5 text-center text-[13px] leading-5 text-subtle">
             We sent a {codeLength}-digit code to{'\n'}
             <Text className="text-secondary-foreground text-[13px] font-bold">{params.email}</Text>
           </Text>
@@ -139,18 +140,18 @@ export default function VerifyScreen() {
             caretHidden
           />
 
-          {submitting && <ActivityIndicator color={COLORS.accentOrange} style={{ marginTop: 14 }} />}
+          {submitting && <ActivityIndicator color={colors.brand} style={{ marginTop: 14 }} />}
           {error && <Text className="text-destructive mt-3.5 text-center text-xs">{error}</Text>}
 
           {devCode ? (
             <Pressable
               onPress={() => handleChange(devCode)}
-              className="mt-5 items-center rounded-xl border border-[#F5DCA8] bg-[#FCEFD9] px-5 py-2.5 active:opacity-80"
+              className="mt-5 items-center rounded-xl border border-notice-border bg-notice px-5 py-2.5 active:opacity-80"
             >
-              <Text className="text-[9px] font-bold tracking-[0.8px] text-[#6E390A]">
+              <Text className="text-[9px] font-bold tracking-[0.8px] text-notice-foreground">
                 DEV MODE - server returned the code
               </Text>
-              <Text className="mt-0.5 text-[22px] font-bold tracking-[6px] text-[#6E390A]">{devCode}</Text>
+              <Text className="mt-0.5 text-[22px] font-bold tracking-[6px] text-notice-foreground">{devCode}</Text>
               <Text className="text-muted-foreground mt-0.5 text-[10px]">Tap to fill</Text>
             </Pressable>
           ) : null}

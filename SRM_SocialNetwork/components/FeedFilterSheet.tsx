@@ -4,10 +4,10 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { COLORS } from '../constants/theme';
 import { categoryLabel, postTypeLabel } from '../lib/format';
 import type { PostCategory, PostType } from '../types';
 import { FilterChip } from './FilterChip';
+import { useTheme } from '../theme';
 
 export interface FeedFilter {
   type: PostType | null;
@@ -50,6 +50,7 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
   onApply,
   onClose,
 }) => {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<FeedFilter>(value);
 
@@ -59,7 +60,7 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable className="flex-1 bg-[#251A14]/35" onPress={onClose} accessibilityLabel="Close filters" />
+      <Pressable className="flex-1 bg-scrim/35" onPress={onClose} accessibilityLabel="Close filters" />
       <View
         className="bg-background max-h-[80%] rounded-t-[22px] px-4 pt-2"
         style={{ paddingBottom: Math.max(insets.bottom, 12) + 8 }}
@@ -74,12 +75,12 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
             accessibilityLabel="Close"
             className="bg-card h-[34px] w-[34px] rounded-full"
           >
-            <X size={18} color={COLORS.primaryDark} />
+            <X size={18} color={colors.secondaryForeground} />
           </Button>
         </View>
 
         <ScrollView className="grow-0" contentContainerClassName="pb-2" showsVerticalScrollIndicator={false}>
-          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">Show</Text>
+          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-subtle">Show</Text>
           <View className="flex-row flex-wrap gap-y-2">
             <FilterChip label="All" isActive={draft.type === null} onPress={() => setDraft({ ...draft, type: null })} />
             {types.map((type) => (
@@ -92,7 +93,7 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
             ))}
           </View>
 
-          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">Topic</Text>
+          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-subtle">Topic</Text>
           <View className="flex-row flex-wrap gap-y-2">
             <FilterChip
               label="All topics"
@@ -118,7 +119,7 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
             onPress={() => setDraft(NO_FILTER)}
             disabled={!isFiltered(draft)}
           >
-            <Text className="font-bold text-[#5E4B40]">Reset</Text>
+            <Text className="font-bold text-subtle">Reset</Text>
           </Button>
           <Button
             size="lg"

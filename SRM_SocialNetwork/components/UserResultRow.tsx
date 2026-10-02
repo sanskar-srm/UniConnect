@@ -3,11 +3,11 @@ import React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { COLORS } from '../constants/theme';
 import { designationLabel, displayName, isVerified, roleLabel } from '../lib/format';
 import type { UserCard } from '../types';
 import { Avatar } from './Avatar';
 import { FacultyBadge } from './FacultyBadge';
+import { useTheme } from '../theme';
 
 interface UserResultRowProps {
   user: UserCard;
@@ -20,6 +20,7 @@ interface UserResultRowProps {
 
 /** One person in a search result or picker: identity plus where they study. */
 export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, accessory, busy, disabled }) => {
+  const { colors } = useTheme();
   const affiliation = [user.department?.shortName, user.university.shortName ?? user.university.name]
     .filter(Boolean)
     .join(' • ');
@@ -43,7 +44,7 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
             {displayName(user)}
           </Text>
           {isVerified(user.verificationStatus) && (
-            <BadgeCheck size={14} color={COLORS.accentOrange} fill={COLORS.accentOrange} />
+            <BadgeCheck size={14} color={colors.brand} fill={colors.brand} />
           )}
           <FacultyBadge role={user.role} />
         </View>
@@ -59,9 +60,9 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
       </View>
 
       {busy ? (
-        <ActivityIndicator size="small" color={COLORS.accentOrange} />
+        <ActivityIndicator size="small" color={colors.brand} />
       ) : (
-        (accessory ?? <ChevronRight size={18} color={COLORS.mutedText} />)
+        (accessory ?? <ChevronRight size={18} color={colors.mutedForeground} />)
       )}
     </Pressable>
   );

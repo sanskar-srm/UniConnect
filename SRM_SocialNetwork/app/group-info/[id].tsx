@@ -12,14 +12,15 @@ import { FacultyBadge } from '../../components/FacultyBadge';
 import { GroupInfoSkeleton } from '../../components/ListSkeletons';
 import { ErrorState } from '../../components/StateViews';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useConversation, useLeaveGroup } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
 import { roleLabel } from '../../lib/format';
 import type { ConversationMemberInfo } from '../../types';
+import { useTheme } from '../../theme';
 
 export default function GroupInfoScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const conversationId = id ?? '';
@@ -73,12 +74,12 @@ export default function GroupInfoScreen() {
           <Text className="text-muted-foreground mt-0.5 text-[11.5px]">{roleLabel(item.user.role)}</Text>
         </View>
         {item.role === 'OWNER' && (
-          <Badge className="mr-1.5 gap-1 border-[#F5DCA8] bg-[#FCEFD9] px-2 py-0.5">
-            <Crown size={11} color={COLORS.grantText} />
-            <Text className="text-[10.5px] font-bold text-[#6E390A]">Owner</Text>
+          <Badge className="mr-1.5 gap-1 border-notice-border bg-notice px-2 py-0.5">
+            <Crown size={11} color={colors.noticeForeground} />
+            <Text className="text-[10.5px] font-bold text-notice-foreground">Owner</Text>
           </Badge>
         )}
-        {!isMe && <ChevronRight size={18} color={COLORS.mutedText} />}
+        {!isMe && <ChevronRight size={18} color={colors.mutedForeground} />}
       </Pressable>
     );
   };
@@ -101,8 +102,8 @@ export default function GroupInfoScreen() {
           ListHeaderComponent={
             <View>
               <Card className="mb-3 items-center gap-0 rounded-3xl p-[18px]">
-                <View className="border-border h-16 w-16 items-center justify-center rounded-full border bg-[#EAE1D7]">
-                  <Users size={26} color={COLORS.primaryDark} />
+                <View className="border-border h-16 w-16 items-center justify-center rounded-full border bg-secondary">
+                  <Users size={26} color={colors.secondaryForeground} />
                 </View>
                 <Text className="mt-2.5 text-center text-lg font-bold">{group.name}</Text>
                 <Text className="text-muted-foreground mt-1 text-xs">
@@ -120,9 +121,9 @@ export default function GroupInfoScreen() {
                   className="bg-card border-border active:bg-secondary/60 mb-3 flex-row items-center gap-2.5 rounded-2xl border p-3.5"
                   onPress={() => router.push({ pathname: '/create-group', params: { conversationId: group.id } })}
                 >
-                  <UserPlus size={18} color={COLORS.primaryBrown} />
+                  <UserPlus size={18} color={colors.primary} />
                   <Text className="text-secondary-foreground flex-1 text-sm font-semibold">Add people</Text>
-                  <ChevronRight size={18} color={COLORS.mutedText} />
+                  <ChevronRight size={18} color={colors.mutedForeground} />
                 </Pressable>
               )}
 
@@ -133,11 +134,11 @@ export default function GroupInfoScreen() {
             <Button
               variant="destructive-outline"
               size="lg"
-              className="mt-4 h-12 rounded-2xl border-[#E8C9C9] bg-[#FDF4F4]"
+              className="mt-4 h-12 rounded-2xl border-destructive/30 bg-destructive-soft"
               loading={leave.isPending}
               onPress={confirmLeave}
             >
-              <LogOut size={17} color={COLORS.errorRed} />
+              <LogOut size={17} color={colors.destructive} />
               <Text className="text-[13.5px] font-bold">Leave group</Text>
             </Button>
           }

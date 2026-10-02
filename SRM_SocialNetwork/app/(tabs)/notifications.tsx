@@ -10,22 +10,22 @@ import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { LoadMoreRowSkeleton, NotificationsSkeleton } from '../../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useFeed } from '../../hooks/useFeed';
 import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from '../../hooks/useNotifications';
 import { audienceLabel, displayName, timeAgo } from '../../lib/format';
 import type { ActivityNotification } from '../../types';
+import { useTheme } from '../../theme';
 
 /** How each kind of Activity row is marked. */
 const NOTIFICATION_KIND: Record<
   ActivityNotification['type'],
-  { icon: React.ComponentType<{ size: number; color: string }>; color: string }
+  { icon: React.ComponentType<{ size: number; color: string }>; tone: 'faculty' | 'unilearn' | 'success' }
 > = {
-  ANNOUNCEMENT: { icon: Megaphone, color: COLORS.facultyBlue },
-  JOIN_REQUEST: { icon: UserPlus, color: COLORS.unilearn },
-  JOIN_ACCEPTED: { icon: UserCheck, color: COLORS.successGreen },
+  ANNOUNCEMENT: { icon: Megaphone, tone: 'faculty' },
+  JOIN_REQUEST: { icon: UserPlus, tone: 'unilearn' },
+  JOIN_ACCEPTED: { icon: UserCheck, tone: 'success' },
 };
 
 const ROW = 'bg-card border-border active:bg-secondary/60 mb-2.5 flex-row rounded-2xl border p-3.5 shadow-sm shadow-black/5';
@@ -45,6 +45,7 @@ function SectionTitle({ children, className }: { children: React.ReactNode; clas
  * this visit.
  */
 export default function ActivityScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const { onScrollHandler } = useNavbarScroll();
@@ -104,14 +105,14 @@ export default function ActivityScreen() {
             <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} />
           ) : (
             <View className="bg-secondary h-[34px] w-[34px] items-center justify-center rounded-full">
-              <KindIcon size={16} color={kind.color} />
+              <KindIcon size={16} color={colors[kind.tone]} />
             </View>
           )}
           <View
             className="absolute -bottom-[3px] -right-[3px] h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-white"
-            style={{ backgroundColor: kind.color }}
+            style={{ backgroundColor: colors[kind.tone] }}
           >
-            <KindIcon size={10} color={COLORS.whiteText} />
+            <KindIcon size={10} color={colors.onAccent} />
           </View>
         </View>
 
@@ -122,13 +123,13 @@ export default function ActivityScreen() {
             </Text>
             {actor ? <FacultyBadge role={actor.role} /> : null}
           </View>
-          <Text className="mt-px text-[12.5px] text-[#5E4B40]">{action}</Text>
+          <Text className="mt-px text-[12.5px] text-subtle">{action}</Text>
           {item.post.title ? (
             <Text className="mt-1 text-[13px] font-semibold" numberOfLines={1}>
               {item.post.title}
             </Text>
           ) : null}
-          <Text className="mt-0.5 text-[12.5px] leading-[18px] text-[#5E4B40]" numberOfLines={2}>
+          <Text className="mt-0.5 text-[12.5px] leading-[18px] text-subtle" numberOfLines={2}>
             {item.post.excerpt}
           </Text>
           <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(item.createdAt)}</Text>
@@ -149,13 +150,13 @@ export default function ActivityScreen() {
         discussed.map((post) => (
           <Pressable key={post.id} className={ROW} onPress={() => openPost(post.id)}>
             <View className="bg-secondary mr-3 h-[34px] w-[34px] items-center justify-center rounded-full">
-              <MessageSquare size={16} color={COLORS.primaryBrown} />
+              <MessageSquare size={16} color={colors.primary} />
             </View>
             <View className="flex-1">
               <Text className="text-[13.5px] font-bold">
                 {post.commentCount} {post.commentCount === 1 ? 'reply' : 'replies'} on your post
               </Text>
-              <Text className="mt-0.5 text-[12.5px] leading-[18px] text-[#5E4B40]" numberOfLines={2}>
+              <Text className="mt-0.5 text-[12.5px] leading-[18px] text-subtle" numberOfLines={2}>
                 {post.title ?? post.content}
               </Text>
               <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(post.updatedAt)}</Text>
@@ -170,9 +171,9 @@ export default function ActivityScreen() {
         </Text>
       )}
 
-      <View className="mt-4 rounded-2xl border border-[#F5DCA8] bg-[#FCEFD9] p-3.5">
-        <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-[#6E390A]">Not built yet</Text>
-        <Text className="mt-1.5 text-xs leading-[17px] text-[#6E390A]">
+      <View className="mt-4 rounded-2xl border border-notice-border bg-notice p-3.5">
+        <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-notice-foreground">Not built yet</Text>
+        <Text className="mt-1.5 text-xs leading-[17px] text-notice-foreground">
           Push notifications (alerts while the app is closed), mentions and follow requests are
           not part of this build. Announcements arrive here while the app is open. Messages and
           message requests live in Chats.
@@ -206,8 +207,8 @@ export default function ActivityScreen() {
                 void notificationsQuery.refetch();
                 void refetchReplies();
               }}
-              tintColor={COLORS.accentOrange}
-              colors={[COLORS.accentOrange]}
+              tintColor={colors.brand}
+              colors={[colors.brand]}
             />
           }
           onEndReachedThreshold={0.4}
@@ -224,7 +225,7 @@ export default function ActivityScreen() {
               <ErrorState error={notificationsQuery.error} onRetry={() => void notificationsQuery.refetch()} />
             ) : (
               <EmptyState
-                icon={<BellOff size={26} color={COLORS.mutedText} />}
+                icon={<BellOff size={26} color={colors.mutedForeground} />}
                 title="No announcements yet"
                 subtitle="When faculty post one for you, it shows up here."
               />

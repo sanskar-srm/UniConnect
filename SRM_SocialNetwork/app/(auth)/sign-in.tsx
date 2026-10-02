@@ -11,11 +11,11 @@ import { BackButton } from '../../components/BackButton';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig, useUniversities } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
 import { API_URL } from '../../lib/config';
+import { useTheme } from '../../theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +25,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * up front. New and returning users use the same step: the server knows which they are.
  */
 export default function SignInScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { requestOtp } = useAuth();
   const { data: config } = useAuthConfig();
@@ -90,7 +91,7 @@ export default function SignInScreen() {
       <KeyboardAvoidingWrapper dismissOnTouchOutside>
         <KeyboardAwareScrollView contentContainerClassName="grow justify-center p-6" showsVerticalScrollIndicator={false}>
           <View className="bg-primary h-14 w-14 items-center justify-center self-center rounded-[18px] shadow-lg shadow-black/20">
-            <GraduationCap size={28} color={COLORS.whiteText} />
+            <GraduationCap size={28} color={colors.primaryForeground} />
           </View>
 
           <Text className="text-secondary-foreground mt-3 text-center text-[26px] font-bold tracking-tight">
@@ -111,12 +112,12 @@ export default function SignInScreen() {
             <CardContent className="px-5">
               <View className="justify-center">
                 <View pointerEvents="none" className="absolute left-3 z-10">
-                  <Mail size={16} color={COLORS.mutedText} />
+                  <Mail size={16} color={colors.mutedForeground} />
                 </View>
                 <Input
-                  className="h-12 rounded-xl bg-[#FCFAF7] pl-9 text-sm sm:h-12"
+                  className="h-12 rounded-xl bg-background pl-9 text-sm sm:h-12"
                   placeholder="reg_no@stu.srmuniversity.ac.in"
-                  placeholderTextColor={COLORS.mutedText}
+                  placeholderTextColor={colors.mutedForeground}
                   value={email}
                   onChangeText={(value) => {
                     setEmail(value);
@@ -147,12 +148,12 @@ export default function SignInScreen() {
           {knownDomains.length > 0 && (
             <View className="mt-4 items-center self-center">
               {studentDomains.map((domain) => (
-                <Text key={`s-${domain}`} className="text-[11.5px] leading-[18px] text-[#5E4B40]">
+                <Text key={`s-${domain}`} className="text-[11.5px] leading-[18px] text-subtle">
                   <Text className="text-muted-foreground text-[11.5px] font-bold">Students </Text>@{domain}
                 </Text>
               ))}
               {facultyDomains.map((domain) => (
-                <Text key={`f-${domain}`} className="text-[11.5px] leading-[18px] text-[#5E4B40]">
+                <Text key={`f-${domain}`} className="text-[11.5px] leading-[18px] text-subtle">
                   <Text className="text-muted-foreground text-[11.5px] font-bold">Faculty </Text>@{domain}
                 </Text>
               ))}

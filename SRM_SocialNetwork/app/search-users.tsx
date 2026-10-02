@@ -9,12 +9,12 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
-import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, api } from '../lib/api';
 import { isVerified } from '../lib/format';
 import { queryKeys } from '../lib/queryClient';
 import type { UserCard } from '../types';
+import { useTheme } from '../theme';
 
 /**
  * Chat "+" -> find someone -> the right next step, without a detour through Home:
@@ -22,6 +22,7 @@ import type { UserCard } from '../types';
  * declined) lands on their profile, where the Message action shows the matching state.
  */
 export default function SearchUsersScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -83,13 +84,13 @@ export default function SearchUsersScreen() {
                 accessibilityLabel="Create a group"
               >
                 <View className="bg-brand h-11 w-11 items-center justify-center rounded-full">
-                  <Users size={18} color={COLORS.whiteText} />
+                  <Users size={18} color={colors.onAccent} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-sm font-bold">New group</Text>
                   <Text className="text-muted-foreground mt-0.5 text-[11.5px]">Chat with several people at once</Text>
                 </View>
-                <ChevronRight size={18} color={COLORS.mutedText} />
+                <ChevronRight size={18} color={colors.mutedForeground} />
               </Pressable>
             ) : null
           }
