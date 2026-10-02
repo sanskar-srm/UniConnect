@@ -65,7 +65,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
   const body = (
     <>
-      {post.type === 'IMAGE' ? <ImageBlock key={post.id} post={post} /> : null}
+      {post.type === 'IMAGE' ? <ImageBlock key={`${post.id}:image`} post={post} /> : null}
       {post.title ? <Text className="mb-1 text-[15px] font-bold">{post.title}</Text> : null}
       {hasText && post.content.trim() ? (
         <Text
@@ -112,7 +112,7 @@ export const PostCard: React.FC<PostCardProps> = ({
 
       {likeByDoubleTap ? (
         <DoubleTapLike
-          key={post.id}
+          key={`${post.id}:body`}
           onLike={likeByDoubleTap}
           {...(onPress ? { onPress } : {})}
           accessibilityLabel={post.title ?? (post.content.slice(0, 120) || 'Photo')}
@@ -127,11 +127,11 @@ export const PostCard: React.FC<PostCardProps> = ({
 
       {/* Blocks with their own state (a quiz pick, a pending vote or join, an error) are keyed
           by post: lists recycle card components across posts, and that state must not follow. */}
-      {post.poll ? <PollBlock key={post.id} post={post} canAnswer={canInteract} /> : null}
-      {post.quiz ? <QuizBlock key={post.id} post={post} canAnswer={canInteract && !post.viewer.isAuthor} /> : null}
-      {post.type === 'MEETUP' ? <MeetupBlock key={post.id} post={post} canInteract={canInteract} /> : null}
+      {post.poll ? <PollBlock key={`${post.id}:poll`} post={post} canAnswer={canInteract} /> : null}
+      {post.quiz ? <QuizBlock key={`${post.id}:quiz`} post={post} canAnswer={canInteract && !post.viewer.isAuthor} /> : null}
+      {post.type === 'MEETUP' ? <MeetupBlock key={`${post.id}:meetup`} post={post} canInteract={canInteract} /> : null}
       {post.type === 'TEAM' || post.type === 'HACKATHON' ? (
-        <TeamBlock key={post.id} post={post} canInteract={canInteract} />
+        <TeamBlock key={`${post.id}:team`} post={post} canInteract={canInteract} />
       ) : null}
 
       {post.tags.length > 0 && (
@@ -143,7 +143,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       )}
 
       <InteractionButtons
-        key={post.id}
+        key={`${post.id}:actions`}
         likeCount={post.likeCount}
         liked={post.viewer.liked}
         uprankCount={post.uprankCount}

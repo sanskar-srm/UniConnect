@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import { initials, isFaculty } from '../lib/format';
+import { cloudinaryImageUrl, initials, isFaculty } from '../lib/format';
 import { useTheme } from '../theme';
 import type { UserRole } from '../types';
 
@@ -42,7 +42,8 @@ export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44, role }) =>
       </Text>
       {uri && uri !== failedUri ? (
         <Image
-          source={{ uri }}
+          // Cloudinary resizes to ~3x the circle (a 44 px avatar downloads ~200 px, not the original).
+          source={{ uri: cloudinaryImageUrl(uri, size * 3) }}
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
           contentFit="cover"
           transition={180}
