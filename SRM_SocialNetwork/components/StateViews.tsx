@@ -43,7 +43,7 @@ export function EmptyState({
           {subtitle}
         </Text>
       ) : null}
-      {action ? <View className="mt-5">{action}</View> : null}
+      {action ? <View className="mt-5 items-center">{action}</View> : null}
     </Animated.View>
   );
 }

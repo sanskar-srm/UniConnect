@@ -227,10 +227,12 @@ export default function ChatsScreen() {
     <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
         {/* Header */}
-        <View className="bg-secondary border-border border-b pb-3 pt-2.5">
+        <View className="bg-background border-border/70 border-b pb-3 pt-2">
           <View className="flex-row items-center justify-between px-4">
             <View>
-              <Text className="text-secondary-foreground text-xl font-bold">Chats</Text>
+              <Text accessibilityRole="header" className="text-foreground text-[26px] font-extrabold tracking-tight">
+                Chats
+              </Text>
               <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
                 {user?.university.shortName ?? 'Campus'} Network Discussions
               </Text>
@@ -240,7 +242,8 @@ export default function ChatsScreen() {
               size="icon"
               onPress={openSearch}
               accessibilityLabel="Start new conversation"
-              className="shadow-brand/40 h-9 w-9 rounded-full shadow-md sm:h-9 sm:w-9"
+              haptic="medium"
+              className="shadow-brand/40 h-11 w-11 rounded-full shadow-md sm:h-11 sm:w-11"
             >
               <Plus size={18} color={colors.onAccent} />
             </Button>
@@ -252,9 +255,8 @@ export default function ChatsScreen() {
               <Search size={16} color={colors.mutedForeground} />
             </View>
             <Input
-              className="bg-card h-10 rounded-xl pl-9 text-[13px] shadow-none sm:h-10"
+              className="bg-secondary h-11 rounded-2xl border-transparent pl-9 text-[14px] sm:h-11"
               placeholder="Search your conversations..."
-              placeholderTextColor={colors.mutedForeground}
               value={searchQuery}
               onChangeText={setSearchQuery}
               clearButtonMode="while-editing"

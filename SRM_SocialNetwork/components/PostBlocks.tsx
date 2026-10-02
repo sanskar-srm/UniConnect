@@ -97,7 +97,7 @@ function ParticipantRow({ participation, noun }: { participation: Participation;
     <View className="mt-2.5 flex-row items-center" accessibilityLabel={`${participation.count} ${noun}`}>
       <View className="flex-row">
         {participation.preview.map((person, index) => (
-          <View key={person.id} className={cn('rounded-full border-2 border-white', index > 0 && '-ml-2.5')}>
+          <View key={person.id} className={cn('border-card rounded-full border-2', index > 0 && '-ml-2.5')}>
             <Avatar name={person.fullName} uri={person.avatarUrl} size={26} role={person.role} />
           </View>
         ))}

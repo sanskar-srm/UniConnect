@@ -4,6 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import React, { useCallback } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/Avatar';
@@ -98,9 +99,10 @@ export default function ActivityScreen() {
         ? router.push({ pathname: '/join-requests/[postId]', params: { postId: item.post.id } })
         : openPost(item.post.id);
     return (
-      <Pressable
+      <PressableScale
         className={cn(ROW, !item.readAt && 'border-faculty-border bg-faculty-soft')}
         onPress={open}
+        scaleTo={0.985}
         accessibilityRole="button"
         accessibilityLabel={`${actor ? displayName(actor) : 'Someone'} ${action}${item.readAt ? '' : ', unread'}`}
       >
@@ -113,7 +115,7 @@ export default function ActivityScreen() {
             </View>
           )}
           <View
-            className="absolute -bottom-[3px] -right-[3px] h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-white"
+            className="absolute -bottom-[3px] -right-[3px] h-[18px] w-[18px] items-center justify-center border-card rounded-full border-2"
             style={{ backgroundColor: colors[kind.tone] }}
           >
             <KindIcon size={10} color={colors.onAccent} />
@@ -139,7 +141,7 @@ export default function ActivityScreen() {
           <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(item.createdAt)}</Text>
         </View>
         {!item.readAt ? <View className="bg-faculty ml-2 mt-1 h-[9px] w-[9px] rounded-full" /> : null}
-      </Pressable>
+      </PressableScale>
     );
   };
 
@@ -189,8 +191,10 @@ export default function ActivityScreen() {
   return (
     <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
-        <View className="bg-secondary border-border border-b px-4 py-3">
-          <Text className="text-secondary-foreground text-lg font-bold">Activity</Text>
+        <View className="bg-background border-border/70 border-b px-4 pb-3 pt-2">
+          <Text accessibilityRole="header" className="text-foreground text-[26px] font-extrabold tracking-tight">
+            Activity
+          </Text>
           <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
             Announcements for you, and discussion on your posts
           </Text>

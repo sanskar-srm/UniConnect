@@ -636,7 +636,7 @@ export default function CreatePostScreen() {
                       }}
                     >
                       <View
-                        className={cn('h-4 rounded-[3px] border-[1.5px]', active ? 'border-white' : 'border-primary')}
+                        className={cn('h-4 rounded-[3px] border-[1.5px]', active ? 'border-on-accent' : 'border-primary')}
                         style={{ aspectRatio: ASPECT_RATIO[item] }}
                       />
                     </SegmentOption>
