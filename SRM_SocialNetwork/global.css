@@ -3,31 +3,6 @@
 @tailwind utilities;
 
 /*
- * Design tokens for the UI kit (components/ui), as HSL channels. They are the same brand
- * colours as constants/theme.ts - keep the two in step. The app is light-only for now, so
- * there is no dark block: the kit must not flip while the rest of the app stays light.
+ * No colour variables here on purpose: theme/ThemeProvider.tsx sets them at the app root from
+ * theme/tokens.ts (light and dark), which is the single source of truth for the palette.
  */
-@layer base {
-  :root {
-    --background: 37 44% 96%;      /* #FAF7F2 page */
-    --foreground: 21 30% 11%;      /* #251A14 darkText */
-    --card: 0 0% 100%;
-    --card-foreground: 21 30% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 21 30% 11%;
-    --primary: 22 30% 24%;         /* #4E372A primaryBrown */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 34 42% 92%;       /* #F4EDE4 lightBeige */
-    --secondary-foreground: 21 30% 17%; /* #38271E primaryDark */
-    --muted: 34 42% 92%;
-    --muted-foreground: 21 12% 49%; /* #8D796E mutedText */
-    --accent: 34 42% 92%;
-    --accent-foreground: 21 30% 17%;
-    --destructive: 0 51% 46%;      /* #B23A3A errorRed */
-    --destructive-foreground: 0 0% 100%;
-    --border: 33 28% 84%;          /* #E2D8CC borderBeige */
-    --input: 33 28% 84%;
-    --ring: 26 60% 58%;            /* #D48B55 accentOrange */
-    --radius: 0.75rem;
-  }
-}

@@ -1,38 +1,64 @@
 const { hairlineWidth } = require('nativewind/theme');
 
+/**
+ * Every colour is a CSS variable set by theme/ThemeProvider.tsx from theme/tokens.ts (the single
+ * source of truth), so classes follow the phone's light / dark setting on their own. The
+ * `<alpha-value>` form keeps opacity modifiers working (`bg-brand/10`).
+ */
+const color = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // 'class' so the phone's dark mode does not flip the kit while the app is light-only.
-  darkMode: 'class',
+  // Follow the system setting (the kit's few `dark:` classes then match the palette).
+  darkMode: 'media',
   content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
       colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-        secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
-        destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
-        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-        popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
-        card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        // Brand accents beyond the shadcn set (same values as constants/theme.ts).
-        brand: { DEFAULT: '#D48B55', hover: '#C87D45' },
-        unilife: { DEFAULT: '#D9623F', soft: '#FCEDE6', border: '#F3C9B8' },
-        unilearn: { DEFAULT: '#2E6F63', soft: '#E4F1EE', border: '#B9D9D1' },
-        faculty: { DEFAULT: '#2563EB', soft: '#EAF1FE', border: '#BFD3FB' },
-        success: { DEFAULT: '#2E7D4F', soft: '#E7F4EC' },
-        skeleton: { DEFAULT: '#EDE5DB', highlight: '#F6F1EA' },
+        border: color('border'),
+        input: color('input'),
+        ring: color('ring'),
+        background: color('background'),
+        foreground: color('foreground'),
+        elevated: color('elevated'),
+        subtle: color('subtle-foreground'),
+        scrim: color('scrim'),
+        'on-accent': color('on-accent'),
+        primary: { DEFAULT: color('primary'), foreground: color('primary-foreground') },
+        secondary: { DEFAULT: color('secondary'), foreground: color('secondary-foreground') },
+        destructive: {
+          DEFAULT: color('destructive'),
+          foreground: color('destructive-foreground'),
+          soft: color('destructive-soft'),
+        },
+        muted: { DEFAULT: color('muted'), foreground: color('muted-foreground') },
+        accent: { DEFAULT: color('accent'), foreground: color('accent-foreground') },
+        popover: { DEFAULT: color('elevated'), foreground: color('foreground') },
+        card: { DEFAULT: color('card'), foreground: color('card-foreground') },
+        brand: { DEFAULT: color('brand'), hover: color('brand-hover'), soft: color('brand-soft') },
+        unilife: { DEFAULT: color('unilife'), soft: color('unilife-soft'), border: color('unilife-border') },
+        unilearn: { DEFAULT: color('unilearn'), soft: color('unilearn-soft'), border: color('unilearn-border') },
+        faculty: { DEFAULT: color('faculty'), soft: color('faculty-soft'), border: color('faculty-border') },
+        success: { DEFAULT: color('success'), soft: color('success-soft') },
+        notice: { DEFAULT: color('notice'), foreground: color('notice-foreground'), border: color('notice-border') },
+        like: { DEFAULT: color('like'), soft: color('like-soft') },
+        confession: { DEFAULT: color('confession'), soft: color('confession-soft') },
+        tag: { DEFAULT: color('tag'), foreground: color('tag-foreground'), border: color('tag-border') },
+        skeleton: { DEFAULT: color('skeleton'), highlight: color('skeleton-highlight') },
+        navbar: { DEFAULT: color('navbar'), border: color('navbar-border'), ink: color('navbar-ink') },
+      },
+      fontFamily: {
+        // Inter is linked natively as one family; weights come from font-medium / -bold etc.
+        sans: ['Inter'],
       },
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        lg: '12px',
+        md: '10px',
+        sm: '8px',
+        xl: '16px',
+        '2xl': '20px',
+        '3xl': '24px',
       },
       borderWidth: { hairline: hairlineWidth() },
       keyframes: {

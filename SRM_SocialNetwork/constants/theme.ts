@@ -1,61 +1,61 @@
+import { palettes } from '../theme/tokens';
+
+const light = palettes.light;
+
+/**
+ * @deprecated Light-mode values only, kept so existing imports keep working. New and
+ * redesigned code reads colours from `useTheme().colors` (theme/), which follows dark mode.
+ * Every value here comes from theme/tokens.ts - do not add hex codes.
+ */
 export const COLORS = {
-  // Primary Palette
-  primaryDark: '#38271E',
-  primaryBrown: '#4E372A',
-  accentOrange: '#D48B55',
-  accentOrangeHover: '#C87D45',
-  lightBeige: '#F4EDE4',
-  borderBeige: '#E2D8CC',
+  primaryDark: light.secondaryForeground,
+  primaryBrown: light.primary,
+  accentOrange: light.brand,
+  accentOrangeHover: light.brandHover,
+  lightBeige: light.secondary,
+  borderBeige: light.input,
 
-  // Text Colors
-  darkText: '#251A14',
-  secondaryText: '#5E4B40',
-  mutedText: '#8D796E',
-  whiteText: '#FFFFFF',
+  darkText: light.foreground,
+  secondaryText: light.subtleForeground,
+  mutedText: light.mutedForeground,
+  whiteText: light.onAccent,
 
-  // UI Colors
-  tagBackground: '#EFF5FA',
-  tagBorder: '#DEE8F0',
-  tagText: '#2C4E6B',
-  subCardBackground: '#FCEFD9',
-  grantText: '#6E390A',
-  cardBackground: '#FFFFFF',
+  tagBackground: light.tag,
+  tagBorder: light.tagBorder,
+  tagText: light.tagForeground,
+  subCardBackground: light.notice,
+  grantText: light.noticeForeground,
+  cardBackground: light.card,
   shadow: 'rgba(56,39,30,0.04)',
   shadowHover: 'rgba(56,39,30,0.06)',
 
-  // Faculty identity - the one deliberate non-brown accent, so it reads at a glance.
-  facultyBlue: '#2563EB',
-  facultyBlueSoft: '#EAF1FE',
-  facultyBlueBorder: '#BFD3FB',
+  facultyBlue: light.faculty,
+  facultyBlueSoft: light.facultySoft,
+  facultyBlueBorder: light.facultyBorder,
 
-  // Reactions and results.
-  likeRed: '#D6456B',
-  successGreen: '#2E7D4F',
-  successGreenSoft: '#E7F4EC',
-  errorRed: '#B23A3A',
-  errorRedSoft: '#FDF4F4',
+  likeRed: light.like,
+  successGreen: light.success,
+  successGreenSoft: light.successSoft,
+  errorRed: light.destructive,
+  errorRedSoft: light.destructiveSoft,
 
-  // Home page halves. Each has its own accent so the two "worlds" read differently at a
-  // glance; both sit on the same warm neutrals as the rest of the app.
-  unilife: '#D9623F',
-  unilifeSoft: '#FCEDE6',
-  unilifeBorder: '#F3C9B8',
-  unilearn: '#2E6F63',
-  unilearnSoft: '#E4F1EE',
-  unilearnBorder: '#B9D9D1',
+  unilife: light.unilife,
+  unilifeSoft: light.unilifeSoft,
+  unilifeBorder: light.unilifeBorder,
+  unilearn: light.unilearn,
+  unilearnSoft: light.unilearnSoft,
+  unilearnBorder: light.unilearnBorder,
 
-  // Anonymous confessions.
-  confessionInk: '#5B4B8A',
-  confessionSoft: '#F1EEF9',
+  confessionInk: light.confession,
+  confessionSoft: light.confessionSoft,
 
-  // Skeleton placeholders.
-  skeletonBase: '#EDE5DB',
-  skeletonHighlight: '#F6F1EA',
+  skeletonBase: light.skeleton,
+  skeletonHighlight: light.skeletonHighlight,
 };
 
 export const FONTS = {
-  regular: 'normal',
+  regular: '400',
   medium: '500',
   semibold: '600',
-  bold: 'bold',
-};
+  bold: '700',
+} as const;

@@ -1,18 +1,21 @@
 import '../global.css';
 import '../lib/nativewind-interop';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Toaster } from 'sonner-native';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { RealtimeProvider } from '../context/RealtimeContext';
 import { useReactQueryAppState } from '../hooks/useReactQueryNative';
 import { queryClient } from '../lib/queryClient';
-import { COLORS, FONTS } from '../constants/theme';
+import { ThemeProvider, typography, useTheme } from '../theme';
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -28,10 +31,11 @@ export const unstable_settings = {
 };
 
 function SplashGate() {
+  const { colors } = useTheme();
   return (
-    <View style={styles.splash}>
-      <ActivityIndicator size="large" color={COLORS.accentOrange} />
-      <Text style={styles.splashText}>UniConnect</Text>
+    <View style={[styles.splash, { backgroundColor: colors.background }]}>
+      <ActivityIndicator size="large" color={colors.brand} />
+      <Text style={[styles.splashText, { color: colors.foreground }]}>UniConnect</Text>
     </View>
   );
 }
@@ -42,6 +46,7 @@ function SplashGate() {
  */
 function RootNavigator() {
   const { status, user } = useAuth();
+  const { colors, isDark } = useTheme();
   const segments = useSegments();
   const router = useRouter();
   const profileComplete = user?.profileComplete ?? false;
@@ -66,10 +71,12 @@ function RootNavigator() {
   if (status === 'loading') return <SplashGate />;
 
   return (
+    <>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#FAF7F2' },
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
@@ -98,6 +105,7 @@ function RootNavigator() {
         options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
       />
     </Stack>
+    </>
   );
 }
 
@@ -105,37 +113,61 @@ export default function RootLayout() {
   useReactQueryAppState();
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RealtimeProvider>
-          <SafeAreaProvider>
-            {/* The app is edge-to-edge (safe-area insets are handled per screen), so the
-                provider must not pad for the system bars itself. */}
-            <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
-              <StatusBar barStyle="dark-content" backgroundColor={COLORS.lightBeige} />
-              <RootNavigator />
-              {/* Dialogs and popovers from components/ui render here, above every screen. */}
-              <PortalHost />
-            </KeyboardProvider>
-          </SafeAreaProvider>
-        </RealtimeProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RealtimeProvider>
+            <SafeAreaProvider>
+              <ThemeProvider>
+                {/* The app is edge-to-edge (safe-area insets are handled per screen), so the
+                    provider must not pad for the system bars itself. */}
+                <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+                  <BottomSheetModalProvider>
+                    <RootNavigator />
+                    {/* Dialogs and popovers from components/ui render here, above every screen. */}
+                    <PortalHost />
+                    <AppToaster />
+                  </BottomSheetModalProvider>
+                </KeyboardProvider>
+              </ThemeProvider>
+            </SafeAreaProvider>
+          </RealtimeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+/** Non-blocking feedback (lib/toast.ts). Themed, above the floating tab bar. */
+function AppToaster() {
+  const { colors, scheme } = useTheme();
+  return (
+    <Toaster
+      theme={scheme}
+      position="bottom-center"
+      offset={96}
+      duration={2600}
+      swipeToDismissDirection="left"
+      toastOptions={{
+        style: { backgroundColor: colors.elevated, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+        titleStyle: { color: colors.foreground, fontFamily: 'Inter', fontWeight: '600' },
+        descriptionStyle: { color: colors.mutedForeground, fontFamily: 'Inter' },
+      }}
+    />
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   splash: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAF7F2',
   },
   splashText: {
+    ...typography.bodyStrong,
     marginTop: 14,
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.primaryDark,
+    fontFamily: 'Inter',
     letterSpacing: 0.5,
   },
 });
