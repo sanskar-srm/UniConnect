@@ -18,7 +18,10 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 29 September 2026 (phase 11: Home split into UniLife / UniLearn, photo posts on
+> Last updated: 3 October 2026 (phase 12: UI redesign on branch `ui-redesign` - design system,
+> light + dark theme, Inter, FlashList, expo-image, haptics, bottom sheet, toasts, logo; NEEDS A
+> NATIVE REBUILD before this branch runs - see phase 12). Previously 29 September 2026 (phase 11:
+> Home split into UniLife / UniLearn, photo posts on
 > Cloudinary, meetups, anonymous confessions, teammate + hackathon join requests, UniLearn
 > department filter, double-tap like, skeleton loading - see section 4, including an OPEN pooler
 > issue). Previously 24 September 2026 (phase 10: domain-gated onboarding with Student / Faculty
@@ -106,6 +109,8 @@ C:\Projects\AppDev\oxiq\
 | Mock data in the mobile app | **Fully removed** (the last piece, `SAMPLE_CHATS`, removed 22 Sep) |
 | Backend automated smoke suites | **170/170** (`npm run smoke:features`) + **37/37** (`npm run smoke`) + **102/102** (`npm run smoke:chat`) + **75/75** (`npm run smoke:profile`, uploads off; 50/50 with uploads on) |
 | Implementation report | **Not written yet** — see Next steps |
+| UI redesign (phase 12, branch `ui-redesign`) | **Built; type-checked, Android bundle builds, signed-in screens checked in the web build (light + dark). Not yet run on a device - the branch adds native modules and needs `expo prebuild` + a rebuild first** |
+| Dark mode | **Built (phase 12)** - follows the system setting; every colour comes from `theme/tokens.ts` |
 | Home split UniLife / UniLearn + new post types (phase 11) | **Built; API verified by `smoke:sections` 112/112 and `smoke:features` 170/170; UI type-checked and bundled but not yet seen on web or a device** |
 | `npm run smoke` after phase 11 | **34/37 - comment step fails while the Supabase session pooler is saturated; regression not yet ruled out** (phase 11, "Blocked / open issue") |
 
@@ -867,6 +872,134 @@ the transaction pooler for the API or raising the Supabase pool size.
 - Replies on your own confessions do not appear under Activity's "Replies on your posts" (author
   lists exclude confessions by design).
 
+### Phase 12 — UI redesign: design system, dark mode, motion, lists (3 October 2026)
+
+Branch `ui-redesign`, cut from `feature/unilife-unilearn`. First commit `e6e36f0` is a **baseline
+snapshot** of the then-uncommitted working tree (components/ui kit, skeletons, memoized feed and
+chat rows, css-interop crash fixes, message-request card) so every redesign commit can be reverted
+on its own. **Scope: presentation only** - no change to hooks, contexts, types, `lib/api`, routes,
+navigation structure or the backend (verified with `git diff e6e36f0..HEAD`).
+
+User decisions: keep the **warm brown / orange** palette (not re-based on the navy + gold logo);
+install the native libraries (one rebuild); use the new logo in Home.
+
+#### Libraries (all via `npx expo install`, SDK 57 versions)
+
+| Package | Version | Why |
+|---|---|---|
+| `react-native-gesture-handler` | ~2.32.0 | Required by the bottom sheet and toasts; app root is a `GestureHandlerRootView` |
+| `@shopify/flash-list` | 2.0.2 | Recycling lists (v2 is pure JS on the New Architecture) |
+| `expo-image` | ~57.0.5 | Disk + memory image cache, fade-in transitions |
+| `expo-haptics` | ~57.0.3 | Haptics vocabulary in `lib/haptics.ts` |
+| `expo-blur` | ~57.0.3 | Installed for glass surfaces; **not used yet** (see below) |
+| `expo-linear-gradient` | ~57.0.2 | Welcome wash, profile covers, skeleton shimmer |
+| `@gorhom/bottom-sheet` | ^5.2.14 | `components/ui/sheet.tsx` |
+| `sonner-native` | ^0.27.0 | Toasts (`lib/toast.ts`, `<AppToaster/>` in the root layout) |
+| `@expo-google-fonts/inter` | ^0.4.2 | Inter 400-800, **linked natively** by the `expo-font` config plugin in `app.json` as one family, so `fontWeight` picks the right file; no runtime font loading, no splash hold. Web gets a sans-serif fallback stack |
+
+Not added: `lottie-react-native` (would need third-party animation files; the double-tap heart
+already runs in Reanimated), `moti` (redundant with Reanimated 4).
+
+#### Design system - `theme/`
+
+- `theme/tokens.ts` is the **single source of truth**: light and true-dark warm palettes (every
+  text level checked against WCAG AA; white text failed on the bright dark-mode accents, so
+  `onAccent` is dark ink in dark mode), spacing (4-pt), radius, Inter type scale, `elevation`
+  presets that match on iOS and Android, motion durations and springs.
+- `theme/ThemeProvider.tsx` sets the palette as NativeWind CSS variables (`vars()`) on one root
+  view, following the system scheme (`darkMode: 'media'`), and gives React Navigation matching
+  colours. `useTheme()` returns `{ scheme, isDark, colors }` for icon props and inline styles.
+- `tailwind.config.js`: every colour is `rgb(var(--token) / <alpha-value>)` (opacity modifiers
+  work). New classes: `bg-notice`, `text-subtle`, `text-on-accent`, `bg-like-soft`, `bg-scrim`,
+  `bg-confession-soft`, `bg-tag`, `bg-navbar`... `global.css` no longer holds colours.
+- `constants/theme.ts` `COLORS` is **deprecated**, derived from the light palette, and no longer
+  used by any component. A codemod replaced every hex Tailwind class and every `COLORS.*` in
+  `app/` and `components/` with tokens / `useTheme()`.
+
+#### Components (same props as before unless noted)
+
+- `components/ui/pressable-scale.tsx` (new): press scale-down on the UI thread (90 ms in, spring
+  out), optional haptic on press, off with reduce motion. `Button` is built on it (filled variants
+  give a light haptic; 44 pt default height; theme spinner). Used for cards, chips, rows.
+- `Input` / `Textarea`: brand focus border, themed placeholder / selection. `Switch`: spring thumb,
+  colour cross-fade, selection haptic. `Text`: Inter. `Card`: 20 px radius.
+- `SkeletonBlock`: one gradient shimmer per block (was a pulse).
+- `components/ui/sheet.tsx` (new): controlled (`visible` / `onClose`) gorhom bottom sheet, content
+  sized up to 85%, swipe / backdrop / Back to close. `FeedFilterSheet` uses it. `DateField` keeps
+  its Modal (its scrolling columns would fight the sheet's pan gesture).
+- `Avatar`: expo-image over the initials (fade-in, cache), a failed URL falls back to initials, and
+  it requests a Cloudinary rendition at ~3x its size (a 44 px avatar was downloading 3072 px).
+- `InteractionButtons`: like / uprank icon springs when turned on (never on mount), counts slide in
+  on change (not on mount), medium haptic on / light off. Double tap like has the same haptic.
+- `PostBlocks` photo: expo-image with fade-in. `BottomNavBar`: same geometry and behaviour, theme
+  tokens, Inter labels, haptics, unread dot pops. `SectionSwitcher`: haptic; `useSectionMeta()`
+  resolves a half's accent for the current scheme (`SECTION_META` kept for compatibility).
+- `components/BrandMark.tsx` (new): the UniConnect logo, from `assets/images/uniconnect-logo.jpg`
+  (288 px / 21 KB rendition of the 735 KB `UniConnectIcon.png`, which stays the launcher icon).
+- `StateViews` fade in; `lib/toast.ts` for non-blocking outcomes (post deleted, could not open a
+  person, could not leave a group) - decisions stay native `Alert`s.
+
+#### Screens
+
+Home (logo header), auth (gradient welcome with staggered entrance, logo on sign-in, verify boxes
+shake + error haptic on a wrong code), Chats / Activity (large-title headers), Profile and other
+users' profiles (gradient cover, overlapping avatar), chat (grouped bubbles with tails, new bubbles
+animate in - history never does), drawer / About / Settings (logo, tokens, haptics), composer,
+registration and chat headers matching `ScreenHeader`. Everything else is themed through the
+shared components and the codemod.
+
+#### Lists
+
+FlashList for the Home feeds, the Profile tab's posts, Activity and the Chats inbox
+(`getItemType` = post type). **Recycling reuses a card for another post**, so every block with
+per-post state (quiz pick, pending vote / join, errors, photo failure, heart burst, reaction pop)
+is keyed by `${post.id}:<block>` inside `PostCard`. Kept on FlatList on purpose: the chat thread
+(inverted), comments and other users' profiles (driven by the keyboard-reveal logic).
+
+#### Bugs found and fixed along the way
+
+- Conditional `active:` / `shadow-*` classes make NativeWind remount the view and crash in dev with
+  "Couldn't find a navigation context" (fixed in create-post's type and audience chips, DateField,
+  PostCard, the chat bubble and a segmented option).
+- Reanimated's `Animated.View` ignores `className` - layout classes on it were silently dropped.
+- Duplicate sibling keys in `PostCard` (caught in the web build).
+
+#### Verification actually performed
+
+- `npx tsc --noEmit` clean after every commit; `npx expo export --platform android` bundles
+  (4044 modules, 7.3 MB Hermes bytecode, was 6.7 MB).
+- Web build (390x844, light and dark) against a second local API instance on :4200 with photo
+  upload off, signed in as a throwaway `smoke.student.*` account (removed afterwards with
+  `npm run db:clean-test`): welcome, sign-in, verify (OTP), registration, Home feed (FlashList,
+  photo + avatar fade-in, logo), filter button, Chats, Profile, comments, composer, people search.
+- **Not verified:** anything on a device (the branch needs a rebuild first); Reanimated
+  animations and the bottom sheet *presenting* could not be watched, because the hidden browser
+  pane runs no `requestAnimationFrame` (the sheet mounts inside one) - confirmed with a probe; the
+  code paths are type-checked and bundled. iOS not built.
+
+#### Rebuild steps (required before running this branch)
+
+From the short drive (Windows path limit, see the release-build note): `subst W: <repo>\SRM_SocialNetwork`,
+`cd W:\`, `npx expo prebuild --platform android` (applies the expo-font plugin and links the new
+native modules into the existing `android/`), then `npx expo run:android` (or `--variant release`).
+Running this branch on an old dev client crashes on the first native module it meets (expo-image).
+
+#### Needs a decision / not built
+
+- Brief items that would invent features (Progress rule: no fake data): stories bar + viewer,
+  online dots, save button, multi-image carousel, typing indicator, swipe-to-reply, followers /
+  following screens, password fields, a separate explore screen. The create-post FAB is the tab
+  bar's centre button.
+- Blur / glass tab bar and headers: `expo-blur` is installed but not applied - the tab bar's SVG
+  cut-out shape would need a masked blur; headers are solid. Parallax profile cover: static cover
+  only (wiring scroll offset into the header touches the navbar's scroll handling).
+- Floating-label inputs: screens already have labels above fields; a floating label would change
+  every form's markup.
+- Custom pull-to-refresh indicator: native `RefreshControl` kept (plus a haptic).
+
+**Rollback:** every step is its own commit on `ui-redesign` (`git log e6e36f0..HEAD`); revert
+individual commits, or abandon the branch - `feature/unilife-unilearn` is untouched.
+
 ---
 
 ## 5. Backend file inventory
@@ -1294,7 +1427,13 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 
 ## 12. Next steps, in priority order
 
-0. **Phase 11 follow-up (do first).** (a) Resolve the Supabase session-pooler saturation and
+0a. **Phase 12 (UI redesign) on a device.** Rebuild (`expo prebuild -p android` + `run:android` from
+   the `subst` drive), then walk the main flows in light and dark: feed scroll and recycling (quiz /
+   poll / meetup state must not jump between posts), likes and double tap, filter sheet, chat send,
+   comments, registration, profile. Then decide on the phase-12 "Needs a decision" list and merge
+   `ui-redesign` into `feature/unilife-unilearn`.
+
+0b. **Phase 11 follow-up.** (a) Resolve the Supabase session-pooler saturation and
    re-run `npm run smoke` against baseline `3f92875` and the branch alternately to rule a comment-path
    regression in or out (phase 11, "Blocked / open issue"). (b) Manual pass of the new Home on the
    web build at 360 px and on an Android phone, incl. one real photo post to Cloudinary (check the
@@ -1389,3 +1528,12 @@ login (this app is OTP + Google only — there is no password field anywhere, by
   are strict TypeScript with no `any` escapes in new code.
 - Commit messages: imperative subject, blank line, body explaining *why*.
 - Prefer verifying against the running system over assuming.
+- **Mobile: colours come from `theme/tokens.ts` only** - Tailwind token classes or `useTheme().colors`.
+  No hex codes in components, no new `COLORS.*` uses. Ink on a primary fill is `primaryForeground`,
+  on an accent fill `onAccent`.
+- **Mobile: never add or remove `active:` / `hover:` / `shadow-*` / `transition-*` classes based on
+  state** - keep them in the base classes and toggle plain colours (or use an inline style).
+- **Mobile: Reanimated's `Animated.View` does not take `className`** - put layout classes on an
+  inner `View`.
+- **Mobile: in FlashList cells, key per-post stateful children by post id** (recycling reuses
+  components across items).
