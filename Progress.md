@@ -111,6 +111,8 @@ C:\Projects\AppDev\oxiq\
 | Implementation report | **Not written yet** — see Next steps |
 | UI redesign (phase 12, branch `ui-redesign`) | **Built; type-checked, Android bundle builds, signed-in screens checked in the web build (light + dark). Not yet run on a device - the branch adds native modules and needs `expo prebuild` + a rebuild first** |
 | Dark mode | **Built (phase 12)** - follows the system setting; every colour comes from `theme/tokens.ts` |
+| Admin (phase 13) | **Built** - one hardcoded admin (`Backend/src/config/admin.ts`), golden identity, removes any post as a "Deleted by Admin" tombstone. API verified (`smoke:admin-chat` 21/21); the admin path itself not yet exercised by signing in as the admin |
+| Delete chat (phase 13) | **Built** - for everyone: direct chat by either member, group by its owner. API verified (`smoke:admin-chat`) |
 | Home split UniLife / UniLearn + new post types (phase 11) | **Built; API verified by `smoke:sections` 112/112 and `smoke:features` 170/170; UI type-checked and bundled but not yet seen on web or a device** |
 | `npm run smoke` after phase 11 | **34/37 - comment step fails while the Supabase session pooler is saturated; regression not yet ruled out** (phase 11, "Blocked / open issue") |
 
@@ -868,7 +870,8 @@ the transaction pooler for the API or raising the Supabase pool size.
   A periodic sweep of `unilife/posts/` against `posts.imagePublicId` would fix it.
 - iOS / web 4:5 photos are centre-cropped (no drag-to-frame) - only Android's system cropper frames
   4:5. A custom cropper needs gesture-handler + image-manipulator (native rebuild).
-- No admin tooling for confessions (no admin role exists); moderation is by database access.
+- No admin tooling for confessions at the time of phase 11. Since phase 13 the hardcoded admin can remove any
+  post, confessions included (they become "Deleted by Admin" tombstones and stay anonymous).
 - Replies on your own confessions do not appear under Activity's "Replies on your posts" (author
   lists exclude confessions by design).
 
@@ -999,6 +1002,38 @@ Running this branch on an old dev client crashes on the first native module it m
 
 **Rollback:** every step is its own commit on `ui-redesign` (`git log e6e36f0..HEAD`); revert
 individual commits, or abandon the branch - `feature/unilife-unilearn` is untouched.
+
+### Phase 13 — Admin role and deleting chats (3 October 2026)
+
+Branch `ui-redesign` (on top of phase 12). User decisions: the admin is **one hardcoded email**,
+`sanskarbhadani.tuff17@gmail.com`, and since that is a Gmail address (refused at sign-in by the
+university-domain rule) it gets a **single hardcoded exception**; "delete chat" deletes **for
+everyone**.
+
+| Question | Decision | Why |
+|---|---|---|
+| Where the admin is defined | `Backend/src/config/admin.ts` (`ADMIN_EMAILS`, `isAdminEmail`). No table, no column, no endpoint grants it | The user asked for it hardcoded; nothing at runtime can give it away or escalate it |
+| Admin sign-in | `resolveVerification` lets exactly that address in as a VERIFIED_STUDENT of the live university (SRMUH); every other non-university address is still refused. The app's sign-in pre-check mirrors the address (`SRM_SocialNetwork/constants/admin.ts`, grants nothing) | Keeps the domain rule intact for everyone else |
+| How clients learn it | `isAdmin` on the own user, post / comment authors, user cards and chat participants - computed from the email in the serializers; the email is still never serialized | Same pattern as the Faculty badge: identity from the server, no client flag |
+| Admin deleting a post | Same `DELETE /posts/:id`. Author: soft delete as before. Admin on someone else's post: sets `posts.removedByAdminAt` (migration `20261003000000_admin_removal`); the post stays listed as a "Deleted by Admin" tombstone with title, text, tags, photo (also destroyed on Cloudinary), options and details withheld from the payload; likes / upranks / votes / quiz answers / comments / meetup joins / team requests on it get 409 (`assertPostWritable`); its comments are not listed; notifications show "Deleted by Admin" | The user wanted removed posts visible as "Deleted by Admin" |
+| Delete chat | `DELETE /conversations/:id`: a direct chat by either member, a group only by its OWNER (403, "leave instead"), non-members 404. Members and messages go by the existing cascades; the accepted request's `conversationId` becomes NULL, which the request flow already treats as "start over"; `conversation.removed` is published to every former member | "For everyone", per the user |
+| Golden look | Gold tokens (`admin`, `adminSoft`, `adminBorder`, `adminBadge`, `adminBadgeInk`, `adminGlow`; light + dark, AA-checked); `AdminBadge` (crown); gold avatar ring (`<Avatar admin>`) | Profile, posts and comments, as asked; also people rows and the chat header |
+
+Mobile: `components/AdminBadge.tsx`, `components/confirmDeleteChat.ts` (one confirmation for the
+inbox long press and the chat header's trash button), `useDeleteConversation` and
+`useRemovePostAsAdmin` hooks, `api.deleteConversation`, `PostCard` (gold border + glow on the
+admin's posts, tombstone, admin remove action with a confirmation), comments (gold bubble),
+Profile / other profiles (gold cover, ring, badge). A chat deleted by the other side while open
+closes itself with a toast.
+
+**Verified:** `npm run smoke:admin-chat` **21/21** (new; non-admin Gmail still refused, isAdmin on
+payloads without emails, non-author non-admin delete 403, author delete unchanged, direct chat
+deleted for both by either member, pair can start over, group delete owner-only, outsiders 404);
+regression `smoke:chat` **102/102** and `smoke:sections` **112/112**; `resolveVerification` for the
+admin address (any letter case) -> SRMUH / VERIFIED_STUDENT, another Gmail -> refused; drift empty
+after the migration; `tsc` clean in both projects; Android bundle builds. Test accounts removed
+(`db:clean-test`). **Not verified:** signing in as the admin and removing a post end to end (that is
+the owner's real account - first sign-in will create it), and the UI on a device.
 
 ---
 
@@ -1413,12 +1448,12 @@ confessions, teammate and hackathon join requests, the UniLearn department filte
 including new messages), mentions, notifications for comments/likes, changing a poll vote or
 retaking a quiz, editing posts, full-text search of posts, follows,
 blocking users, reporting (deliberately excluded from message requests by the user),
-editing/deleting messages, typing indicators, online presence, per-message read receipts,
+editing/deleting individual messages (whole chats can be deleted since phase 13), typing indicators, online presence, per-message read receipts,
 renaming groups, removing other members from a group, and cancelling a sent request.
 
 **Out of scope per the original brief** (phase 11 added hackathon teams, teammate calls and
 UniLife photo posts; the rest still stands): clubs/events, mentorship,
-resource vault, opportunity board, AI features, moderation/admin panel,
+resource vault, opportunity board, AI features, a moderation/admin panel (phase 13 added only the hardcoded admin's post removal),
 **file/video upload, and image upload other than profile photos** (so no chat attachments
 and no group avatars), nested comment replies, and password
 login (this app is OTP + Google only — there is no password field anywhere, by design).
@@ -1426,6 +1461,10 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+0. **Phase 13 check by the owner.** Sign in once as `sanskarbhadani.tuff17@gmail.com` (dev OTP banner),
+   complete registration, confirm the golden badge / profile / post look, remove a test post and see
+   "Deleted by Admin" from a second account; delete a chat from both the inbox and the chat screen.
 
 0a. **Phase 12 (UI redesign) on a device.** Rebuild (`expo prebuild -p android` + `run:android` from
    the `subst` drive), then walk the main flows in light and dark: feed scroll and recycling (quiz /
