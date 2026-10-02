@@ -105,9 +105,9 @@ export const DateField: React.FC<DateFieldProps> = ({
       {error ? <Text className="text-destructive mt-1 text-[11.5px]">{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable className="flex-1 bg-black/35" onPress={() => setOpen(false)} accessibilityLabel="Close date picker" />
+        <Pressable className="bg-scrim/45 flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close date picker" />
         <View
-          className="bg-background rounded-t-[22px] px-4 pt-2"
+          className="bg-background rounded-t-[28px] px-4 pt-2"
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         >
           <View className="bg-border mb-1 h-1 w-10 self-center rounded-full" />

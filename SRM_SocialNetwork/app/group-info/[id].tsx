@@ -15,6 +15,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useConversation, useLeaveGroup } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
+import { toast } from '../../lib/toast';
 import { roleLabel } from '../../lib/format';
 import type { ConversationMemberInfo } from '../../types';
 import { useTheme } from '../../theme';
@@ -47,7 +48,7 @@ export default function GroupInfoScreen() {
               // The chat screen underneath is for a group we are no longer in.
               onSuccess: () => router.dismissTo('/(tabs)/chats'),
               onError: (error) =>
-                Alert.alert('Could not leave', error instanceof ApiError ? error.message : 'Try again.'),
+                toast.error('Could not leave', error instanceof ApiError ? error.message : 'Try again.'),
             }),
         },
       ],

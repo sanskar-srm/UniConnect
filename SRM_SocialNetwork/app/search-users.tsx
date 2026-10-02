@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ChevronRight, Users } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -11,6 +11,7 @@ import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, api } from '../lib/api';
+import { toast } from '../lib/toast';
 import { isVerified } from '../lib/format';
 import { queryKeys } from '../lib/queryClient';
 import type { UserCard } from '../types';
@@ -50,7 +51,7 @@ export default function SearchUsersScreen() {
         });
       }
     } catch (error) {
-      Alert.alert('Could not open this person', error instanceof ApiError ? error.message : 'Try again.');
+      toast.error('Could not open this person', error instanceof ApiError ? error.message : 'Try again.');
     } finally {
       setResolvingId(null);
     }
