@@ -78,6 +78,8 @@ export interface Palette {
   navbarInk: string;
   /** Ink for text and icons on filled brand / accent surfaces (white in light, dark in dark). */
   onAccent: string;
+  /** Switch knobs and other white-on-anything controls. */
+  knob: string;
 }
 
 const light: Palette = {
@@ -132,6 +134,7 @@ const light: Palette = {
   navbarBorder: '#4E372A',
   navbarInk: '#A8968A',
   onAccent: '#FFFFFF',
+  knob: '#FFFFFF',
 };
 
 const dark: Palette = {
@@ -188,6 +191,7 @@ const dark: Palette = {
   navbarInk: '#A6958A',
   // Bright dark-mode accents fail AA with white text; ink on them reads at 6:1+.
   onAccent: '#1A1411',
+  knob: '#F7F1EA',
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark };
