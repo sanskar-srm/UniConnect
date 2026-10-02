@@ -1,7 +1,8 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { BellOff, Megaphone, MessageSquare, UserCheck, UserPlus } from 'lucide-react-native';
+import { FlashList } from '@shopify/flash-list';
 import React, { useCallback } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,9 @@ function SectionTitle({ children, className }: { children: React.ReactNode; clas
  * invented; opening the tab marks notifications read, and unread rows stay highlighted for
  * this visit.
  */
+/** Room for the floating tab bar at the bottom. */
+const LIST_PADDING = { padding: 16, paddingBottom: 110 };
+
 export default function ActivityScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -192,13 +196,13 @@ export default function ActivityScreen() {
           </Text>
         </View>
 
-        <FlatList
+        <FlashList
           data={notifications}
           keyExtractor={(item) => item.id}
           renderItem={renderNotification}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          contentContainerClassName="p-4 pb-[110px]"
+          contentContainerStyle={LIST_PADDING}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl

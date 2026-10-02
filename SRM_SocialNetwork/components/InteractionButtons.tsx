@@ -38,11 +38,19 @@ function Pop({ active, children }: { active: boolean; children: React.ReactNode 
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-/** A count that slides in when it changes (keyed remount); static with "reduce motion". */
+/**
+ * A count that slides in when it changes (keyed remount) - but not on the component's first
+ * mount, so a list loading or recycling a row does not animate every number. Static with
+ * "reduce motion".
+ */
 function Count({ value, className }: { value: number; className: string }) {
   const reduceMotion = useReducedMotion();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   return (
-    <Animated.View key={value} entering={reduceMotion ? undefined : FadeInDown.duration(160)}>
+    <Animated.View key={value} entering={mounted.current && !reduceMotion ? FadeInDown.duration(160) : undefined}>
       <Text className={className}>{value}</Text>
     </Animated.View>
   );

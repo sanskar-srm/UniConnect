@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Building2, Sparkles } from 'lucide-react-native';
 import React, { memo, useCallback } from 'react';
+import { FlashList } from '@shopify/flash-list';
 import {
-  FlatList,
-  Platform,
   RefreshControl,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
+import { haptics } from '../lib/haptics';
 import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
 import { FeedPostCard } from './PostCard';
@@ -35,6 +35,9 @@ interface SectionFeedProps {
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   canPost: boolean;
 }
+
+/** Room for the floating tab bar at the bottom. */
+const FEED_PADDING = { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 110 };
 
 const EMPTY_COPY: Record<PostSection, { title: string; subtitle: string }> = {
   UNILIFE: {
@@ -181,24 +184,24 @@ export const SectionFeed = memo(function SectionFeed({
   );
 
   return (
-    <FlatList
+    <FlashList
       nativeID={sectionPanelId(section)}
       data={posts}
       keyExtractor={(item) => item.id}
       renderItem={renderPost}
+      // Cells are recycled only between posts of the same kind (a photo cell for a photo).
+      getItemType={(item) => item.type}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      // Post cards are tall: a few fill the screen, so render small batches and a modest window.
-      initialNumToRender={4}
-      maxToRenderPerBatch={4}
-      windowSize={9}
-      removeClippedSubviews={Platform.OS === 'android'}
-      contentContainerClassName="p-4 pb-[110px] pt-3"
+      contentContainerStyle={FEED_PADDING}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
           refreshing={feed.isRefetching && !feed.isFetchingNextPage && !feed.isLoading}
-          onRefresh={() => void feed.refetch()}
+          onRefresh={() => {
+            haptics.light();
+            void feed.refetch();
+          }}
           tintColor={sectionMeta.accent}
           colors={[sectionMeta.accent]}
         />

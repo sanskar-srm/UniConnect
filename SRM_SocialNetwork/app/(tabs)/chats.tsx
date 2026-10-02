@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { ChevronRight, Inbox, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
+import { FlashList } from '@shopify/flash-list';
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -114,6 +115,9 @@ const ChatRow = memo(function ChatRow({
     </Pressable>
   );
 });
+
+/** Room for the floating tab bar at the bottom. */
+const LIST_PADDING = { padding: 16, paddingBottom: 110 };
 
 export default function ChatsScreen() {
   const { colors } = useTheme();
@@ -271,7 +275,7 @@ export default function ChatsScreen() {
         </View>
 
         {/* Chats List */}
-        <FlatList
+        <FlashList
           data={filteredChats}
           keyExtractor={(chat) => chat.id}
           renderItem={renderChat}
@@ -295,7 +299,7 @@ export default function ChatsScreen() {
           }
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          contentContainerClassName="p-4 pb-[110px]"
+          contentContainerStyle={LIST_PADDING}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         />

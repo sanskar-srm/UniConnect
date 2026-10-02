@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { BadgeCheck, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
+import { FlashList } from '@shopify/flash-list';
 import React, { useCallback } from 'react';
-import { Alert, FlatList, RefreshControl, View } from 'react-native';
+import { Alert, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,9 @@ import {
 } from '../../lib/format';
 import type { Post } from '../../types';
 import { useTheme } from '../../theme';
+
+/** Room for the floating tab bar at the bottom. */
+const LIST_PADDING = { padding: 16, paddingBottom: 110 };
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
@@ -88,13 +92,14 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
-        <FlatList
+        <FlashList
           data={posts}
           keyExtractor={(item) => item.id}
           renderItem={renderPost}
+          getItemType={(item) => item.type}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          contentContainerClassName="p-4 pb-[110px]"
+          contentContainerStyle={LIST_PADDING}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
