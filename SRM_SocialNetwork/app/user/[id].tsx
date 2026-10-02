@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BadgeCheck, Check, Clock, MessageCircle, Send, ShieldAlert, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
@@ -136,34 +137,48 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
   const verified = isVerified(user.verificationStatus);
 
   return (
-    <Card className="mb-3 gap-0 rounded-3xl p-[18px]">
-      <Avatar name={user.fullName} uri={user.avatarUrl} size={68} role={user.role} />
+    <Card className="mb-3 gap-0 overflow-hidden rounded-3xl p-0">
+      {/* Decorative cover band; faculty get the faculty tint, matching their badge and ring. */}
+      <LinearGradient
+        colors={user.role === 'FACULTY' ? [colors.facultySoft, colors.brandSoft] : [colors.brandSoft, colors.unilearnSoft]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ height: 84 }}
+        pointerEvents="none"
+      />
+      <View className="px-[18px] pb-[18px]">
+        <View className="-mt-10 flex-row">
+          <View className="bg-card rounded-full p-1">
+            <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} />
+          </View>
+        </View>
 
-      <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
-        <Text className="mr-1.5 text-[19px] font-bold">{displayName(user)}</Text>
-        {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
-        <FacultyBadge role={user.role} size="md" />
-      </View>
-      <Text className="text-muted-foreground mt-1 text-xs">{verificationLabel(user.verificationStatus)}</Text>
+        <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
+          <Text className="mr-1.5 text-[22px] font-extrabold tracking-tight">{displayName(user)}</Text>
+          {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
+          <FacultyBadge role={user.role} size="md" />
+        </View>
+        <Text className="text-muted-foreground mt-1 text-xs">{verificationLabel(user.verificationStatus)}</Text>
 
-      {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
+        {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
-      <Separator className="bg-border/60 my-4" />
+        <Separator className="bg-border/60 my-4" />
 
-      <View className="flex-row flex-wrap">
-        <MetaItem label="Role" value={roleLabel(user.role)} />
-        <MetaItem label="University" value={user.university.shortName ?? user.university.name ?? '-'} />
-        <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
-        {user.role === 'FACULTY' ? (
-          <MetaItem label="Designation" value={user.designation ? designationLabel(user.designation) : 'Not set'} />
-        ) : (
-          <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
-        )}
-        <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
-        <MetaItem
-          label="Member since"
-          value={new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
-        />
+        <View className="flex-row flex-wrap">
+          <MetaItem label="Role" value={roleLabel(user.role)} />
+          <MetaItem label="University" value={user.university.shortName ?? user.university.name ?? '-'} />
+          <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
+          {user.role === 'FACULTY' ? (
+            <MetaItem label="Designation" value={user.designation ? designationLabel(user.designation) : 'Not set'} />
+          ) : (
+            <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
+          )}
+          <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
+          <MetaItem
+            label="Member since"
+            value={new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+          />
+        </View>
       </View>
     </Card>
   );
