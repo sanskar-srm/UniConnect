@@ -205,7 +205,7 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView className="bg-background flex-1">
-      <View className="bg-secondary border-border flex-row items-center border-b px-4 py-2.5">
+      <View className="bg-background border-border/70 min-h-[60px] flex-row items-center border-b px-4 py-2">
         <BackButton onPress={() => router.back()} />
 
         {conversation ? (

@@ -508,7 +508,7 @@ export default function CreatePostScreen() {
 
   return (
     <SafeAreaView className="bg-background flex-1">
-      <View className="bg-secondary border-border flex-row items-center justify-between border-b px-4 py-3">
+      <View className="bg-background border-border/70 min-h-[60px] flex-row items-center justify-between border-b px-4 py-2.5">
         <BackButton icon="close" onPress={leave} />
 
         <View className="mx-2 flex-1 items-center">
