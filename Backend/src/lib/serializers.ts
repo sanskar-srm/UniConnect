@@ -23,6 +23,7 @@ import {
   type ConversationRole,
   type JoinRequestStatus,
 } from "../generated/prisma/enums";
+import { isAdminEmail } from "../config/admin";
 
 type UserWithRelations = User & {
   university?: University | null;
@@ -73,6 +74,7 @@ export function serializeUser(user: UserWithRelations) {
     designation: user.designation,
     profileCompletedAt: user.profileCompletedAt?.toISOString() ?? null,
     profileComplete: isProfileComplete(user),
+    isAdmin: isAdminEmail(user.email),
     createdAt: user.createdAt.toISOString(),
     university: user.university
       ? { id: user.university.id, name: user.university.name, shortName: user.university.shortName }
@@ -90,6 +92,8 @@ export function serializeAuthor(user: UserWithRelations) {
     avatarUrl: user.avatarUrl,
     role: user.role,
     verificationStatus: user.verificationStatus,
+    /** Derived from the email server-side (config/admin.ts); the email itself is never sent. */
+    isAdmin: isAdminEmail(user.email),
     namePrefix: user.namePrefix,
     designation: user.designation,
     department: user.department
@@ -175,7 +179,7 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
   const expired = isExpired(post);
   const spotsLeft = post.spotsTotal === null ? null : Math.max(post.spotsTotal - post.participantCount, 0);
 
-  return {
+  const serialized = {
     id: post.id,
     type: post.type,
     section: post.section,
@@ -256,7 +260,27 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
             correctOptionId: quizResultsVisible ? viewer.quizCorrectOptionId : null,
           }
         : null,
+    removedByAdmin: false,
   };
+
+  // Removed by an admin: a tombstone. Who posted it and when stay; everything the post said
+  // (text, photo, options, details, tags) is withheld from the payload, not only hidden.
+  if (post.removedByAdminAt) {
+    return {
+      ...serialized,
+      title: null,
+      content: "",
+      tags: [],
+      image: null,
+      details: null,
+      poll: null,
+      quiz: null,
+      participation: null,
+      joinRequests: null,
+      removedByAdmin: true,
+    };
+  }
+  return serialized;
 }
 
 type CommentWithAuthor = Comment & { author: UserWithRelations };
@@ -380,6 +404,7 @@ export function serializeUserCard(user: UserWithRelations) {
     avatarUrl: user.avatarUrl,
     role: user.role,
     verificationStatus: user.verificationStatus,
+    isAdmin: isAdminEmail(user.email),
     graduationYear: user.graduationYear,
     branch: serializeBranch(user.branch),
     namePrefix: user.namePrefix,
@@ -409,6 +434,7 @@ export function serializeParticipant(user: User) {
     avatarUrl: user.avatarUrl,
     role: user.role,
     verificationStatus: user.verificationStatus,
+    isAdmin: isAdminEmail(user.email),
   };
 }
 
@@ -512,9 +538,13 @@ export function serializeNotification(notification: NotificationWithRelations) {
     post: {
       id: post.id,
       type: post.type,
-      title: post.title,
+      title: post.removedByAdminAt ? null : post.title,
       section: post.section,
-      excerpt: post.content.length > 160 ? `${post.content.slice(0, 157)}...` : post.content,
+      excerpt: post.removedByAdminAt
+        ? "Deleted by Admin"
+        : post.content.length > 160
+          ? `${post.content.slice(0, 157)}...`
+          : post.content,
       audience: post.audience,
       audienceDepartment: post.audienceDepartment
         ? {

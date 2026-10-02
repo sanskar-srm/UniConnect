@@ -383,3 +383,25 @@ export async function leaveGroup(conversationId: string, userId: string) {
   publish([userId], { type: "conversation.removed", conversationId });
   if (remaining.length > 0) publish(remaining, { type: "conversation.updated", conversationId });
 }
+
+/**
+ * Delete a conversation for everyone (owner's decision: no per-user "delete for me").
+ * A direct chat can be deleted by either of its two members; a group only by its owner -
+ * everyone else leaves instead. Messages and memberships go with it (ON DELETE CASCADE); an
+ * accepted message request keeps its row with conversationId set to NULL, which the request
+ * flow already treats as "the pair starts over", so the two can message each other again.
+ */
+export async function deleteConversation(conversationId: string, userId: string) {
+  const membership = await requireMembership(conversationId, userId);
+  const isGroup = membership.conversation.type === ConversationType.GROUP;
+
+  if (isGroup && membership.role !== ConversationRole.OWNER) {
+    throw ApiError.forbidden("Only the group owner can delete this group. You can leave it instead.");
+  }
+
+  const memberIds = await memberIdsOf(conversationId);
+  await prisma.conversation.delete({ where: { id: conversationId } });
+
+  // Every former member drops it from their inbox and any open screen, live.
+  publish(memberIds, { type: "conversation.removed", conversationId });
+}

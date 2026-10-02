@@ -35,6 +35,7 @@ import {
   addGroupMembers,
   createGroup,
   getConversation,
+  deleteConversation,
   leaveGroup,
   listConversations,
   listMessages,
@@ -160,6 +161,17 @@ conversationRouter.post(
       userIds: body.userIds,
     });
     res.status(200).json({ data: conversation });
+  },
+);
+
+conversationRouter.delete(
+  "/:id",
+  writeLimiter,
+  validate({ params: conversationIdParamSchema }),
+  async (req, res) => {
+    const { id } = validatedParams<ConversationIdParam>(req);
+    await deleteConversation(id, currentUser(req).id);
+    res.status(200).json({ data: { success: true } });
   },
 );
 

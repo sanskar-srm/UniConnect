@@ -1,4 +1,5 @@
 import { prisma } from "../db/prisma";
+import { isAdminEmail } from "../config/admin";
 import { ApiError } from "../lib/errors";
 import { decodeCursor, encodeCursor } from "../lib/cursor";
 import {
@@ -426,13 +427,24 @@ export async function getPost(postId: string, viewer: Viewer) {
   return post!;
 }
 
+/**
+ * The author deletes their post (soft delete - it disappears). An admin (config/admin.ts)
+ * deleting someone else's post *removes* it instead: it stays listed as a "Deleted by Admin"
+ * tombstone with its content withheld. Removing an already removed post is a no-op.
+ */
 export async function deletePost(postId: string, requesterId: string) {
   const post = await prisma.post.findFirst({ where: { id: postId, isDeleted: false } });
 
   if (!post) throw ApiError.notFound("Post not found");
-  if (post.authorId !== requesterId) throw ApiError.forbidden("You can only delete your own posts");
 
-  await prisma.post.update({ where: { id: postId }, data: { isDeleted: true } });
+  if (post.authorId === requesterId) {
+    await prisma.post.update({ where: { id: postId }, data: { isDeleted: true } });
+  } else {
+    const requester = await prisma.user.findUnique({ where: { id: requesterId }, select: { email: true } });
+    if (!isAdminEmail(requester?.email)) throw ApiError.forbidden("You can only delete your own posts");
+    if (post.removedByAdminAt) return;
+    await prisma.post.update({ where: { id: postId }, data: { removedByAdminAt: new Date() } });
+  }
 
   // Posts are soft-deleted, but a deleted photo should not stay online. Best effort: a failed
   // destroy is logged and leaves an orphaned asset, never a broken delete.
@@ -454,9 +466,21 @@ async function assertPostVisible(postId: string, viewer: Viewer) {
       eventAt: true,
       spotsTotal: true,
       participantCount: true,
+      removedByAdminAt: true,
     },
   });
   if (!post) throw ApiError.notFound("Post not found");
+  return post;
+}
+
+/**
+ * A post that can still be interacted with: visible, and not removed by an admin. A removed
+ * post stays readable as a tombstone, but nothing can be added to it (likes, votes, comments,
+ * joins) - 409 with a sentence the app can show.
+ */
+async function assertPostWritable(postId: string, viewer: Viewer) {
+  const post = await assertPostVisible(postId, viewer);
+  if (post.removedByAdminAt) throw ApiError.conflict("This post was removed by an admin");
   return post;
 }
 
@@ -485,7 +509,7 @@ function asTriggerConflict(error: unknown): ApiError | null {
 // tables. The primary key (postId, userId) makes a duplicate row impossible.
 
 export async function setLike(postId: string, viewer: Viewer, liked: boolean) {
-  await assertPostVisible(postId, viewer);
+  await assertPostWritable(postId, viewer);
 
   if (liked) {
     await prisma.postLike.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
@@ -498,7 +522,7 @@ export async function setLike(postId: string, viewer: Viewer, liked: boolean) {
 }
 
 export async function setUprank(postId: string, viewer: Viewer, upranked: boolean) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
 
   if (upranked) {
     if (post.authorId === viewer.id) throw ApiError.forbidden("You cannot uprank your own post");
@@ -527,7 +551,7 @@ async function assertOptionOf(postId: string, optionId: string) {
 
 /** One vote per user per poll - the primary key on poll_votes guarantees it under races. */
 export async function votePoll(postId: string, viewer: Viewer, optionId: string) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
   if (post.type !== PostType.POLL) throw ApiError.badRequest("This post is not a poll");
   await assertOptionOf(postId, optionId);
 
@@ -547,7 +571,7 @@ export async function votePoll(postId: string, viewer: Viewer, optionId: string)
  * that the attempt exists.
  */
 export async function answerQuiz(postId: string, viewer: Viewer, optionId: string) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
   if (post.type !== PostType.QUIZ) throw ApiError.badRequest("This post is not a quiz");
   if (post.authorId === viewer.id) throw ApiError.forbidden("You cannot answer your own quiz");
   await assertOptionOf(postId, optionId);
@@ -586,6 +610,9 @@ export async function listComments(
   const post = await assertPostVisible(query.postId, query.viewer);
   const context = commentContext(post, query.viewer);
 
+  // A post removed by an admin keeps no visible discussion.
+  if (post.removedByAdminAt) return { items: [], nextCursor: null, hasMore: false };
+
   const cursor = query.cursor ? decodeCursor(query.cursor) : null;
 
   const comments = await prisma.comment.findMany({
@@ -618,7 +645,7 @@ export async function listComments(
 }
 
 export async function createComment(input: { postId: string; viewer: Viewer; content: string }) {
-  const post = await assertPostVisible(input.postId, input.viewer);
+  const post = await assertPostWritable(input.postId, input.viewer);
 
   // The denormalised commentCount and the comment row must move together.
   const [comment] = await prisma.$transaction([
@@ -664,7 +691,7 @@ export async function deleteComment(commentId: string, requesterId: string) {
  * the backstop for every rule checked here, including the last place being taken concurrently.
  */
 export async function setParticipation(postId: string, viewer: Viewer, joined: boolean) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
   if (post.type !== PostType.MEETUP) {
     throw ApiError.badRequest(
       REQUEST_TYPES.includes(post.type) ? "Send a request to join this team" : "This post cannot be joined",
@@ -697,7 +724,7 @@ export async function setParticipation(postId: string, viewer: Viewer, joined: b
 
 /** The author closes a meetup, team call or hackathon team. Closing twice is harmless. */
 export async function closePost(postId: string, viewer: Viewer) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
   if (post.authorId !== viewer.id) throw ApiError.forbidden("Only the author can close this post");
   if (!JOINABLE_TYPES.includes(post.type)) throw ApiError.badRequest("This post cannot be closed");
 
@@ -725,7 +752,7 @@ async function upsertNotification(
 }
 
 async function assertRequestablePost(postId: string, viewer: Viewer) {
-  const post = await assertPostVisible(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
   if (!REQUEST_TYPES.includes(post.type)) throw ApiError.badRequest("This post does not take join requests");
   return post;
 }

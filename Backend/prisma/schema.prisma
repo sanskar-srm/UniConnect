@@ -347,6 +347,9 @@ model Post {
   imageAspect          ImageAspect?
   imageFormat          String?
   isDeleted            Boolean               @default(false)
+  /// Set when an admin (config/admin.ts) removed the post: it stays listed as a "Deleted by Admin"
+  /// tombstone with its content withheld, and accepts no further interaction.
+  removedByAdminAt     DateTime?             @db.Timestamptz(6)
   createdAt            DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(6)
 

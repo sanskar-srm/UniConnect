@@ -1,4 +1,5 @@
 import { prisma } from "../db/prisma";
+import { isAdminEmail } from "../config/admin";
 import { ApiError } from "../lib/errors";
 import { UserRole, VerificationStatus } from "../generated/prisma/enums";
 import type { University } from "../generated/prisma/client";
@@ -37,6 +38,23 @@ async function placeholderUniversity(): Promise<University> {
  */
 export async function resolveVerification(email: string): Promise<VerificationOutcome> {
   const domain = emailDomain(email);
+
+  // The hardcoded admin (config/admin.ts) is the one address allowed in from outside a
+  // university domain. It joins the (single) live university as a verified member.
+  if (isAdminEmail(email)) {
+    const university = await prisma.university.findFirst({
+      where: { isActive: true, isPlaceholder: false },
+      orderBy: { createdAt: "asc" },
+    });
+    if (university) {
+      return {
+        university,
+        role: UserRole.STUDENT,
+        verificationStatus: VerificationStatus.VERIFIED_STUDENT,
+        matchedDomain: domain,
+      };
+    }
+  }
 
   const university = await prisma.university.findFirst({
     where: {
