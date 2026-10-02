@@ -1,11 +1,62 @@
 import { ArrowBigUp, Heart, MessageCircle, Share2, Trash2 } from 'lucide-react-native';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
+import { haptics } from '../lib/haptics';
 import { useTheme } from '../theme';
+import { motion } from '../theme/tokens';
+
+/**
+ * Springs its icon (1 -> 1.3 -> 1) when `active` turns on - never on mount, so a feed of
+ * already-liked posts does not bounce as it scrolls in. Off with "reduce motion".
+ */
+function Pop({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const previous = useRef(active);
+
+  useEffect(() => {
+    if (active && !previous.current && !reduceMotion) {
+      scale.value = withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, motion.spring.bouncy));
+    }
+    previous.current = active;
+  }, [active, reduceMotion, scale]);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** A count that slides in when it changes (keyed remount); static with "reduce motion". */
+function Count({ value, className }: { value: number; className: string }) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <Animated.View key={value} entering={reduceMotion ? undefined : FadeInDown.duration(160)}>
+      <Text className={className}>{value}</Text>
+    </Animated.View>
+  );
+}
+
+/** Turning a reaction on is the moment worth feeling; turning it off is a lighter tick. */
+function withHaptic(on: boolean, action: (() => void) | undefined) {
+  if (!action) return undefined;
+  return () => {
+    if (on) haptics.light();
+    else haptics.medium();
+    action();
+  };
+}
 
 interface InteractionButtonsProps {
   likeCount: number;
@@ -58,40 +109,48 @@ export const InteractionButtons: React.FC<InteractionButtonsProps> = ({
         <View className="shrink flex-row items-center">
           <Button
             variant="ghost"
-            onPress={onLike}
+            onPress={withHaptic(liked, onLike)}
+            haptic={false}
             disabled={!onLike}
             className={cn(ACTION, liked && 'bg-like-soft', 'opacity-100')}
             accessibilityState={{ selected: liked, disabled: !onLike }}
             accessibilityLabel={`${liked ? 'Unlike' : 'Like'}, ${likeCount} ${likeCount === 1 ? 'like' : 'likes'}`}
             hitSlop={6}
           >
-            <Heart
-              size={19}
-              color={liked ? colors.like : colors.subtleForeground}
-              fill={liked ? colors.like : 'transparent'}
+            <Pop active={liked}>
+              <Heart
+                size={19}
+                color={liked ? colors.like : colors.subtleForeground}
+                fill={liked ? colors.like : 'transparent'}
+              />
+            </Pop>
+            <Count
+              value={likeCount}
+              className={cn('min-w-2.5 text-[13px]', liked ? 'text-like font-bold' : 'text-subtle font-medium')}
             />
-            <Text className={cn('min-w-2.5 text-[13px]', liked ? 'font-bold text-like' : 'font-medium text-subtle')}>
-              {likeCount}
-            </Text>
           </Button>
 
           <Button
             variant="ghost"
-            onPress={onUprank}
+            onPress={withHaptic(upranked, onUprank)}
+            haptic={false}
             disabled={!onUprank}
             className={cn(ACTION, upranked && 'bg-brand/10', onUprank ? 'opacity-100' : 'opacity-55')}
             accessibilityState={{ selected: upranked, disabled: !onUprank }}
             accessibilityLabel={`${upranked ? 'Remove up rank' : 'Up rank'}, ${uprankCount} up ${uprankCount === 1 ? 'rank' : 'ranks'}`}
             hitSlop={6}
           >
-            <ArrowBigUp
-              size={20}
-              color={upranked ? colors.brand : colors.subtleForeground}
-              fill={upranked ? colors.brand : 'transparent'}
+            <Pop active={upranked}>
+              <ArrowBigUp
+                size={20}
+                color={upranked ? colors.brand : colors.subtleForeground}
+                fill={upranked ? colors.brand : 'transparent'}
+              />
+            </Pop>
+            <Count
+              value={uprankCount}
+              className={cn('min-w-2.5 text-[13px]', upranked ? 'text-brand font-bold' : 'text-subtle font-medium')}
             />
-            <Text className={cn('min-w-2.5 text-[13px]', upranked ? 'text-brand font-bold' : 'font-medium text-subtle')}>
-              {uprankCount}
-            </Text>
           </Button>
 
           <Button

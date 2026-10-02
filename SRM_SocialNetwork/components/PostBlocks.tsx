@@ -11,7 +11,8 @@ import {
   VenetianMask,
 } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -52,7 +53,10 @@ export function ImageBlock({ post }: { post: Post }) {
         <Image
           source={{ uri: cloudinaryImageUrl(image.url, width * 2) }}
           style={StyleSheet.absoluteFill}
-          resizeMode="cover"
+          contentFit="cover"
+          transition={220}
+          cachePolicy="memory-disk"
+          recyclingKey={image.url}
           onError={() => setFailed(true)}
           accessible
           accessibilityRole="image"

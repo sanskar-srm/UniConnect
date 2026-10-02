@@ -9,6 +9,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { haptics } from '../lib/haptics';
 import { useTheme } from '../theme';
 
 /** Two taps closer together than this are a double tap. */
@@ -76,6 +77,7 @@ export function DoubleTapLike({ children, onLike, onPress, style, accessibilityL
 
   const like = useCallback(() => {
     if (!onLike) return;
+    haptics.medium();
     burst();
     onLike();
   }, [onLike, burst]);
