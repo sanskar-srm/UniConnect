@@ -73,6 +73,7 @@ export type PostMinAggregateOutputType = {
   imageAspect: $Enums.ImageAspect | null
   imageFormat: string | null
   isDeleted: boolean | null
+  removedByAdminAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -104,6 +105,7 @@ export type PostMaxAggregateOutputType = {
   imageAspect: $Enums.ImageAspect | null
   imageFormat: string | null
   isDeleted: boolean | null
+  removedByAdminAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -137,6 +139,7 @@ export type PostCountAggregateOutputType = {
   imageAspect: number
   imageFormat: number
   isDeleted: number
+  removedByAdminAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -190,6 +193,7 @@ export type PostMinAggregateInputType = {
   imageAspect?: true
   imageFormat?: true
   isDeleted?: true
+  removedByAdminAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -221,6 +225,7 @@ export type PostMaxAggregateInputType = {
   imageAspect?: true
   imageFormat?: true
   isDeleted?: true
+  removedByAdminAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -254,6 +259,7 @@ export type PostCountAggregateInputType = {
   imageAspect?: true
   imageFormat?: true
   isDeleted?: true
+  removedByAdminAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -374,6 +380,7 @@ export type PostGroupByOutputType = {
   imageAspect: $Enums.ImageAspect | null
   imageFormat: string | null
   isDeleted: boolean
+  removedByAdminAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: PostCountAggregateOutputType | null
@@ -430,6 +437,7 @@ export type PostWhereInput = {
   imageAspect?: Prisma.EnumImageAspectNullableFilter<"Post"> | $Enums.ImageAspect | null
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
+  removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -477,6 +485,7 @@ export type PostOrderByWithRelationInput = {
   imageAspect?: Prisma.SortOrderInput | Prisma.SortOrder
   imageFormat?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
+  removedByAdminAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   author?: Prisma.UserOrderByWithRelationInput
@@ -527,6 +536,7 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   imageAspect?: Prisma.EnumImageAspectNullableFilter<"Post"> | $Enums.ImageAspect | null
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
+  removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -574,6 +584,7 @@ export type PostOrderByWithAggregationInput = {
   imageAspect?: Prisma.SortOrderInput | Prisma.SortOrder
   imageFormat?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
+  removedByAdminAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PostCountOrderByAggregateInput
@@ -615,6 +626,7 @@ export type PostScalarWhereWithAggregatesInput = {
   imageAspect?: Prisma.EnumImageAspectNullableWithAggregatesFilter<"Post"> | $Enums.ImageAspect | null
   imageFormat?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolWithAggregatesFilter<"Post"> | boolean
+  removedByAdminAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
 }
@@ -644,6 +656,7 @@ export type PostCreateInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -691,6 +704,7 @@ export type PostUncheckedCreateInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -730,6 +744,7 @@ export type PostUpdateInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -777,6 +792,7 @@ export type PostUncheckedUpdateInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -820,6 +836,7 @@ export type PostCreateManyInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -849,6 +866,7 @@ export type PostUpdateManyMutationInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -882,6 +900,7 @@ export type PostUncheckedUpdateManyInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -925,6 +944,7 @@ export type PostCountOrderByAggregateInput = {
   imageAspect?: Prisma.SortOrder
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
+  removedByAdminAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -966,6 +986,7 @@ export type PostMaxOrderByAggregateInput = {
   imageAspect?: Prisma.SortOrder
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
+  removedByAdminAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -997,6 +1018,7 @@ export type PostMinOrderByAggregateInput = {
   imageAspect?: Prisma.SortOrder
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
+  removedByAdminAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1382,6 +1404,7 @@ export type PostCreateWithoutUniversityInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1427,6 +1450,7 @@ export type PostUncheckedCreateWithoutUniversityInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1499,6 +1523,7 @@ export type PostScalarWhereInput = {
   imageAspect?: Prisma.EnumImageAspectNullableFilter<"Post"> | $Enums.ImageAspect | null
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
+  removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
 }
@@ -1528,6 +1553,7 @@ export type PostCreateWithoutAudienceDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1573,6 +1599,7 @@ export type PostUncheckedCreateWithoutAudienceDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1622,6 +1649,7 @@ export type PostCreateWithoutDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1667,6 +1695,7 @@ export type PostUncheckedCreateWithoutDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1748,6 +1777,7 @@ export type PostCreateWithoutAuthorInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   university: Prisma.UniversityCreateNestedOneWithoutPostsInput
@@ -1793,6 +1823,7 @@ export type PostUncheckedCreateWithoutAuthorInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1858,6 +1889,7 @@ export type PostCreateWithoutLikesInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1904,6 +1936,7 @@ export type PostUncheckedCreateWithoutLikesInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1958,6 +1991,7 @@ export type PostUpdateWithoutLikesInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2004,6 +2038,7 @@ export type PostUncheckedUpdateWithoutLikesInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2042,6 +2077,7 @@ export type PostCreateWithoutUpranksInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2088,6 +2124,7 @@ export type PostUncheckedCreateWithoutUpranksInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2142,6 +2179,7 @@ export type PostUpdateWithoutUpranksInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2188,6 +2226,7 @@ export type PostUncheckedUpdateWithoutUpranksInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2226,6 +2265,7 @@ export type PostCreateWithoutOptionsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2272,6 +2312,7 @@ export type PostUncheckedCreateWithoutOptionsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2326,6 +2367,7 @@ export type PostUpdateWithoutOptionsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2372,6 +2414,7 @@ export type PostUncheckedUpdateWithoutOptionsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2410,6 +2453,7 @@ export type PostCreateWithoutQuizKeyInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2456,6 +2500,7 @@ export type PostUncheckedCreateWithoutQuizKeyInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2510,6 +2555,7 @@ export type PostUpdateWithoutQuizKeyInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2556,6 +2602,7 @@ export type PostUncheckedUpdateWithoutQuizKeyInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2594,6 +2641,7 @@ export type PostCreateWithoutParticipantsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2640,6 +2688,7 @@ export type PostUncheckedCreateWithoutParticipantsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2694,6 +2743,7 @@ export type PostUpdateWithoutParticipantsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2740,6 +2790,7 @@ export type PostUncheckedUpdateWithoutParticipantsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2778,6 +2829,7 @@ export type PostCreateWithoutJoinRequestsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2824,6 +2876,7 @@ export type PostUncheckedCreateWithoutJoinRequestsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2878,6 +2931,7 @@ export type PostUpdateWithoutJoinRequestsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2924,6 +2978,7 @@ export type PostUncheckedUpdateWithoutJoinRequestsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2962,6 +3017,7 @@ export type PostCreateWithoutPollVotesInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3008,6 +3064,7 @@ export type PostUncheckedCreateWithoutPollVotesInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3062,6 +3119,7 @@ export type PostUpdateWithoutPollVotesInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3108,6 +3166,7 @@ export type PostUncheckedUpdateWithoutPollVotesInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3146,6 +3205,7 @@ export type PostCreateWithoutQuizAttemptsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3192,6 +3252,7 @@ export type PostUncheckedCreateWithoutQuizAttemptsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3246,6 +3307,7 @@ export type PostUpdateWithoutQuizAttemptsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3292,6 +3354,7 @@ export type PostUncheckedUpdateWithoutQuizAttemptsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3330,6 +3393,7 @@ export type PostCreateWithoutNotificationsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3376,6 +3440,7 @@ export type PostUncheckedCreateWithoutNotificationsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3430,6 +3495,7 @@ export type PostUpdateWithoutNotificationsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3476,6 +3542,7 @@ export type PostUncheckedUpdateWithoutNotificationsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3514,6 +3581,7 @@ export type PostCreateWithoutCommentsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3560,6 +3628,7 @@ export type PostUncheckedCreateWithoutCommentsInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutPostInput
@@ -3614,6 +3683,7 @@ export type PostUpdateWithoutCommentsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3660,6 +3730,7 @@ export type PostUncheckedUpdateWithoutCommentsInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.PostParticipantUncheckedUpdateManyWithoutPostNestedInput
@@ -3701,6 +3772,7 @@ export type PostCreateManyUniversityInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3730,6 +3802,7 @@ export type PostUpdateWithoutUniversityInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3775,6 +3848,7 @@ export type PostUncheckedUpdateWithoutUniversityInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3817,6 +3891,7 @@ export type PostUncheckedUpdateManyWithoutUniversityInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -3849,6 +3924,7 @@ export type PostCreateManyAudienceDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3881,6 +3957,7 @@ export type PostCreateManyDepartmentInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3910,6 +3987,7 @@ export type PostUpdateWithoutAudienceDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3955,6 +4033,7 @@ export type PostUncheckedUpdateWithoutAudienceDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3997,6 +4076,7 @@ export type PostUncheckedUpdateManyWithoutAudienceDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4026,6 +4106,7 @@ export type PostUpdateWithoutDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -4071,6 +4152,7 @@ export type PostUncheckedUpdateWithoutDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -4113,6 +4195,7 @@ export type PostUncheckedUpdateManyWithoutDepartmentInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4145,6 +4228,7 @@ export type PostCreateManyAuthorInput = {
   imageAspect?: $Enums.ImageAspect | null
   imageFormat?: string | null
   isDeleted?: boolean
+  removedByAdminAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -4174,6 +4258,7 @@ export type PostUpdateWithoutAuthorInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
@@ -4219,6 +4304,7 @@ export type PostUncheckedUpdateWithoutAuthorInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -4261,6 +4347,7 @@ export type PostUncheckedUpdateManyWithoutAuthorInput = {
   imageAspect?: Prisma.NullableEnumImageAspectFieldUpdateOperationsInput | $Enums.ImageAspect | null
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4397,6 +4484,7 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   imageAspect?: boolean
   imageFormat?: boolean
   isDeleted?: boolean
+  removedByAdminAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4445,6 +4533,7 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   imageAspect?: boolean
   imageFormat?: boolean
   isDeleted?: boolean
+  removedByAdminAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4482,6 +4571,7 @@ export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   imageAspect?: boolean
   imageFormat?: boolean
   isDeleted?: boolean
+  removedByAdminAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4519,11 +4609,12 @@ export type PostSelectScalar = {
   imageAspect?: boolean
   imageFormat?: boolean
   isDeleted?: boolean
+  removedByAdminAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "type" | "category" | "title" | "content" | "tags" | "likeCount" | "uprankCount" | "commentCount" | "audience" | "audienceDepartmentId" | "rankedAt" | "section" | "departmentId" | "status" | "details" | "eventAt" | "spotsTotal" | "participantCount" | "imageUrl" | "imagePublicId" | "imageWidth" | "imageHeight" | "imageAspect" | "imageFormat" | "isDeleted" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "type" | "category" | "title" | "content" | "tags" | "likeCount" | "uprankCount" | "commentCount" | "audience" | "audienceDepartmentId" | "rankedAt" | "section" | "departmentId" | "status" | "details" | "eventAt" | "spotsTotal" | "participantCount" | "imageUrl" | "imagePublicId" | "imageWidth" | "imageHeight" | "imageAspect" | "imageFormat" | "isDeleted" | "removedByAdminAt" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
@@ -4639,6 +4730,11 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     imageAspect: $Enums.ImageAspect | null
     imageFormat: string | null
     isDeleted: boolean
+    /**
+     * Set when an admin (config/admin.ts) removed the post: it stays listed as a "Deleted by Admin"
+     * tombstone with its content withheld, and accepts no further interaction.
+     */
+    removedByAdminAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["post"]>
@@ -5106,6 +5202,7 @@ export interface PostFieldRefs {
   readonly imageAspect: Prisma.FieldRef<"Post", 'ImageAspect'>
   readonly imageFormat: Prisma.FieldRef<"Post", 'String'>
   readonly isDeleted: Prisma.FieldRef<"Post", 'Boolean'>
+  readonly removedByAdminAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Post", 'DateTime'>
 }

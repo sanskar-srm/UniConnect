@@ -2160,6 +2160,7 @@ export const PostScalarFieldEnum = {
   imageAspect: 'imageAspect',
   imageFormat: 'imageFormat',
   isDeleted: 'isDeleted',
+  removedByAdminAt: 'removedByAdminAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

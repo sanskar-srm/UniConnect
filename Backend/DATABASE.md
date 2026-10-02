@@ -25,10 +25,11 @@ which is exactly the kind of silent partial failure worth checking for.
 
 ```bash
 # 1. Edit prisma/schema.prisma, then generate SQL WITHOUT touching the database:
+# (Prisma 7 removed --from-schema-datasource; the datasource now comes from prisma.config.ts.)
 npx prisma migrate diff \
-  --from-schema-datasource prisma/schema.prisma \
-  --to-schema-datamodel prisma/schema.prisma \
-  --script > prisma/migrations/<timestamp>_<name>/migration.sql
+  --from-config-datasource \
+  --to-schema prisma/schema.prisma \
+  --script -o prisma/migrations/<timestamp>_<name>/migration.sql
 
 # 2. Apply it statement by statement (resumable, tolerates dropped connections):
 npm run db:apply prisma/migrations/<timestamp>_<name>/migration.sql
@@ -266,3 +267,19 @@ an author. There is no admin endpoint that reads it.
 
 RLS enabled on both new tables (forced on `join_requests`), grants revoked; `prisma/rls.sql` updated.
 `npm run smoke:sections` attacks each rule with raw SQL, with a positive control.
+
+## Admin removal (migration `20261003000000_admin_removal`)
+
+One nullable column, `posts.removedByAdminAt TIMESTAMPTZ(6)`. Set when the hardcoded admin
+(`src/config/admin.ts` - there is no admin table or flag in the database) deletes someone else's
+post: the row stays `isDeleted = false`, so it is still listed, and `serializePost` returns a
+"Deleted by Admin" tombstone with title, content, tags, image, options and details withheld.
+Every write path (`assertPostWritable` in `post.service.ts`) refuses it with 409; its comments are
+not listed. An author deleting their own post still sets `isDeleted` as before. Applied with
+`db:apply`, recorded, drift re-checked (empty). **Rollback:**
+`node scripts/apply-sql.cjs prisma/migrations/20261003000000_admin_removal/rollback.sql`, delete its
+`_prisma_migrations` row, revert the schema and the code that reads the column, `npm run prisma:generate`.
+
+Deleting a conversation (`DELETE /conversations/:id`) needs no migration: members and messages go
+by the existing `ON DELETE CASCADE`, and an accepted message request's `conversationId` becomes
+NULL (`ON DELETE SET NULL`), which the request flow already treats as "the pair starts over".
