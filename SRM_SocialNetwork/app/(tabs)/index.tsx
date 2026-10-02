@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { GraduationCap, Menu, ShieldAlert } from 'lucide-react-native';
+import { Menu, ShieldAlert } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { FeedFilterSheet, isFiltered, NO_FILTER, type FeedFilter } from '../../components/FeedFilterSheet';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
+import { BrandMark } from '../../components/BrandMark';
 import { SearchBar } from '../../components/SearchBar';
 import { SectionFeed } from '../../components/SectionFeed';
 import { SectionSwitcher, useSectionMeta } from '../../components/SectionSwitcher';
@@ -123,22 +124,20 @@ export default function HomeScreen() {
   return (
     <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
+        {/* The header keeps a thin line in the active half's tint, so the two "worlds" read at a glance. */}
         <View
-          className="bg-secondary flex-row items-center justify-between border-b-2 px-4 py-3"
+          className="bg-background flex-row items-center justify-between border-b px-4 pb-2.5 pt-2"
           style={{ borderBottomColor: meta.soft }}
         >
           <View className="shrink flex-row items-center">
-            <View
-              className="mr-2.5 h-[38px] w-[38px] items-center justify-center rounded-xl shadow-sm shadow-black/10"
-              style={{ backgroundColor: meta.accent }}
-            >
-              <GraduationCap size={20} color={colors.onAccent} />
+            <View className="mr-2.5">
+              <BrandMark size={40} />
             </View>
             <View className="shrink">
-              <Text className="text-secondary-foreground text-lg font-bold tracking-tight">
-                Uni<Text className="text-brand text-lg font-bold">Connect</Text>
+              <Text accessibilityRole="header" className="text-foreground text-[19px] font-extrabold tracking-tight">
+                Uni<Text className="text-brand text-[19px] font-extrabold">Connect</Text>
               </Text>
-              <Text className="text-muted-foreground text-[9px] font-bold tracking-[0.8px]" numberOfLines={1}>
+              <Text className="text-muted-foreground text-[9.5px] font-bold tracking-[0.8px]" numberOfLines={1}>
                 {user?.university.shortName ? `${user.university.shortName} • ` : ''}
                 {identity.greeting.toUpperCase()}
               </Text>
@@ -146,11 +145,12 @@ export default function HomeScreen() {
           </View>
 
           <Button
-            variant="outline"
+            variant="secondary"
             size="icon"
+            haptic="selection"
             onPress={openDrawer}
             accessibilityLabel="Open navigation menu"
-            className="bg-card h-10 w-10 rounded-full sm:h-10 sm:w-10"
+            className="h-10 w-10 rounded-full sm:h-10 sm:w-10"
           >
             <Menu size={20} color={colors.secondaryForeground} strokeWidth={2.2} />
           </Button>
