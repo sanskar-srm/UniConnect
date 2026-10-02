@@ -1,15 +1,17 @@
 import { Stack } from 'expo-router';
 import React from 'react';
+import { useTheme } from '../../theme';
 
 /** Welcome -> email -> code. Back from the email step returns to Welcome. */
 export const unstable_settings = { initialRouteName: 'welcome' };
 
 export default function AuthLayout() {
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#FAF7F2' },
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="welcome" />

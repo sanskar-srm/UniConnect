@@ -2,6 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MailCheck } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -12,6 +20,7 @@ import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollVie
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
+import { haptics } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 
 export default function VerifyScreen() {
@@ -32,6 +41,22 @@ export default function VerifyScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+  const shake = useSharedValue(0);
+
+  // A wrong or expired code shakes the boxes (and buzzes), so the failure is felt, not only read.
+  useEffect(() => {
+    if (!error) return;
+    haptics.error();
+    if (reduceMotion) return;
+    shake.value = withSequence(
+      withTiming(-9, { duration: 45 }),
+      withRepeat(withTiming(9, { duration: 70 }), 3, true),
+      withTiming(0, { duration: 45 }),
+    );
+  }, [error, reduceMotion, shake]);
+
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   const [devCode, setDevCode] = useState(params.devCode || '');
   const [cooldown, setCooldown] = useState(() => Number(params.resendAfter ?? 60) || 60);
   const inputRef = useRef<TextInput>(null);
@@ -102,30 +127,39 @@ export default function VerifyScreen() {
         </View>
 
         <KeyboardAwareScrollView contentContainerClassName="grow items-center justify-center p-6">
-          <View className="bg-brand h-14 w-14 items-center justify-center rounded-[18px] shadow-lg shadow-black/15">
-            <MailCheck size={26} color={colors.onAccent} />
+          <View className="bg-brand-soft h-[72px] w-[72px] items-center justify-center rounded-full">
+            <View className="bg-brand h-14 w-14 items-center justify-center rounded-full">
+              <MailCheck size={26} color={colors.onAccent} />
+            </View>
           </View>
 
-          <Text className="mt-3.5 text-xl font-bold">{isSignup ? 'Confirm your email' : 'Welcome back'}</Text>
+          <Text accessibilityRole="header" className="mt-4 text-[22px] font-extrabold tracking-tight">{isSignup ? 'Confirm your email' : 'Welcome back'}</Text>
           <Text className="mt-1.5 text-center text-[13px] leading-5 text-subtle">
             We sent a {codeLength}-digit code to{'\n'}
             <Text className="text-secondary-foreground text-[13px] font-bold">{params.email}</Text>
           </Text>
 
-          <Pressable onPress={() => inputRef.current?.focus()} className="mt-6 flex-row">
-            {boxes.map((_, index) => (
-              <View
-                key={index}
-                className={cn(
-                  'bg-card mx-1 h-[54px] w-11 items-center justify-center rounded-xl border-[1.5px]',
-                  code[index] ? 'border-primary' : index === code.length ? 'border-brand' : 'border-border',
-                  error && 'border-destructive/60',
-                )}
-              >
-                <Text className="text-xl font-bold">{code[index] ?? ''}</Text>
-              </View>
-            ))}
-          </Pressable>
+          <Animated.View style={shakeStyle}>
+            <Pressable
+              onPress={() => inputRef.current?.focus()}
+              className="mt-7 flex-row"
+              accessibilityRole="button"
+              accessibilityLabel={`Code, ${code.length} of ${codeLength} digits entered`}
+            >
+              {boxes.map((_, index) => (
+                <View
+                  key={index}
+                  className={cn(
+                    'mx-1 h-14 w-12 items-center justify-center rounded-2xl border-[1.5px]',
+                    code[index] ? 'bg-card border-primary' : index === code.length ? 'bg-brand-soft border-brand' : 'bg-card border-border',
+                    error && 'border-destructive/60',
+                  )}
+                >
+                  <Text className="text-[22px] font-bold">{code[index] ?? ''}</Text>
+                </View>
+              ))}
+            </Pressable>
+          </Animated.View>
 
           <TextInput
             ref={inputRef}

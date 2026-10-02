@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { GraduationCap, Mail } from 'lucide-react-native';
+import { Mail } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { BrandMark } from '../../components/BrandMark';
 import { BackButton } from '../../components/BackButton';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
@@ -90,18 +91,18 @@ export default function SignInScreen() {
       </View>
       <KeyboardAvoidingWrapper dismissOnTouchOutside>
         <KeyboardAwareScrollView contentContainerClassName="grow justify-center p-6" showsVerticalScrollIndicator={false}>
-          <View className="bg-primary h-14 w-14 items-center justify-center self-center rounded-[18px] shadow-lg shadow-black/20">
-            <GraduationCap size={28} color={colors.primaryForeground} />
+          <View className="items-center">
+            <BrandMark size={64} elevated />
           </View>
 
-          <Text className="text-secondary-foreground mt-3 text-center text-[26px] font-bold tracking-tight">
-            Uni<Text className="text-brand text-[26px] font-bold">Connect</Text>
+          <Text className="text-foreground mt-3.5 text-center text-[26px] font-extrabold tracking-tight">
+            Uni<Text className="text-brand text-[26px] font-extrabold">Connect</Text>
           </Text>
           <Text className="text-muted-foreground mb-6 mt-0.5 text-center text-[10px] font-bold tracking-[1.2px]">
             VERIFIED ACADEMIC NETWORK
           </Text>
 
-          <Card className="gap-4 rounded-2xl py-5">
+          <Card className="gap-4 rounded-3xl py-5">
             <CardHeader className="px-5">
               <CardTitle className="text-base font-bold">Enter your university email</CardTitle>
               <CardDescription className="text-xs">
@@ -115,9 +116,8 @@ export default function SignInScreen() {
                   <Mail size={16} color={colors.mutedForeground} />
                 </View>
                 <Input
-                  className="h-12 rounded-xl bg-background pl-9 text-sm sm:h-12"
+                  className="bg-background h-12 rounded-xl pl-9 text-sm sm:h-12"
                   placeholder="reg_no@stu.srmuniversity.ac.in"
-                  placeholderTextColor={colors.mutedForeground}
                   value={email}
                   onChangeText={(value) => {
                     setEmail(value);

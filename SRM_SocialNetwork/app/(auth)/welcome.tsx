@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
-import { ArrowRight, GraduationCap, MessagesSquare, ShieldCheck, Users } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ArrowRight } from 'lucide-react-native';
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { BrandMark } from '../../components/BrandMark';
 import { useAuth } from '../../context/AuthContext';
 import { useUniversities } from '../../hooks/useMeta';
 import { useTheme } from '../../theme';
@@ -25,18 +26,33 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView className="bg-background flex-1">
+      {/* A soft brand wash behind the mark; purely decorative. */}
+      <LinearGradient
+        colors={[colors.brandSoft, colors.background]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 0.65 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <ScrollView contentContainerClassName="grow justify-center p-6" showsVerticalScrollIndicator={false}>
-        <View className="bg-primary h-[68px] w-[68px] items-center justify-center self-center rounded-[22px] shadow-lg shadow-black/20">
-          <GraduationCap size={34} color={colors.primaryForeground} />
-        </View>
-        <Text className="text-secondary-foreground mt-3.5 text-center text-[30px] font-bold tracking-tight">
-          Uni<Text className="text-brand text-[30px] font-bold">Connect</Text>
-        </Text>
-        <Text className="text-muted-foreground mt-0.5 text-center text-[10px] font-bold tracking-[1.2px]">
-          VERIFIED ACADEMIC NETWORK
-        </Text>
+        <Animated.View entering={FadeInDown.duration(520)} className="items-center">
+          <BrandMark size={96} elevated />
+        </Animated.View>
+        <Animated.View entering={FadeInDown.delay(90).duration(520)}>
+          <Text
+            accessibilityRole="header"
+            className="text-foreground mt-5 text-center text-[34px] font-extrabold tracking-tight"
+          >
+            Uni<Text className="text-brand text-[34px] font-extrabold">Connect</Text>
+          </Text>
+          <Text className="text-muted-foreground mt-1 text-center text-[10.5px] font-bold tracking-[1.6px]">
+            VERIFIED ACADEMIC NETWORK
+          </Text>
+        </Animated.View>
         {universityName ? (
-          <Text className="mt-2.5 text-center text-[12.5px] text-subtle">{universityName}</Text>
+          <Animated.View entering={FadeInDown.delay(180).duration(520)}>
+            <Text className="text-subtle mt-3 text-center text-[13px]">{universityName}</Text>
+          </Animated.View>
         ) : null}
 
         {sessionExpired && (
@@ -48,32 +64,20 @@ export default function WelcomeScreen() {
         )}
       </ScrollView>
 
-      <View className="px-6 pb-4 pt-2">
+      <Animated.View entering={FadeInDown.delay(260).duration(520)} className="px-6 pb-4 pt-2">
         <Button
           size="lg"
-          className="h-[52px] rounded-2xl"
+          className="h-[54px] rounded-2xl"
           onPress={() => router.push('/(auth)/sign-in')}
           accessibilityLabel="Continue with university email"
         >
           <Text className="text-[14.5px] font-bold">Continue with university email</Text>
           <ArrowRight size={17} color={colors.primaryForeground} />
         </Button>
-        <Text className="text-muted-foreground mt-2.5 text-center text-[11px]">
+        <Text className="text-muted-foreground mt-3 text-center text-[11.5px]">
           No passwords. We send a one-time code to your inbox.
         </Text>
-      </View>
+      </Animated.View>
     </SafeAreaView>
-  );
-}
-
-function Point({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
-  return (
-    <View className="flex-row py-3.5">
-      <View className="bg-secondary mr-3 h-[34px] w-[34px] items-center justify-center rounded-full">{icon}</View>
-      <View className="flex-1">
-        <Text className="text-[13.5px] font-bold">{title}</Text>
-        <Text className="text-muted-foreground mt-0.5 text-xs leading-[17px]">{body}</Text>
-      </View>
-    </View>
   );
 }
