@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { BadgeCheck, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback } from 'react';
 import { Alert, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -118,90 +119,104 @@ export default function ProfileScreen() {
           }}
           ListHeaderComponent={
             <View>
-              <Card className="mb-5 gap-0 rounded-3xl p-[18px]">
-                <View className="flex-row items-start justify-between">
-                  <Avatar name={user.fullName} uri={user.avatarUrl} size={68} role={user.role} />
+              <Card className="mb-5 gap-0 overflow-hidden rounded-3xl p-0">
+                {/* Decorative cover band; the avatar overlaps it on a card-coloured ring. */}
+                <LinearGradient
+                  colors={[colors.brandSoft, colors.unilifeSoft]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ height: 84 }}
+                  pointerEvents="none"
+                />
+                <View className="px-[18px] pb-[18px]">
+                  <View className="-mt-10 flex-row items-end justify-between">
+                    <View className="bg-card rounded-full p-1">
+                      <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} />
+                    </View>
 
-                  <View className="items-end gap-2">
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      onPress={() => router.push('/edit-profile')}
-                      accessibilityLabel="Edit profile"
-                      className="border-border h-8 rounded-full border px-3"
-                    >
-                      <PencilLine size={14} color={colors.primary} />
-                      <Text className="text-primary text-xs font-bold">Edit profile</Text>
-                    </Button>
-                    <Button
-                      variant="destructive-outline"
-                      size="xs"
-                      onPress={handleSignOut}
-                      className="h-8 rounded-full border-destructive/30 bg-destructive-soft px-3"
-                    >
-                      <LogOut size={15} color={colors.destructive} />
-                      <Text className="text-xs font-bold">Sign out</Text>
-                    </Button>
+                    <View className="flex-row items-center gap-2 pb-1">
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        onPress={() => router.push('/edit-profile')}
+                        accessibilityLabel="Edit profile"
+                        className="border-border h-8 rounded-full border px-3"
+                      >
+                        <PencilLine size={14} color={colors.primary} />
+                        <Text className="text-primary text-xs font-bold">Edit profile</Text>
+                      </Button>
+                      <Button
+                        variant="destructive-outline"
+                        size="xs"
+                        onPress={handleSignOut}
+                        className="h-8 rounded-full border-destructive/30 bg-destructive-soft px-3"
+                      >
+                        <LogOut size={15} color={colors.destructive} />
+                        <Text className="text-xs font-bold">Sign out</Text>
+                      </Button>
+                    </View>
                   </View>
-                </View>
 
-                <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
-                  <Text className="mr-1.5 text-[19px] font-bold">{displayName(user)}</Text>
-                  {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
-                  <FacultyBadge role={user.role} size="md" />
-                </View>
+                  <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
+                    <Text className="mr-1.5 text-[22px] font-extrabold tracking-tight">{displayName(user)}</Text>
+                    {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
+                    <FacultyBadge role={user.role} size="md" />
+                  </View>
 
-                <View className="mt-1 flex-row items-center">
-                  <Mail size={13} color={colors.mutedForeground} />
-                  <Text className="text-muted-foreground ml-1.5 text-[12.5px]">{user.email}</Text>
-                </View>
+                  <View className="mt-1 flex-row items-center">
+                    <Mail size={13} color={colors.mutedForeground} />
+                    <Text className="text-muted-foreground ml-1.5 text-[12.5px]">{user.email}</Text>
+                  </View>
 
-                {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
+                  {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
-                <Separator className="bg-border/60 my-4" />
+                  <Separator className="bg-border/60 my-4" />
 
-                <View className="flex-row flex-wrap">
-                  <MetaItem label="Role" value={roleLabel(user.role)} />
-                  <MetaItem label="University" value={user.university.shortName ?? user.university.name ?? '-'} />
-                  <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
-                  {user.role === 'FACULTY' ? (
+                  <View className="flex-row flex-wrap">
+                    <MetaItem label="Role" value={roleLabel(user.role)} />
+                    <MetaItem label="University" value={user.university.shortName ?? user.university.name ?? '-'} />
+                    <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
+                    {user.role === 'FACULTY' ? (
+                      <MetaItem
+                        label="Designation"
+                        value={user.designation ? designationLabel(user.designation) : 'Not set'}
+                      />
+                    ) : (
+                      <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
+                    )}
+                    <MetaItem label="Date of birth" value={user.dateOfBirth ? formatDateOnly(user.dateOfBirth) : 'Not set'} />
+                    <MetaItem label="Gender" value={user.gender ? genderLabel(user.gender) : 'Not set'} />
+                    <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
                     <MetaItem
-                      label="Designation"
-                      value={user.designation ? designationLabel(user.designation) : 'Not set'}
+                      label="Signed in with"
+                      value={user.authProviders.map((p) => p.toLowerCase()).join(', ') || '-'}
                     />
-                  ) : (
-                    <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
-                  )}
-                  <MetaItem label="Date of birth" value={user.dateOfBirth ? formatDateOnly(user.dateOfBirth) : 'Not set'} />
-                  <MetaItem label="Gender" value={user.gender ? genderLabel(user.gender) : 'Not set'} />
-                  <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
-                  <MetaItem
-                    label="Signed in with"
-                    value={user.authProviders.map((p) => p.toLowerCase()).join(', ') || '-'}
-                  />
-                  <MetaItem
-                    label="Member since"
-                    value={new Date(user.createdAt).toLocaleDateString(undefined, {
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  />
-                </View>
+                    <MetaItem
+                      label="Member since"
+                      value={new Date(user.createdAt).toLocaleDateString(undefined, {
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    />
+                  </View>
 
-                <Badge
-                  className={cn(
-                    'gap-1.5 self-start px-3 py-1.5',
-                    verified ? 'border-success/30 bg-success-soft' : 'border-notice-border bg-notice',
-                  )}
-                >
-                  {!verified && <ShieldAlert size={13} color={colors.noticeForeground} />}
-                  <Text className={cn('text-[11.5px] font-bold', verified ? 'text-success' : 'text-notice-foreground')}>
-                    {verificationLabel(user.verificationStatus)}
-                  </Text>
-                </Badge>
+                  <Badge
+                    className={cn(
+                      'gap-1.5 self-start px-3 py-1.5',
+                      verified ? 'border-success/30 bg-success-soft' : 'border-notice-border bg-notice',
+                    )}
+                  >
+                    {!verified && <ShieldAlert size={13} color={colors.noticeForeground} />}
+                    <Text className={cn('text-[11.5px] font-bold', verified ? 'text-success' : 'text-notice-foreground')}>
+                      {verificationLabel(user.verificationStatus)}
+                    </Text>
+                  </Badge>
+                </View>
               </Card>
 
-              <Text className="mb-3 text-[15px] font-bold">Your posts</Text>
+              <Text accessibilityRole="header" className="mb-3 text-[17px] font-extrabold tracking-tight">
+                Your posts
+              </Text>
             </View>
           }
           ListEmptyComponent={

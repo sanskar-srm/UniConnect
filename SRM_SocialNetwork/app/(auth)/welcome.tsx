@@ -35,8 +35,11 @@ export default function WelcomeScreen() {
         pointerEvents="none"
       />
       <ScrollView contentContainerClassName="grow justify-center p-6" showsVerticalScrollIndicator={false}>
-        <Animated.View entering={FadeInDown.duration(520)} className="items-center">
-          <BrandMark size={96} elevated />
+        {/* Layout classes go on inner Views: Reanimated's Animated.View does not take className. */}
+        <Animated.View entering={FadeInDown.duration(520)}>
+          <View className="items-center">
+            <BrandMark size={96} elevated />
+          </View>
         </Animated.View>
         <Animated.View entering={FadeInDown.delay(90).duration(520)}>
           <Text
@@ -64,19 +67,21 @@ export default function WelcomeScreen() {
         )}
       </ScrollView>
 
-      <Animated.View entering={FadeInDown.delay(260).duration(520)} className="px-6 pb-4 pt-2">
-        <Button
-          size="lg"
-          className="h-[54px] rounded-2xl"
-          onPress={() => router.push('/(auth)/sign-in')}
-          accessibilityLabel="Continue with university email"
-        >
-          <Text className="text-[14.5px] font-bold">Continue with university email</Text>
-          <ArrowRight size={17} color={colors.primaryForeground} />
-        </Button>
-        <Text className="text-muted-foreground mt-3 text-center text-[11.5px]">
-          No passwords. We send a one-time code to your inbox.
-        </Text>
+      <Animated.View entering={FadeInDown.delay(260).duration(520)}>
+        <View className="px-6 pb-4 pt-2">
+          <Button
+            size="lg"
+            className="h-[54px] rounded-2xl"
+            onPress={() => router.push('/(auth)/sign-in')}
+            accessibilityLabel="Continue with university email"
+          >
+            <Text className="text-[14.5px] font-bold">Continue with university email</Text>
+            <ArrowRight size={17} color={colors.primaryForeground} />
+          </Button>
+          <Text className="text-muted-foreground mt-3 text-center text-[11.5px]">
+            No passwords. We send a one-time code to your inbox.
+          </Text>
+        </View>
       </Animated.View>
     </SafeAreaView>
   );

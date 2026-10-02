@@ -18,7 +18,10 @@ function IconTile({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** States fade in, so a fast response never flashes them; reduce motion skips the fade. */
+/**
+ * States fade in, so a fast response never flashes them; reduce motion skips the fade.
+ * Layout classes sit on an inner View: Reanimated's Animated.View does not take className.
+ */
 const ENTER = FadeIn.duration(220);
 
 export function EmptyState({
@@ -35,15 +38,17 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <Animated.View entering={ENTER} className="items-center justify-center px-8 py-12">
-      <IconTile>{icon ?? <Inbox size={28} color={colors.mutedForeground} />}</IconTile>
-      <Text className="mt-4 text-center text-[16px] font-bold tracking-tight">{title}</Text>
-      {subtitle ? (
-        <Text className="text-muted-foreground mt-1.5 max-w-72 text-center text-[13px] leading-[19px]">
-          {subtitle}
-        </Text>
-      ) : null}
-      {action ? <View className="mt-5 items-center">{action}</View> : null}
+    <Animated.View entering={ENTER}>
+      <View className="items-center justify-center px-8 py-12">
+        <IconTile>{icon ?? <Inbox size={28} color={colors.mutedForeground} />}</IconTile>
+        <Text className="mt-4 text-center text-[16px] font-bold tracking-tight">{title}</Text>
+        {subtitle ? (
+          <Text className="text-muted-foreground mt-1.5 max-w-72 text-center text-[13px] leading-[19px]">
+            {subtitle}
+          </Text>
+        ) : null}
+        {action ? <View className="mt-5 items-center">{action}</View> : null}
+      </View>
     </Animated.View>
   );
 }
@@ -56,28 +61,30 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const offline = apiError?.isNetworkError ?? false;
 
   return (
-    <Animated.View entering={ENTER} className="items-center justify-center px-8 py-12">
-      <IconTile>
-        {offline ? (
-          <CloudOff size={28} color={colors.mutedForeground} />
-        ) : (
-          <ShieldAlert size={28} color={colors.mutedForeground} />
+    <Animated.View entering={ENTER}>
+      <View className="items-center justify-center px-8 py-12">
+        <IconTile>
+          {offline ? (
+            <CloudOff size={28} color={colors.mutedForeground} />
+          ) : (
+            <ShieldAlert size={28} color={colors.mutedForeground} />
+          )}
+        </IconTile>
+
+        <Text className="mt-4 text-center text-[16px] font-bold tracking-tight">
+          {offline ? 'Cannot reach the server' : 'Something broke'}
+        </Text>
+        <Text className="text-muted-foreground mt-1.5 max-w-72 text-center text-[13px] leading-[19px]">
+          {apiError?.message ?? (error instanceof Error ? error.message : 'Unknown error')}
+        </Text>
+
+        {onRetry && (
+          <Button size="sm" onPress={onRetry} className="mt-5 rounded-full px-4">
+            <RefreshCw size={14} color={colors.primaryForeground} />
+            <Text>Try again</Text>
+          </Button>
         )}
-      </IconTile>
-
-      <Text className="mt-4 text-center text-[16px] font-bold tracking-tight">
-        {offline ? 'Cannot reach the server' : 'Something broke'}
-      </Text>
-      <Text className="text-muted-foreground mt-1.5 max-w-72 text-center text-[13px] leading-[19px]">
-        {apiError?.message ?? (error instanceof Error ? error.message : 'Unknown error')}
-      </Text>
-
-      {onRetry && (
-        <Button size="sm" onPress={onRetry} className="mt-5 rounded-full px-4">
-          <RefreshCw size={14} color={colors.primaryForeground} />
-          <Text>Try again</Text>
-        </Button>
-      )}
+      </View>
     </Animated.View>
   );
 }
