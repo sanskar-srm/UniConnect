@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { AlertCircle, MessageCircle, Send, Users } from 'lucide-react-native';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -177,6 +178,9 @@ export default function ChatScreen() {
       const above = rows[index + 1];
       const showDay = !above || !isSameCalendarDay(above.createdAt, item.createdAt);
       const showSender = isGroup && !mine && (showDay || above?.senderId !== item.senderId);
+      // index - 1 is the message shown BELOW this one: only the last bubble of a run keeps its tail.
+      const below = rows[index - 1];
+      const tail = !below || below.senderId !== item.senderId || !isSameCalendarDay(below.createdAt, item.createdAt);
       return (
         <MessageRow
           item={item}
@@ -184,6 +188,7 @@ export default function ChatScreen() {
           isGroup={isGroup}
           showDay={showDay}
           showSender={showSender}
+          tail={tail}
           onFailedPress={handleFailedPress}
         />
       );
@@ -318,6 +323,7 @@ const MessageRow = memo(function MessageRow({
   isGroup,
   showDay,
   showSender,
+  tail,
   onFailedPress,
 }: {
   item: Row;
@@ -325,9 +331,20 @@ const MessageRow = memo(function MessageRow({
   isGroup: boolean;
   showDay: boolean;
   showSender: boolean;
+  /** Last bubble of a run from one sender: it keeps the pointed corner and the wider gap. */
+  tail: boolean;
   onFailedPress: (row: Row) => void;
 }) {
   const failed = item.pending?.status === 'failed';
+  // Only genuinely new bubbles animate in: our own while sending, and others' that just arrived.
+  // History (opening a chat, scrolling back) never animates. Decided once, at mount.
+  const [entering] = React.useState(() =>
+    item.pending?.status === 'sending'
+      ? FadeInDown.springify().damping(18).stiffness(220)
+      : !mine && Date.now() - Date.parse(item.createdAt) < 5000
+        ? FadeIn.duration(220)
+        : undefined,
+  );
 
   return (
     <View>
@@ -339,43 +356,46 @@ const MessageRow = memo(function MessageRow({
         </View>
       )}
 
-      <View className={cn('my-[3px] flex-row items-end', mine ? 'justify-end' : 'justify-start')}>
-        {isGroup && !mine && (
-          <View className="mr-1.5 w-7">
-            {showSender ? (
-              <Avatar name={item.senderName} uri={item.senderAvatar} size={28} role={item.senderRole} />
-            ) : null}
-          </View>
-        )}
-
-        <Pressable
-          disabled={!failed}
-          onPress={() => onFailedPress(item)}
-          className={cn(
-            // `active:` stays unconditional: adding a pseudo-class after mount makes css-interop
-            // remount the bubble (and crash in dev). It only shows while pressable, i.e. failed.
-            'max-w-[78%] rounded-2xl px-3 pb-1.5 pt-2 active:opacity-70',
-            mine ? 'bg-primary rounded-br-[4px]' : 'bg-card border-border rounded-bl-[4px] border',
-            item.pending?.status === 'sending' && 'opacity-60',
-            failed && 'bg-destructive',
-          )}
-        >
-          {showSender && (
-            <View className="mb-0.5 flex-row items-center">
-              <Text className="text-brand text-[11px] font-bold">{item.senderName}</Text>
-              <FacultyBadge role={item.senderRole} />
+      <Animated.View entering={entering}>
+        <View className={cn('flex-row items-end', tail ? 'mb-1.5 mt-[2px]' : 'my-[1.5px]', mine ? 'justify-end' : 'justify-start')}>
+          {isGroup && !mine && (
+            <View className="mr-1.5 w-7">
+              {showSender ? (
+                <Avatar name={item.senderName} uri={item.senderAvatar} size={28} role={item.senderRole} />
+              ) : null}
             </View>
           )}
-          <Text className={cn('text-sm leading-[19px]', mine && 'text-primary-foreground')}>{item.content}</Text>
-          <Text className={cn('mt-[3px] self-end text-[10px]', mine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-            {item.pending?.status === 'sending'
-              ? 'Sending...'
-              : failed
-                ? 'Not sent - tap to retry'
-                : messageTime(item.createdAt)}
-          </Text>
-        </Pressable>
-      </View>
+
+          <Pressable
+            disabled={!failed}
+            onPress={() => onFailedPress(item)}
+            className={cn(
+              // `active:` stays unconditional: adding a pseudo-class after mount makes css-interop
+              // remount the bubble (and crash in dev). It only shows while pressable, i.e. failed.
+              'max-w-[78%] rounded-[20px] px-3.5 pb-1.5 pt-2 active:opacity-70',
+              mine ? 'bg-primary' : 'bg-card border-border border',
+              tail && (mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
+              item.pending?.status === 'sending' && 'opacity-60',
+              failed && 'bg-destructive',
+            )}
+          >
+            {showSender && (
+              <View className="mb-0.5 flex-row items-center">
+                <Text className="text-brand text-[11px] font-bold">{item.senderName}</Text>
+                <FacultyBadge role={item.senderRole} />
+              </View>
+            )}
+            <Text className={cn('text-sm leading-[19px]', mine && 'text-primary-foreground')}>{item.content}</Text>
+            <Text className={cn('mt-[3px] self-end text-[10px]', mine ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
+              {item.pending?.status === 'sending'
+                ? 'Sending...'
+                : failed
+                  ? 'Not sent - tap to retry'
+                  : messageTime(item.createdAt)}
+            </Text>
+          </Pressable>
+        </View>
+      </Animated.View>
     </View>
   );
 });
