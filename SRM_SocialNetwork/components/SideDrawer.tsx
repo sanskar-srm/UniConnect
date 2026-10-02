@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
   ChevronRight,
-  GraduationCap,
   Info,
   LogOut,
   Settings,
@@ -30,11 +29,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { useAuth } from '../context/AuthContext';
 import { useDrawer } from '../context/DrawerContext';
 import { Avatar } from './Avatar';
+import { BrandMark } from './BrandMark';
 import { FacultyBadge } from './FacultyBadge';
 import { useTheme } from '../theme';
 
@@ -141,7 +142,7 @@ export const SideDrawer: React.FC = () => {
     >
       <View style={styles.overlay} {...panResponder.panHandlers}>
         {/* Dimmed Scrim */}
-        <Animated.View style={[styles.scrim, scrimAnimatedStyle]}>
+        <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim }, scrimAnimatedStyle]}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={closeDrawer}
@@ -155,6 +156,7 @@ export const SideDrawer: React.FC = () => {
           style={[
             styles.drawer,
             {
+              backgroundColor: colors.background,
               width: DRAWER_WIDTH,
               paddingTop: Math.max(insets.top, 16),
               paddingBottom: Math.max(insets.bottom, 16),
@@ -166,12 +168,10 @@ export const SideDrawer: React.FC = () => {
           {/* Header with App Branding and Close Button */}
           <View className="flex-row items-center justify-between py-2">
             <View className="flex-row items-center gap-2.5">
-              <View className="bg-secondary-foreground h-9 w-9 items-center justify-center rounded-[10px]">
-                <GraduationCap size={20} color={colors.onAccent} />
-              </View>
+              <BrandMark size={38} />
               <View>
-                <Text className="text-secondary-foreground text-base font-bold tracking-tight">
-                  Uni<Text className="text-brand text-base font-bold">Connect</Text>
+                <Text className="text-foreground text-base font-extrabold tracking-tight">
+                  Uni<Text className="text-brand text-base font-extrabold">Connect</Text>
                 </Text>
                 <Text className="text-muted-foreground text-[9.5px] font-semibold tracking-[0.6px]">
                   {user?.university.shortName ?? 'SRM UNIVERSITY'}
@@ -229,13 +229,13 @@ export const SideDrawer: React.FC = () => {
             <Separator className="my-3.5" />
             <Button
               variant="ghost"
-              className="justify-start px-2 active:bg-destructive/10"
+              className="active:bg-destructive/10 justify-start px-2"
               onPress={() => {
                 closeDrawer();
                 signOut();
               }}
             >
-              <LogOut size={16} color="#DC2626" />
+              <LogOut size={16} color={colors.destructive} />
               <Text className="text-[13px] font-semibold text-destructive">Sign Out</Text>
             </Button>
             <Text className="text-muted-foreground mt-2.5 text-center text-[10.5px]">UniConnect Mobile v1.0.0</Text>
@@ -250,16 +250,18 @@ export const SideDrawer: React.FC = () => {
 function MenuItem({ icon, label, onPress }: { icon: React.ReactNode; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable
-      className="bg-card border-border active:bg-secondary/60 flex-row items-center rounded-xl border p-3"
+    <PressableScale
+      className="bg-card border-border min-h-[52px] flex-row items-center rounded-2xl border p-3"
       onPress={onPress}
+      haptic="selection"
+      scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={`Go to ${label}`}
     >
       <View className="bg-secondary mr-3 h-8 w-8 items-center justify-center rounded-full">{icon}</View>
       <Text className="text-secondary-foreground flex-1 text-sm font-medium">{label}</Text>
       <ChevronRight size={18} color={colors.mutedForeground} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -278,15 +280,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#000000',
   },
   drawer: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#FAF7F2',
-    borderTopRightRadius: 24,
+    borderTopRightRadius: 28,
     borderBottomRightRadius: 24,
     shadowColor: '#000000',
     shadowOffset: { width: 4, height: 0 },

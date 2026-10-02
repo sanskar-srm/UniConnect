@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { GraduationCap, ShieldCheck, Sparkles } from 'lucide-react-native';
+import { ShieldCheck, Sparkles } from 'lucide-react-native';
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
+import { BrandMark } from '../components/BrandMark';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useTheme } from '../theme';
 
@@ -49,12 +50,12 @@ export default function AboutScreen() {
 
         <ScrollView contentContainerClassName="p-4 pb-10" showsVerticalScrollIndicator={false}>
           {/* App Branding Badge */}
-          <Card className="mb-4 items-center gap-0 rounded-[20px] px-4 py-7">
-            <View className="bg-secondary-foreground mb-3.5 h-[72px] w-[72px] items-center justify-center rounded-[20px] shadow-lg shadow-black/25">
-              <GraduationCap size={36} color={colors.onAccent} />
+          <Card className="mb-4 items-center gap-0 rounded-3xl px-4 py-8">
+            <View className="mb-4">
+              <BrandMark size={84} elevated />
             </View>
-            <Text className="text-secondary-foreground text-2xl font-bold tracking-tight">
-              Uni<Text className="text-brand text-2xl font-bold">Connect</Text>
+            <Text className="text-foreground text-2xl font-extrabold tracking-tight">
+              Uni<Text className="text-brand text-2xl font-extrabold">Connect</Text>
             </Text>
             <Text className="text-muted-foreground mt-1 text-[12.5px]">Verified Academic Network</Text>
             <Badge variant="secondary" className="border-border mt-3.5 px-3 py-1">

@@ -15,6 +15,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { useAuth } from '../context/AuthContext';
 import { verificationLabel } from '../lib/format';
+import { haptics } from '../lib/haptics';
 import { useTheme } from '../theme';
 
 function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -43,7 +44,13 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <Pressable className="flex-row items-center justify-between py-1.5" onPress={() => onChange(!value)}>
+    <Pressable
+      className="min-h-[48px] flex-row items-center justify-between py-1.5"
+      onPress={() => {
+        haptics.selection();
+        onChange(!value);
+      }}
+    >
       <View className="flex-1 flex-row items-center gap-3">
         <IconTile>{icon}</IconTile>
         <View className="flex-1">
@@ -149,7 +156,7 @@ export default function SettingsScreen() {
             accessibilityLabel="Sign out of UniConnect"
             className="mt-1 h-[52px] rounded-2xl border-destructive/30 bg-destructive-soft"
           >
-            <LogOut size={18} color="#DC2626" />
+            <LogOut size={18} color={colors.destructive} />
             <Text className="text-[13.5px] font-bold text-destructive">Sign Out of UniConnect</Text>
           </Button>
         </ScrollView>
