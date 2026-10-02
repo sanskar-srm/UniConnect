@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { AdminBadge } from '../components/AdminBadge';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -82,13 +83,19 @@ export default function CommentsScreen() {
             accessibilityLabel={`Open ${displayName(author)}'s profile`}
             hitSlop={4}
           >
-            <Avatar name={author.fullName} uri={author.avatarUrl} size={34} role={author.role} />
+            <Avatar name={author.fullName} uri={author.avatarUrl} size={34} role={author.role} admin={author.isAdmin} />
           </Pressable>
         ) : (
           <AnonAvatar author={item.anonymous?.isPostAuthor} />
         )}
 
-        <View className="bg-card border-border ml-2.5 flex-1 rounded-2xl rounded-tl-md border p-3 shadow-sm shadow-black/5">
+        {/* An admin's comment gets the golden treatment: gold tint and border. */}
+        <View
+          className={cn(
+            'ml-2.5 flex-1 rounded-2xl rounded-tl-md border p-3 shadow-sm shadow-black/5',
+            author?.isAdmin ? 'bg-admin-soft border-admin-border' : 'bg-card border-border',
+          )}
+        >
           <View className="flex-row items-center justify-between">
             {author ? (
               <Pressable
@@ -101,6 +108,7 @@ export default function CommentsScreen() {
                   {displayName(author)}
                 </Text>
                 <FacultyBadge role={author.role} />
+                <AdminBadge isAdmin={author.isAdmin} />
               </Pressable>
             ) : (
               <Text className="shrink text-[13px] font-bold text-confession" numberOfLines={1}>

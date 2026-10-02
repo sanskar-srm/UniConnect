@@ -12,6 +12,8 @@ interface AvatarProps {
   size?: number;
   /** Pass the person's role wherever it is known: faculty get the blue ring automatically. */
   role?: UserRole | null;
+  /** Platform admin: a gold ring (takes precedence over the faculty ring). */
+  admin?: boolean;
 }
 
 /**
@@ -19,21 +21,24 @@ interface AvatarProps {
  * initials sit underneath the photo, so they show while it loads (it then fades in over
  * 180 ms) and stay if it fails. expo-image caches photos in memory and on disk.
  */
-export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44, role }) => {
+export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44, role, admin = false }) => {
   const { colors } = useTheme();
   // The URL that failed, not a flag: a new photo URL gets a fresh attempt.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const faculty = isFaculty(role);
   // The ring scales with the avatar so it stays visible at 28px and is not heavy at 88px.
-  const ring = faculty
-    ? { borderColor: colors.faculty, borderWidth: size >= 60 ? 3 : size >= 36 ? 2.5 : 2 }
-    : { borderColor: colors.border, borderWidth: 1.5 };
+  const emphasis = size >= 60 ? 3 : size >= 36 ? 2.5 : 2;
+  const ring = admin
+    ? { borderColor: colors.adminBadge, borderWidth: emphasis }
+    : faculty
+      ? { borderColor: colors.faculty, borderWidth: emphasis }
+      : { borderColor: colors.border, borderWidth: 1.5 };
 
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={faculty ? `${name}, faculty` : name}
+      accessibilityLabel={admin ? `${name}, admin` : faculty ? `${name}, faculty` : name}
       className="bg-secondary items-center justify-center overflow-hidden"
       style={[{ width: size, height: size, borderRadius: size / 2 }, ring]}
     >

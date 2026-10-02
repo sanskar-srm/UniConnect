@@ -47,6 +47,13 @@ module.exports = {
         tag: { DEFAULT: color('tag'), foreground: color('tag-foreground'), border: color('tag-border') },
         skeleton: { DEFAULT: color('skeleton'), highlight: color('skeleton-highlight') },
         navbar: { DEFAULT: color('navbar'), border: color('navbar-border'), ink: color('navbar-ink') },
+        admin: {
+          DEFAULT: color('admin'),
+          soft: color('admin-soft'),
+          border: color('admin-border'),
+          badge: color('admin-badge'),
+          ink: color('admin-badge-ink'),
+        },
       },
       fontFamily: {
         // Inter is linked natively as one family; weights come from font-medium / -bold etc.

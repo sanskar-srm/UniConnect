@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { designationLabel, displayName, isVerified, roleLabel } from '../lib/format';
 import type { UserCard } from '../types';
 import { Avatar } from './Avatar';
+import { AdminBadge } from './AdminBadge';
 import { FacultyBadge } from './FacultyBadge';
 import { useTheme } from '../theme';
 
@@ -38,7 +39,7 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
         disabled && 'opacity-50',
       )}
     >
-      <Avatar name={user.fullName} uri={user.avatarUrl} size={44} role={user.role} />
+      <Avatar name={user.fullName} uri={user.avatarUrl} size={44} role={user.role} admin={user.isAdmin} />
 
       <View className="ml-3 mr-2 flex-1">
         <View className="flex-row items-center gap-1">
@@ -49,6 +50,7 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
             <BadgeCheck size={14} color={colors.brand} fill={colors.brand} />
           )}
           <FacultyBadge role={user.role} />
+          <AdminBadge isAdmin={user.isAdmin} />
         </View>
         <Text className="text-muted-foreground mt-0.5 text-[11.5px]" numberOfLines={1}>
           <Text className="text-brand text-[9.5px] font-bold tracking-wide">

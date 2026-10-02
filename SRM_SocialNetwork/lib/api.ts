@@ -505,6 +505,11 @@ export const api = {
     return res.data;
   },
 
+  /** Deletes the chat for everyone (a group: owner only). */
+  async deleteConversation(conversationId: string): Promise<void> {
+    await request(`/conversations/${conversationId}`, { method: 'DELETE' });
+  },
+
   async leaveGroup(conversationId: string): Promise<void> {
     await request(`/conversations/${conversationId}/members/me`, { method: 'DELETE' });
   },

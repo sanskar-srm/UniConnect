@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/text';
 import { designationLabel, displayName, isVerified, roleLabel, timeAgo } from '../lib/format';
 import type { PostAuthor } from '../types';
 import { Avatar } from './Avatar';
+import { AdminBadge } from './AdminBadge';
 import { FacultyBadge } from './FacultyBadge';
 import { useTheme } from '../theme';
 
@@ -39,7 +40,7 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
       accessibilityLabel={onPress ? `Open ${displayName(author)}'s profile` : undefined}
     >
       <View className="relative mr-2.5">
-        <Avatar name={author.fullName} uri={author.avatarUrl} size={44} role={author.role} />
+        <Avatar name={author.fullName} uri={author.avatarUrl} size={44} role={author.role} admin={author.isAdmin} />
         {verified && (
           <View className="bg-card absolute -bottom-0.5 -right-0.5 rounded-full">
             <BadgeCheck size={14} color={colors.card} fill={colors.brand} />
@@ -54,6 +55,7 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
               {displayName(author)}
             </Text>
             <FacultyBadge role={author.role} />
+            <AdminBadge isAdmin={author.isAdmin} />
           </View>
           {badgeLabel && (
             <Badge

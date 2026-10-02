@@ -17,7 +17,10 @@ import { ConversationListSkeleton, LoadMoreRowSkeleton } from '../../components/
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
-import { useConversations, useMessageRequests } from '../../hooks/useChat';
+import { useConversations, useDeleteConversation, useMessageRequests } from '../../hooks/useChat';
+import { ApiError } from '../../lib/api';
+import { toast } from '../../lib/toast';
+import { confirmDeleteChat } from '../../components/confirmDeleteChat';
 import { chatListTime, firstName, roleLabel } from '../../lib/format';
 import type { ConversationSummary } from '../../types';
 import { useTheme } from '../../theme';
@@ -42,10 +45,13 @@ const ChatRow = memo(function ChatRow({
   chat,
   myId,
   onOpen,
+  onLongPress,
 }: {
   chat: ConversationSummary;
   myId: string | undefined;
   onOpen: (chatId: string) => void;
+  /** Long press: delete the chat (with a confirmation). */
+  onLongPress: (chat: ConversationSummary) => void;
 }) {
   const { colors } = useTheme();
   const isGroup = chat.type === 'GROUP';
@@ -65,8 +71,15 @@ const ChatRow = memo(function ChatRow({
         unread ? 'border-brand/40' : 'border-border',
       )}
       onPress={() => onOpen(chat.id)}
+      onLongPress={() => onLongPress(chat)}
+      delayLongPress={350}
       accessibilityRole="button"
       accessibilityLabel={`Open conversation with ${displayName(chat)}`}
+      accessibilityHint="Long press to delete the chat"
+      accessibilityActions={[{ name: 'delete', label: 'Delete chat' }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'delete') onLongPress(chat);
+      }}
     >
       <View className="mr-3">
         {isGroup ? (
@@ -167,9 +180,26 @@ export default function ChatsScreen() {
     (chatId: string) => router.push({ pathname: '/chat/[id]', params: { id: chatId } }),
     [router],
   );
+  const deleteConversation = useDeleteConversation();
+  const deleteMutate = deleteConversation.mutate;
+  const askToDelete = useCallback(
+    (chat: ConversationSummary) =>
+      confirmDeleteChat(
+        { isGroup: chat.type === 'GROUP', isOwner: chat.myRole === 'OWNER', name: displayName(chat) },
+        () =>
+          deleteMutate(chat.id, {
+            onSuccess: () => toast.success(chat.type === 'GROUP' ? 'Group deleted' : 'Chat deleted'),
+            onError: (error) =>
+              toast.error('Could not delete the chat', error instanceof ApiError ? error.message : undefined),
+          }),
+      ),
+    [deleteMutate],
+  );
   const renderChat = useCallback(
-    ({ item }: { item: ConversationSummary }) => <ChatRow chat={item} myId={myId} onOpen={openChat} />,
-    [myId, openChat],
+    ({ item }: { item: ConversationSummary }) => (
+      <ChatRow chat={item} myId={myId} onOpen={openChat} onLongPress={askToDelete} />
+    ),
+    [myId, openChat, askToDelete],
   );
 
   // Only shown while someone is waiting on a reply; the incoming box holds PENDING requests only.

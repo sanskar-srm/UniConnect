@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { isAdminEmail } from '../../constants/admin';
 import { BrandMark } from '../../components/BrandMark';
 import { BackButton } from '../../components/BackButton';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
@@ -52,7 +53,7 @@ export default function SignInScreen() {
       return;
     }
     const domain = trimmedEmail.slice(trimmedEmail.lastIndexOf('@') + 1);
-    if (knownDomains.length > 0 && !knownDomains.includes(domain)) {
+    if (knownDomains.length > 0 && !knownDomains.includes(domain) && !isAdminEmail(trimmedEmail)) {
       setError(
         `Use your university email: ${[
           ...studentDomains.map((item) => `@${item} (students)`),

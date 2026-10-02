@@ -135,6 +135,25 @@ export function useDeletePost() {
   });
 }
 
+/**
+ * An admin removing someone else's post (same DELETE endpoint; the server decides). The post
+ * stays in every feed as a "Deleted by Admin" tombstone, so the caches are refetched rather
+ * than the post dropped.
+ */
+export function useRemovePostAsAdmin() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (postId: string) => api.deletePost(postId),
+    onSettled: (_result, _error, postId) => {
+      void queryClient.invalidateQueries({ queryKey: ['feed'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.post(postId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.comments(postId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allNotifications });
+    },
+  });
+}
+
 // ------------------------------------------------------------------ likes and upranks
 
 type Reaction = 'like' | 'uprank';

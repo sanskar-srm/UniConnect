@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/Avatar';
+import { AdminBadge } from '../../components/AdminBadge';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { ProfileCardSkeleton } from '../../components/ListSkeletons';
@@ -124,10 +125,15 @@ export default function ProfileScreen() {
           }}
           ListHeaderComponent={
             <View>
-              <Card className="mb-5 gap-0 overflow-hidden rounded-3xl p-0">
+              <Card
+                className={cn(
+                  'mb-5 gap-0 overflow-hidden rounded-3xl p-0',
+                  user.isAdmin && 'border-admin-border border-[1.5px]',
+                )}
+              >
                 {/* Decorative cover band; the avatar overlaps it on a card-coloured ring. */}
                 <LinearGradient
-                  colors={[colors.brandSoft, colors.unilifeSoft]}
+                  colors={user.isAdmin ? [colors.adminGlow, colors.adminSoft] : [colors.brandSoft, colors.unilifeSoft]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={{ height: 84 }}
@@ -136,7 +142,7 @@ export default function ProfileScreen() {
                 <View className="px-[18px] pb-[18px]">
                   <View className="-mt-10 flex-row items-end justify-between">
                     <View className="bg-card rounded-full p-1">
-                      <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} />
+                      <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} admin={user.isAdmin} />
                     </View>
 
                     <View className="flex-row items-center gap-2 pb-1">
@@ -166,6 +172,7 @@ export default function ProfileScreen() {
                     <Text className="mr-1.5 text-[22px] font-extrabold tracking-tight">{displayName(user)}</Text>
                     {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
                     <FacultyBadge role={user.role} size="md" />
+                    <AdminBadge isAdmin={user.isAdmin} size="md" />
                   </View>
 
                   <View className="mt-1 flex-row items-center">

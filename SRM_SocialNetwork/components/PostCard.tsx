@@ -1,15 +1,19 @@
 import { useRouter } from 'expo-router';
-import { ChartNoAxesColumn, Hand, ListChecks, Megaphone, Trophy, UsersRound } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ChartNoAxesColumn, Hand, ListChecks, Megaphone, ShieldX, Trash2, Trophy, UsersRound } from 'lucide-react-native';
 import React, { memo } from 'react';
-import { Share, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { commentLabelFor } from '../constants/labels';
 import { useAuth } from '../context/AuthContext';
-import { usePostReaction } from '../hooks/useFeed';
-import { audienceLabel, categoryColor, categoryLabel, isVerified } from '../lib/format';
+import { usePostReaction, useRemovePostAsAdmin } from '../hooks/useFeed';
+import { ApiError } from '../lib/api';
+import { audienceLabel, categoryColor, categoryLabel, displayName, isVerified, timeAgo } from '../lib/format';
+import { toast } from '../lib/toast';
 import { DoubleTapLike } from './DoubleTapLike';
 import { AnonymousHeader, ImageBlock, MeetupBlock, TeamBlock } from './PostBlocks';
 import type { Post } from '../types';
@@ -54,6 +58,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   const openProfile = useOpenProfile();
   const toggleLike = usePostReaction('like');
   const toggleUprank = usePostReaction('uprank');
+  const removeAsAdmin = useRemovePostAsAdmin();
   // Reacting, voting and answering need a verified account - the server enforces the same.
   const canInteract = user ? isVerified(user.verificationStatus) : false;
   const isAnnouncement = post.type === 'ANNOUNCEMENT';
@@ -62,6 +67,63 @@ export const PostCard: React.FC<PostCardProps> = ({
   const hasText = post.content.trim().length > 0 || !!post.title;
   // UniLife: double tap likes (like only - the same call the heart button makes, "set liked").
   const likeByDoubleTap = canInteract && isUniLife ? () => toggleLike(post, true) : undefined;
+  const byAdmin = !!post.author?.isAdmin;
+
+  // An admin may remove anyone else's post; it then shows as "Deleted by Admin" for everyone.
+  const adminRemove =
+    user?.isAdmin && !post.viewer.isAuthor && !post.removedByAdmin
+      ? () =>
+          Alert.alert(
+            'Remove this post?',
+            'It stays in the feed as "Deleted by Admin", and its content is hidden from everyone.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Remove',
+                style: 'destructive',
+                onPress: () =>
+                  removeAsAdmin.mutate(post.id, {
+                    onSuccess: () => toast.success('Post removed', 'It now shows as Deleted by Admin.'),
+                    onError: (error) =>
+                      toast.error('Could not remove the post', error instanceof ApiError ? error.message : undefined),
+                  }),
+              },
+            ],
+          )
+      : undefined;
+
+  // Removed by an admin: a tombstone. Nothing to read or react to; the author can still
+  // delete it for good.
+  if (post.removedByAdmin) {
+    return (
+      <Card className="border-border mb-3.5 gap-0 rounded-3xl border-dashed p-4">
+        <View className="flex-row items-center">
+          <View className="bg-secondary mr-3 h-10 w-10 items-center justify-center rounded-full">
+            <ShieldX size={18} color={colors.mutedForeground} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[14px] font-bold">Deleted by Admin</Text>
+            <Text className="text-muted-foreground mt-0.5 text-[12px]" numberOfLines={1}>
+              {post.author ? `${displayName(post.author)} • ` : ''}
+              {timeAgo(post.createdAt)}
+            </Text>
+          </View>
+          {onDelete ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onPress={onDelete}
+              loading={deleting ?? false}
+              accessibilityLabel="Delete this post"
+              className="active:bg-destructive/10 rounded-xl"
+            >
+              <Trash2 size={18} color={colors.destructive} />
+            </Button>
+          ) : null}
+        </View>
+      </Card>
+    );
+  }
 
   const body = (
     <>
@@ -78,7 +140,21 @@ export const PostCard: React.FC<PostCardProps> = ({
   );
 
   return (
-    <Card className={cn('mb-3.5 gap-0 rounded-3xl p-4', isAnnouncement && 'border-faculty-border')}>
+    <Card
+      className={cn(
+        'mb-3.5 gap-0 overflow-hidden rounded-3xl p-4',
+        isAnnouncement && 'border-faculty-border',
+        byAdmin && 'border-admin-border border-[1.5px]',
+      )}
+    >
+      {byAdmin ? (
+        // The admin's posts carry a soft gold glow across the top of the card.
+        <LinearGradient
+          colors={[colors.adminGlow, `${colors.adminGlow}00`]}
+          style={styles.adminGlow}
+          pointerEvents="none"
+        />
+      ) : null}
       {isAnnouncement && post.audience ? (
         <View className="bg-faculty-soft mb-3 flex-row items-center gap-1.5 rounded-xl px-2.5 py-1.5">
           <Megaphone size={14} color={colors.faculty} />
@@ -154,8 +230,14 @@ export const PostCard: React.FC<PostCardProps> = ({
         onComment={onComment}
         {...(commentLabelFor(post) ? { commentLabel: commentLabelFor(post) } : {})}
         onShare={onShare}
-        {...(onDelete ? { onDelete } : {})}
-        {...(deleting !== undefined ? { deleting } : {})}
+        {...(onDelete ? { onDelete } : adminRemove ? { onDelete: adminRemove } : {})}
+        {...(onDelete
+          ? deleting !== undefined
+            ? { deleting }
+            : {}
+          : adminRemove
+            ? { deleting: removeAsAdmin.isPending }
+            : {})}
       />
     </Card>
   );
@@ -208,4 +290,8 @@ export const FeedPostCard = memo(function FeedPostCard({
       {...(onDelete && post.viewer.isAuthor ? { onDelete: () => onDelete(post.id), deleting } : {})}
     />
   );
+});
+
+const styles = StyleSheet.create({
+  adminGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: 88, opacity: 0.55 },
 });

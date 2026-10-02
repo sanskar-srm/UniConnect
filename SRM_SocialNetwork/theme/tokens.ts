@@ -82,6 +82,13 @@ export interface Palette {
   onAccent: string;
   /** Switch knobs and other white-on-anything controls. */
   knob: string;
+  /** Platform admin identity: gold ink, tint, border, the badge fill and its ink, cover glow. */
+  admin: string;
+  adminSoft: string;
+  adminBorder: string;
+  adminBadge: string;
+  adminBadgeInk: string;
+  adminGlow: string;
 }
 
 const light: Palette = {
@@ -137,6 +144,12 @@ const light: Palette = {
   navbarInk: '#A8968A',
   onAccent: '#FFFFFF',
   knob: '#FFFFFF',
+  admin: '#876010',
+  adminSoft: '#FBF3DF',
+  adminBorder: '#E5C46E',
+  adminBadge: '#D9A93A',
+  adminBadgeInk: '#2A1D05',
+  adminGlow: '#F3D27A',
 };
 
 const dark: Palette = {
@@ -194,6 +207,12 @@ const dark: Palette = {
   // Bright dark-mode accents fail AA with white text; ink on them reads at 6:1+.
   onAccent: '#1A1411',
   knob: '#F7F1EA',
+  admin: '#E6BE5C',
+  adminSoft: '#2E2410',
+  adminBorder: '#6B5320',
+  adminBadge: '#E6BE5C',
+  adminBadgeInk: '#2A1D05',
+  adminGlow: '#5A4416',
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark };

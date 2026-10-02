@@ -184,6 +184,25 @@ export function useAddGroupMembers(conversationId: string) {
   });
 }
 
+/**
+ * Deletes a chat for everyone (a group: owner only - the server enforces it). The other
+ * members' apps drop it through the realtime `conversation.removed` event; this does the same
+ * locally without waiting for the echo.
+ */
+export function useDeleteConversation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (conversationId: string) => api.deleteConversation(conversationId),
+    onSuccess: (_result, conversationId) => {
+      queryClient.removeQueries({ queryKey: queryKeys.conversation(conversationId) });
+      queryClient.removeQueries({ queryKey: queryKeys.messages(conversationId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.userProfiles });
+    },
+  });
+}
+
 export function useLeaveGroup(conversationId: string) {
   const queryClient = useQueryClient();
 

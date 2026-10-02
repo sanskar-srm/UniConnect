@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { AlertCircle, MessageCircle, Send, Users } from 'lucide-react-native';
+import { AlertCircle, MessageCircle, Send, Trash2, Users } from 'lucide-react-native';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -17,12 +17,16 @@ import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import {
   useConversation,
+  useDeleteConversation,
   useMarkConversationRead,
   useMessages,
   useSendMessage,
 } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
 import { useOutbox } from '../../lib/chatCache';
+import { toast } from '../../lib/toast';
+import { AdminBadge } from '../../components/AdminBadge';
+import { confirmDeleteChat } from '../../components/confirmDeleteChat';
 import {
   firstName,
   isSameCalendarDay,
@@ -197,6 +201,31 @@ export default function ChatScreen() {
   );
 
   const title = isGroup ? (conversation?.name ?? 'Group') : (conversation?.otherUser?.fullName ?? '');
+
+  const deleteConversation = useDeleteConversation();
+  const askToDelete = () =>
+    confirmDeleteChat({ isGroup, isOwner: conversation?.myRole === 'OWNER', name: title }, () =>
+      deleteConversation.mutate(conversationId, {
+        onSuccess: () => {
+          toast.success(isGroup ? 'Group deleted' : 'Chat deleted');
+          router.back();
+        },
+        onError: (error) =>
+          toast.error('Could not delete the chat', error instanceof ApiError ? error.message : undefined),
+      }),
+    );
+
+  // Deleted by the other side while open: the realtime event drops it and the refetch 404s.
+  const goneElsewhere =
+    !deleteConversation.isPending &&
+    conversationQuery.error instanceof ApiError &&
+    conversationQuery.error.status === 404;
+  useEffect(() => {
+    if (!goneElsewhere) return;
+    toast.info('This chat was deleted');
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/chats');
+  }, [goneElsewhere, router]);
   const subtitle = isGroup
     ? `${conversation?.memberCount ?? 0} members • tap for info`
     : conversation?.otherUser
@@ -225,6 +254,7 @@ export default function ChatScreen() {
                 uri={conversation.otherUser?.avatarUrl}
                 size={38}
                 role={conversation.otherUser?.role}
+                admin={conversation.otherUser?.isAdmin}
               />
             )}
             <View className="ml-2.5 flex-1">
@@ -233,6 +263,7 @@ export default function ChatScreen() {
                   {title}
                 </Text>
                 {!isGroup && <FacultyBadge role={conversation.otherUser?.role} />}
+                {!isGroup && <AdminBadge isAdmin={conversation.otherUser?.isAdmin} />}
               </View>
               {subtitle ? (
                 <Text className="text-muted-foreground mt-px text-[11.5px]" numberOfLines={1}>
@@ -246,6 +277,19 @@ export default function ChatScreen() {
         ) : (
           <View className="ml-3 flex-1" />
         )}
+
+        {conversation && (!isGroup || conversation.myRole === 'OWNER') ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onPress={askToDelete}
+            loading={deleteConversation.isPending}
+            accessibilityLabel={isGroup ? 'Delete group' : 'Delete chat'}
+            className="active:bg-destructive/10 ml-1 h-10 w-10 rounded-full sm:h-10 sm:w-10"
+          >
+            <Trash2 size={19} color={colors.destructive} />
+          </Button>
+        ) : null}
       </View>
 
       <KeyboardAvoidingWrapper keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>

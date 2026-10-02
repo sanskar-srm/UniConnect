@@ -90,6 +90,8 @@ export interface CurrentUser {
   bio: string | null;
   role: UserRole;
   verificationStatus: VerificationStatus;
+  /** The signed-in user is a platform admin (hardcoded by email on the server). */
+  isAdmin?: boolean;
   graduationYear: number | null;
   authProviders: AuthProvider[];
   /** YYYY-MM-DD. Private: only ever sent to the account itself. */
@@ -116,6 +118,8 @@ export interface PostAuthor {
   avatarUrl: string | null;
   role: UserRole;
   verificationStatus: VerificationStatus;
+  /** Platform admin (server-side, hardcoded by email). Shown with the golden Admin badge. */
+  isAdmin?: boolean;
   namePrefix: NamePrefix | null;
   designation: FacultyDesignation | null;
   department: Pick<DepartmentRef, 'id' | 'shortName'> | null;
@@ -180,6 +184,11 @@ export interface Post {
   viewer: { liked: boolean; upranked: boolean; isAuthor: boolean };
   poll: PollState | null;
   quiz: QuizState | null;
+  /**
+   * Removed by an admin: a "Deleted by Admin" tombstone. The server withholds the content
+   * (text, photo, options...) and refuses any interaction with it.
+   */
+  removedByAdmin?: boolean;
 }
 
 export interface PostImage {
@@ -397,6 +406,8 @@ export interface UserCard {
   avatarUrl: string | null;
   role: UserRole;
   verificationStatus: VerificationStatus;
+  /** Platform admin (server-side, hardcoded by email). Shown with the golden Admin badge. */
+  isAdmin?: boolean;
   graduationYear: number | null;
   branch: BranchRef | null;
   namePrefix: NamePrefix | null;
@@ -417,6 +428,8 @@ export interface Participant {
   avatarUrl: string | null;
   role: UserRole;
   verificationStatus: VerificationStatus;
+  /** Platform admin (server-side, hardcoded by email). Shown with the golden Admin badge. */
+  isAdmin?: boolean;
 }
 
 export type MessageRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';

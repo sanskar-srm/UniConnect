@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar } from '../../components/Avatar';
+import { AdminBadge } from '../../components/AdminBadge';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
@@ -137,10 +139,18 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
   const verified = isVerified(user.verificationStatus);
 
   return (
-    <Card className="mb-3 gap-0 overflow-hidden rounded-3xl p-0">
+    <Card
+      className={cn('mb-3 gap-0 overflow-hidden rounded-3xl p-0', user.isAdmin && 'border-admin-border border-[1.5px]')}
+    >
       {/* Decorative cover band; faculty get the faculty tint, matching their badge and ring. */}
       <LinearGradient
-        colors={user.role === 'FACULTY' ? [colors.facultySoft, colors.brandSoft] : [colors.brandSoft, colors.unilearnSoft]}
+        colors={
+          user.isAdmin
+            ? [colors.adminGlow, colors.adminSoft]
+            : user.role === 'FACULTY'
+              ? [colors.facultySoft, colors.brandSoft]
+              : [colors.brandSoft, colors.unilearnSoft]
+        }
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ height: 84 }}
@@ -149,7 +159,7 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
       <View className="px-[18px] pb-[18px]">
         <View className="-mt-10 flex-row">
           <View className="bg-card rounded-full p-1">
-            <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} />
+            <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} admin={user.isAdmin} />
           </View>
         </View>
 
@@ -157,6 +167,7 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
           <Text className="mr-1.5 text-[22px] font-extrabold tracking-tight">{displayName(user)}</Text>
           {verified && <BadgeCheck size={17} color={colors.brand} fill={colors.brand} />}
           <FacultyBadge role={user.role} size="md" />
+          <AdminBadge isAdmin={user.isAdmin} size="md" />
         </View>
         <Text className="text-muted-foreground mt-1 text-xs">{verificationLabel(user.verificationStatus)}</Text>
 
