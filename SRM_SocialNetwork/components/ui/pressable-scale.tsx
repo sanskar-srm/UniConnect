@@ -12,7 +12,27 @@ import { haptics } from '@/lib/haptics';
 import { motion } from '@/theme/tokens';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-cssInterop(AnimatedPressable, { className: 'style' });
+
+type ClassStyledProps = Omit<PressableProps, 'style'> & {
+  /** Plain styles plus Reanimated's animated style. */
+  style?: React.ComponentProps<typeof AnimatedPressable>['style'];
+  /** The className styles, resolved by NativeWind (see below). */
+  classStyle?: StyleProp<ViewStyle>;
+};
+
+/**
+ * NativeWind resolves `className` into `classStyle`, NOT into `style`. On native it merges an
+ * inline `style` into the class styles as its own rules, and with Reanimated's animated style in
+ * there the class styles (flex-row, padding, colours...) were dropped. Here the two never meet
+ * inside NativeWind: we put class styles first and the animated transform last ourselves.
+ */
+const ClassStyledAnimatedPressable = React.forwardRef<View, ClassStyledProps>(function ClassStyledAnimatedPressable(
+  { classStyle, style, ...props },
+  ref,
+) {
+  return <AnimatedPressable ref={ref} style={[classStyle, style]} {...props} />;
+});
+cssInterop(ClassStyledAnimatedPressable, { className: 'classStyle' });
 
 type Haptic = keyof typeof haptics;
 
@@ -57,7 +77,7 @@ export const PressableScale = React.forwardRef<View, PressableScaleProps>(functi
   };
 
   return (
-    <AnimatedPressable
+    <ClassStyledAnimatedPressable
       ref={ref}
       disabled={disabled}
       onPressIn={handlePressIn}
