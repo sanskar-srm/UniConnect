@@ -1,8 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Camera, GraduationCap, ShieldAlert } from 'lucide-react-native';
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig, useDepartments } from '../hooks/useMeta';
 import { ApiError, api } from '../lib/api';
@@ -31,7 +36,8 @@ import { DateField } from './DateField';
 import { FacultyBadge } from './FacultyBadge';
 import { FilterChip } from './FilterChip';
 import { KeyboardAwareScrollView } from './KeyboardAwareScrollView';
-import { ErrorState, LoadingState } from './StateViews';
+import { FormSkeleton } from './ListSkeletons';
+import { ErrorState } from './StateViews';
 
 type Stage = 'idle' | 'uploading' | 'saving';
 
@@ -195,91 +201,100 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
     }
   };
 
-  if (departments.isLoading || config.isLoading) return <LoadingState label="Loading the form..." />;
+  if (departments.isLoading || config.isLoading) return <FormSkeleton />;
   if (departments.isError) {
     return <ErrorState error={departments.error} onRetry={() => void departments.refetch()} />;
   }
 
   const photoUri = photo?.uri ?? user.avatarUrl;
   const emailDomain = user.email.slice(user.email.lastIndexOf('@'));
+  const faculty = role === 'FACULTY';
 
   return (
-    <KeyboardAwareScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <KeyboardAwareScrollView contentContainerClassName="p-4 pb-12" showsVerticalScrollIndicator={false}>
       {/* ------------------------------------------------------------- which form */}
       {registering ? (
-        <View style={[styles.roleCard, role === 'FACULTY' && styles.roleCardFaculty]}>
-          <View style={[styles.roleIcon, role === 'FACULTY' && styles.roleIconFaculty]}>
-            {role === 'FACULTY' ? (
+        <View
+          className={cn(
+            'mb-3.5 flex-row items-center gap-3 rounded-[18px] border-[1.5px] p-3.5',
+            faculty ? 'border-faculty bg-faculty-soft' : 'border-primary bg-card',
+          )}
+        >
+          <View
+            className={cn('h-10 w-10 items-center justify-center rounded-full', faculty ? 'bg-faculty' : 'bg-primary')}
+          >
+            {faculty ? (
               <GraduationCap size={20} color={COLORS.whiteText} />
             ) : (
               <BookOpen size={20} color={COLORS.whiteText} />
             )}
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.roleTitle}>{role === 'FACULTY' ? 'Faculty registration' : 'Student registration'}</Text>
-            <Text style={styles.roleHint}>
+          <View className="flex-1">
+            <Text className="text-[15px] font-bold">{faculty ? 'Faculty registration' : 'Student registration'}</Text>
+            <Text className="text-muted-foreground mt-0.5 text-[11.5px] leading-4">
               Your {emailDomain} address makes this a {roleLabel(role).toLowerCase()} account.
             </Text>
           </View>
         </View>
       ) : (
-        <View style={styles.roleReadOnly}>
-          <Text style={styles.roleReadOnlyText}>{roleLabel(user.role)} profile</Text>
+        <Card className="mb-3.5 flex-row flex-wrap items-center gap-0 rounded-2xl p-3">
+          <Text className="text-[13.5px] font-bold">{roleLabel(user.role)} profile</Text>
           <FacultyBadge role={user.role} />
-          <Text style={styles.roleReadOnlyHint}>Set by your verified university email</Text>
-        </View>
+          <Text className="text-muted-foreground mt-1 w-full text-[11.5px]">Set by your verified university email</Text>
+        </Card>
       )}
 
       {/* ------------------------------------------------------------------ photo */}
-      <View style={[styles.section, styles.photoSection]}>
+      <Card className="mb-3.5 items-center gap-0 rounded-[18px] p-4">
         {/* Initials follow what is typed; the server's placeholder name is never shown. */}
         <Avatar name={values.fullName.trim() || (registering ? '' : user.fullName)} uri={photoUri} size={96} role={role} />
-        <TouchableOpacity
-          style={[styles.photoBtn, (!uploadsEnabled || busy) && styles.disabled]}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="border-border mt-3 h-9 rounded-full border px-3.5"
           onPress={() => void choosePhoto()}
           disabled={!uploadsEnabled || busy}
-          accessibilityRole="button"
           accessibilityLabel={photoUri ? 'Change profile photo' : 'Add profile photo'}
         >
           <Camera size={15} color={COLORS.primaryBrown} />
-          <Text style={styles.photoBtnText}>{photoUri ? 'Change photo' : 'Add photo'}</Text>
-        </TouchableOpacity>
-        {photo ? <Text style={styles.photoHint}>New photo - it uploads when you save</Text> : null}
+          <Text className="text-primary text-[12.5px] font-bold">{photoUri ? 'Change photo' : 'Add photo'}</Text>
+        </Button>
+        {photo ? <Hint>New photo - it uploads when you save</Hint> : null}
         {!uploadsEnabled ? (
-          <Text style={styles.photoHint}>
-            Photo upload is not available yet. You can add a photo once it is switched on.
-          </Text>
+          <Hint>Photo upload is not available yet. You can add a photo once it is switched on.</Hint>
         ) : null}
-        {photoError ? <Text style={styles.error}>{photoError}</Text> : null}
-        {errors.hasPhoto ? <Text style={styles.error}>{errors.hasPhoto}</Text> : null}
-      </View>
+        <FieldError message={photoError} />
+        <FieldError message={errors.hasPhoto} />
+      </Card>
 
       {/* ----------------------------------------------------------------- fields */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{role === 'FACULTY' ? 'Faculty details' : 'Student details'}</Text>
+      <Card className="mb-3.5 gap-3.5 rounded-[18px] p-4">
+        <Text className="text-[15px] font-bold">{faculty ? 'Faculty details' : 'Student details'}</Text>
 
-        <Text style={styles.label}>Name</Text>
-        <TextInput
-          style={[styles.input, errors.fullName ? styles.inputError : null]}
-          value={values.fullName}
-          onChangeText={(text) => update('fullName', text)}
-          placeholder="Your full name"
-          placeholderTextColor={COLORS.mutedText}
-          maxLength={120}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-          returnKeyType="done"
-          editable={!busy}
-          accessibilityLabel="Name"
-        />
-        {errors.fullName ? <Text style={styles.error}>{errors.fullName}</Text> : null}
-        <View style={styles.gap} />
+        <Field label="Name" error={errors.fullName}>
+          <Input
+            className={cn(
+              'h-[46px] rounded-2xl bg-[#FCFAF7] px-3.5 text-sm sm:h-[46px]',
+              errors.fullName && 'border-destructive/50',
+            )}
+            value={values.fullName}
+            onChangeText={(text) => update('fullName', text)}
+            placeholder="Your full name"
+            placeholderTextColor={COLORS.mutedText}
+            maxLength={120}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            returnKeyType="done"
+            editable={!busy}
+            accessibilityLabel="Name"
+            aria-invalid={!!errors.fullName}
+          />
+        </Field>
 
-        {role === 'FACULTY' ? (
-          <>
-            <Text style={styles.label}>Prefix</Text>
-            <View style={styles.chips}>
+        {faculty ? (
+          <Field label="Prefix" error={errors.namePrefix}>
+            <Chips>
               {NAME_PREFIX_OPTIONS.map((prefix) => (
                 <FilterChip
                   key={prefix}
@@ -288,34 +303,30 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
                   onPress={() => update('namePrefix', prefix)}
                 />
               ))}
-            </View>
-            {errors.namePrefix ? <Text style={styles.error}>{errors.namePrefix}</Text> : null}
-            <View style={styles.gap} />
-          </>
+            </Chips>
+          </Field>
         ) : null}
 
-        <Text style={styles.label}>Department</Text>
-        {departmentList.length > 0 ? (
-          <View style={styles.chips}>
-            {departmentList.map((department) => (
-              <FilterChip
-                key={department.id}
-                label={department.name ?? department.shortName}
-                isActive={values.departmentId === department.id}
-                onPress={() => chooseDepartment(department.id)}
-              />
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.hint}>Your university has no departments set up yet.</Text>
-        )}
-        {errors.departmentId ? <Text style={styles.error}>{errors.departmentId}</Text> : null}
-        <View style={styles.gap} />
+        <Field label="Department" error={errors.departmentId}>
+          {departmentList.length > 0 ? (
+            <Chips>
+              {departmentList.map((department) => (
+                <FilterChip
+                  key={department.id}
+                  label={department.name ?? department.shortName}
+                  isActive={values.departmentId === department.id}
+                  onPress={() => chooseDepartment(department.id)}
+                />
+              ))}
+            </Chips>
+          ) : (
+            <Text className="text-muted-foreground text-[11.5px]">Your university has no departments set up yet.</Text>
+          )}
+        </Field>
 
         {branches.length > 0 ? (
-          <>
-            <Text style={styles.label}>Branch</Text>
-            <View style={styles.chips}>
+          <Field label="Branch" error={errors.branchId}>
+            <Chips>
               {branches.map((branch) => (
                 <FilterChip
                   key={branch.id}
@@ -324,16 +335,13 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
                   onPress={() => update('branchId', branch.id)}
                 />
               ))}
-            </View>
-            {errors.branchId ? <Text style={styles.error}>{errors.branchId}</Text> : null}
-            <View style={styles.gap} />
-          </>
+            </Chips>
+          </Field>
         ) : null}
 
-        {role === 'FACULTY' ? (
-          <>
-            <Text style={styles.label}>Designation</Text>
-            <View style={styles.chips}>
+        {faculty ? (
+          <Field label="Designation" error={errors.designation}>
+            <Chips>
               {DESIGNATION_OPTIONS.map((designation) => (
                 <FilterChip
                   key={designation}
@@ -342,173 +350,85 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
                   onPress={() => update('designation', designation)}
                 />
               ))}
-            </View>
-            {errors.designation ? <Text style={styles.error}>{errors.designation}</Text> : null}
-            <View style={styles.gap} />
-          </>
+            </Chips>
+          </Field>
         ) : null}
 
-        <Text style={styles.label}>Gender</Text>
-        <View style={styles.chips}>
-          {GENDER_OPTIONS.map((option) => (
-            <FilterChip
-              key={option}
-              label={genderLabel(option)}
-              isActive={values.gender === option}
-              onPress={() => update('gender', option)}
-            />
-          ))}
-        </View>
-        {errors.gender ? <Text style={styles.error}>{errors.gender}</Text> : null}
+        <Field label="Gender" error={errors.gender}>
+          <Chips>
+            {GENDER_OPTIONS.map((option) => (
+              <FilterChip
+                key={option}
+                label={genderLabel(option)}
+                isActive={values.gender === option}
+                onPress={() => update('gender', option)}
+              />
+            ))}
+          </Chips>
+        </Field>
 
         {!registering ? (
-          <>
-            <View style={styles.gap} />
+          <View>
             <DateField
               label="Date of birth (optional)"
               value={values.dateOfBirth}
               onChange={(date) => update('dateOfBirth', date)}
               minDate={MIN_DATE}
               maxDate={latestBirthDate()}
-              initialDate={new Date(latestBirthDate().getFullYear() - (role === 'FACULTY' ? 20 : 3), 0, 1)}
+              initialDate={new Date(latestBirthDate().getFullYear() - (faculty ? 20 : 3), 0, 1)}
               error={errors.dateOfBirth}
+              className=""
             />
             {values.dateOfBirth ? (
-              <TouchableOpacity onPress={() => update('dateOfBirth', '')} accessibilityRole="button">
-                <Text style={styles.clearLink}>Remove date of birth</Text>
-              </TouchableOpacity>
+              <Pressable onPress={() => update('dateOfBirth', '')} accessibilityRole="button" className="mt-1 self-start">
+                <Text className="text-brand text-xs font-semibold">Remove date of birth</Text>
+              </Pressable>
             ) : null}
-          </>
+          </View>
         ) : null}
-      </View>
+      </Card>
 
       {formError ? (
-        <View style={styles.formError}>
-          <ShieldAlert size={14} color="#B23A3A" />
-          <Text style={styles.formErrorText}>{formError}</Text>
+        <View className="mb-3 flex-row items-center gap-1.5 rounded-xl border border-[#E8C9C9] bg-[#FDF4F4] p-2.5">
+          <ShieldAlert size={14} color={COLORS.errorRed} />
+          <Text className="text-destructive flex-1 text-[12.5px]">{formError}</Text>
         </View>
       ) : null}
 
-      <TouchableOpacity
-        style={[styles.submit, busy && styles.disabled]}
+      <Button
+        size="lg"
+        className="h-[52px] rounded-2xl"
         onPress={() => void submit()}
         disabled={busy}
-        accessibilityRole="button"
         accessibilityLabel={submitLabel}
       >
-        {busy ? (
-          <>
-            <ActivityIndicator size="small" color={COLORS.whiteText} />
-            <Text style={styles.submitText}>{stage === 'uploading' ? 'Uploading photo...' : 'Saving...'}</Text>
-          </>
-        ) : (
-          <Text style={styles.submitText}>{submitLabel}</Text>
-        )}
-      </TouchableOpacity>
+        {busy ? <ActivityIndicator size="small" color={COLORS.whiteText} /> : null}
+        <Text className="text-[14.5px] font-bold">
+          {busy ? (stage === 'uploading' ? 'Uploading photo...' : 'Saving...') : submitLabel}
+        </Text>
+      </Button>
     </KeyboardAwareScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
-  section: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 16,
-    marginBottom: 14,
-  },
-  sectionTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText, marginBottom: 12 },
-  roleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: COLORS.primaryBrown,
-    padding: 14,
-    marginBottom: 14,
-  },
-  roleCardFaculty: { borderColor: COLORS.facultyBlue, backgroundColor: COLORS.facultyBlueSoft },
-  roleIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primaryBrown,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleIconFaculty: { backgroundColor: COLORS.facultyBlue },
-  roleTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  roleHint: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2, lineHeight: 16 },
-  roleReadOnly: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 12,
-    marginBottom: 14,
-  },
-  roleReadOnlyText: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  roleReadOnlyHint: { width: '100%', fontSize: 11.5, color: COLORS.mutedText, marginTop: 3 },
-  photoSection: { alignItems: 'center' },
-  photoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.lightBeige,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    marginTop: 12,
-  },
-  photoBtnText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.primaryBrown },
-  photoHint: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 8, textAlign: 'center' },
-  label: { fontSize: 12, fontWeight: FONTS.bold as any, color: COLORS.secondaryText, marginBottom: 6 },
-  input: {
-    height: 46,
-    backgroundColor: '#FCFAF7',
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: COLORS.darkText,
-  },
-  inputError: { borderColor: '#D9A0A0' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
-  hint: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 6 },
-  clearLink: { fontSize: 12, color: COLORS.accentOrange, fontWeight: FONTS.semibold as any, marginTop: 4 },
-  gap: { height: 14 },
-  error: { fontSize: 11.5, color: '#B23A3A', marginTop: 5 },
-  formError: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#FDF4F4',
-    borderWidth: 1,
-    borderColor: '#E8C9C9',
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 12,
-  },
-  formErrorText: { flex: 1, fontSize: 12.5, color: '#B23A3A' },
-  submit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.primaryBrown,
-    borderRadius: 14,
-    paddingVertical: 14,
-  },
-  submitText: { color: COLORS.whiteText, fontSize: 14.5, fontWeight: FONTS.bold as any },
-  disabled: { opacity: 0.5 },
-});
+function Field({ label, error, children }: { label: string; error?: string | undefined; children: React.ReactNode }) {
+  return (
+    <View>
+      <Text className="mb-1.5 text-xs font-bold text-[#5E4B40]">{label}</Text>
+      {children}
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+function Chips({ children }: { children: React.ReactNode }) {
+  return <View className="flex-row flex-wrap gap-y-2">{children}</View>;
+}
+
+function Hint({ children }: { children: React.ReactNode }) {
+  return <Text className="text-muted-foreground mt-2 text-center text-[11.5px]">{children}</Text>;
+}
+
+function FieldError({ message }: { message?: string | null | undefined }) {
+  return message ? <Text className="text-destructive mt-1 text-[11.5px]">{message}</Text> : null;
+}

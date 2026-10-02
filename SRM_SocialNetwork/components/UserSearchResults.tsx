@@ -10,7 +10,8 @@ import {
 import { COLORS } from '../constants/theme';
 import { MIN_SEARCH_LENGTH, useUserSearch } from '../hooks/useUsers';
 import type { UserCard } from '../types';
-import { EmptyState, ErrorState, LoadingState } from './StateViews';
+import { UserRowsSkeleton } from './ListSkeletons';
+import { EmptyState, ErrorState } from './StateViews';
 import { UserResultRow } from './UserResultRow';
 
 interface UserSearchResultsProps {
@@ -47,7 +48,7 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
   if (!search.isActive) {
     empty = (
       <EmptyState
-        icon={<Users size={30} color={COLORS.mutedText} />}
+        icon={<Users size={28} color={COLORS.mutedText} />}
         title="Find people on UniConnect"
         subtitle={`${idleHint} Type at least ${MIN_SEARCH_LENGTH} characters.`}
       />
@@ -55,11 +56,11 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
   } else if (search.isError) {
     empty = <ErrorState error={search.error} onRetry={() => void search.refetch()} />;
   } else if (search.isLoading || search.isDebouncing || search.isFetching) {
-    empty = <LoadingState label="Searching..." />;
+    empty = <UserRowsSkeleton count={4} label="Searching" />;
   } else {
     empty = (
       <EmptyState
-        icon={<SearchX size={30} color={COLORS.mutedText} />}
+        icon={<SearchX size={28} color={COLORS.mutedText} />}
         title="No users found"
         subtitle={`Nobody verified matches "${query.trim()}".`}
       />

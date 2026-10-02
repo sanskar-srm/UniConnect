@@ -1,33 +1,60 @@
 import { useRouter } from 'expo-router';
-import {
-  ArrowLeft,
-  Bell,
-  Check,
-  ChevronRight,
-  GraduationCap,
-  Lock,
-  LogOut,
-  Moon,
-  Shield,
-  User,
-} from 'lucide-react-native';
+import { Bell, ChevronRight, GraduationCap, Lock, LogOut, Shield } from 'lucide-react-native';
 import React, { useState } from 'react';
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { verificationLabel } from '../lib/format';
+
+function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Text className={cn('text-muted-foreground mb-2 mt-[18px] px-1 text-[11px] font-bold tracking-[0.8px]', className)}>
+      {children}
+    </Text>
+  );
+}
+
+function IconTile({ children }: { children: React.ReactNode }) {
+  return <View className="bg-secondary h-8 w-8 items-center justify-center rounded-[10px]">{children}</View>;
+}
+
+function ToggleRow({
+  icon,
+  label,
+  description,
+  value,
+  onChange,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  description: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <Pressable className="flex-row items-center justify-between py-1.5" onPress={() => onChange(!value)}>
+      <View className="flex-1 flex-row items-center gap-3">
+        <IconTile>{icon}</IconTile>
+        <View className="flex-1">
+          <Text className="text-secondary-foreground text-[13.5px] font-medium">{label}</Text>
+          <Text className="text-muted-foreground mt-px text-[11px]">{description}</Text>
+        </View>
+      </View>
+      <Switch checked={value} onCheckedChange={onChange} accessibilityLabel={label} />
+    </Pressable>
+  );
+}
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -47,270 +74,85 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
         {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backBtn}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <ArrowLeft size={20} color={COLORS.primaryDark} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Settings</Text>
-          <View style={{ width: 36 }} />
-        </View>
+        <ScreenHeader
+          title="Settings"
+          onBack={() => router.back()}
+          titleClassName="text-secondary-foreground text-lg"
+        />
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerClassName="p-4 pb-10" showsVerticalScrollIndicator={false}>
           {/* Account Profile Card */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>ACADEMIC IDENTITY</Text>
-          </View>
-          <View style={styles.card}>
-            <View style={styles.profileRow}>
+          <SectionTitle>ACADEMIC IDENTITY</SectionTitle>
+          <Card className="gap-0 rounded-2xl p-3.5">
+            <View className="flex-row items-center gap-3.5">
               <Avatar name={user?.fullName ?? ''} uri={user?.avatarUrl} size={48} role={user?.role} />
-              <View style={styles.profileDetails}>
-                <View style={styles.userNameRow}>
-                  <Text style={styles.userName}>{user?.fullName}</Text>
+              <View className="flex-1">
+                <View className="flex-row items-center">
+                  <Text className="shrink text-[15px] font-bold">{user?.fullName}</Text>
                   <FacultyBadge role={user?.role} />
                 </View>
-                <Text style={styles.userEmail}>{user?.email}</Text>
-                <View style={styles.verifiedPill}>
+                <Text className="text-muted-foreground mt-0.5 text-xs">{user?.email}</Text>
+                <View className="mt-1.5 flex-row items-center gap-1">
                   <GraduationCap size={12} color={COLORS.accentOrange} />
-                  <Text style={styles.verifiedText}>
-                    {user?.university.shortName ?? 'University'} •{' '}
-                    {user ? verificationLabel(user.verificationStatus) : ''}
+                  <Text className="text-brand text-[11px] font-semibold">
+                    {user?.university.shortName ?? 'University'} • {user ? verificationLabel(user.verificationStatus) : ''}
                   </Text>
                 </View>
               </View>
             </View>
-          </View>
+          </Card>
 
           {/* Preferences Section */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>NOTIFICATIONS</Text>
-          </View>
-          <View style={styles.card}>
-            <View style={styles.settingRow}>
-              <View style={styles.settingLeft}>
-                <View style={styles.iconBadge}>
-                  <Bell size={16} color={COLORS.primaryDark} />
-                </View>
-                <View>
-                  <Text style={styles.settingLabel}>Discussion Alerts</Text>
-                  <Text style={styles.settingDesc}>Replies on your posts & mentions</Text>
-                </View>
-              </View>
-              <Switch
-                value={pushEnabled}
-                onValueChange={setPushEnabled}
-                trackColor={{ false: COLORS.borderBeige, true: COLORS.accentOrange }}
-                thumbColor={COLORS.whiteText}
-              />
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.settingRow}>
-              <View style={styles.settingLeft}>
-                <View style={styles.iconBadge}>
-                  <Shield size={16} color={COLORS.primaryDark} />
-                </View>
-                <View>
-                  <Text style={styles.settingLabel}>Campus Weekly Digest</Text>
-                  <Text style={styles.settingDesc}>Top trending research & announcements</Text>
-                </View>
-              </View>
-              <Switch
-                value={emailDigest}
-                onValueChange={setEmailDigest}
-                trackColor={{ false: COLORS.borderBeige, true: COLORS.accentOrange }}
-                thumbColor={COLORS.whiteText}
-              />
-            </View>
-          </View>
+          <SectionTitle>NOTIFICATIONS</SectionTitle>
+          <Card className="gap-0 rounded-2xl p-3.5">
+            <ToggleRow
+              icon={<Bell size={16} color={COLORS.primaryDark} />}
+              label="Discussion Alerts"
+              description="Replies on your posts & mentions"
+              value={pushEnabled}
+              onChange={setPushEnabled}
+            />
+            <Separator className="my-2.5" />
+            <ToggleRow
+              icon={<Shield size={16} color={COLORS.primaryDark} />}
+              label="Campus Weekly Digest"
+              description="Top trending research & announcements"
+              value={emailDigest}
+              onChange={setEmailDigest}
+            />
+          </Card>
 
           {/* Privacy & Security */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>PRIVACY & SECURITY</Text>
-          </View>
-          <View style={styles.card}>
-            <TouchableOpacity style={styles.linkRow} activeOpacity={0.7}>
-              <View style={styles.settingLeft}>
-                <View style={styles.iconBadge}>
+          <SectionTitle>PRIVACY & SECURITY</SectionTitle>
+          <Card className="gap-0 rounded-2xl p-3.5">
+            <Pressable className="flex-row items-center justify-between py-1 active:opacity-70">
+              <View className="flex-1 flex-row items-center gap-3">
+                <IconTile>
                   <Lock size={16} color={COLORS.primaryDark} />
-                </View>
-                <Text style={styles.settingLabel}>Campus Domain Verification</Text>
+                </IconTile>
+                <Text className="text-secondary-foreground text-[13.5px] font-medium">Campus Domain Verification</Text>
               </View>
               <ChevronRight size={18} color={COLORS.mutedText} />
-            </TouchableOpacity>
-          </View>
+            </Pressable>
+          </Card>
 
           {/* Danger Zone / Sign Out */}
-          <View style={[styles.sectionHeader, { marginTop: 24 }]}>
-            <Text style={styles.sectionTitle}>SESSION</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.signOutCard}
+          <SectionTitle className="mt-6">SESSION</SectionTitle>
+          <Button
+            variant="destructive-outline"
+            size="lg"
             onPress={handleSignOut}
-            activeOpacity={0.8}
-            accessibilityRole="button"
             accessibilityLabel="Sign out of UniConnect"
+            className="mt-1 h-[52px] rounded-2xl border-[#FECACA] bg-[#FEF2F2]"
           >
             <LogOut size={18} color="#DC2626" />
-            <Text style={styles.signOutLabel}>Sign Out of UniConnect</Text>
-          </TouchableOpacity>
+            <Text className="text-[13.5px] font-bold text-[#DC2626]">Sign Out of UniConnect</Text>
+          </Button>
         </ScrollView>
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF7F2',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.primaryDark,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  sectionHeader: {
-    marginTop: 18,
-    marginBottom: 8,
-    paddingHorizontal: 4,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    letterSpacing: 0.8,
-  },
-  card: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 14,
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  profileDetails: {
-    flex: 1,
-  },
-  userNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  userName: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-  },
-  userEmail: {
-    fontSize: 12,
-    color: COLORS.mutedText,
-    marginTop: 2,
-  },
-  verifiedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 6,
-  },
-  verifiedText: {
-    fontSize: 11,
-    fontWeight: FONTS.semibold as any,
-    color: COLORS.accentOrange,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  linkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  iconBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: COLORS.lightBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingLabel: {
-    fontSize: 13.5,
-    fontWeight: FONTS.medium as any,
-    color: COLORS.primaryDark,
-  },
-  settingDesc: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    marginTop: 1,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.borderBeige,
-    marginVertical: 10,
-  },
-  signOutCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 14,
-    paddingVertical: 14,
-    marginTop: 4,
-  },
-  signOutLabel: {
-    fontSize: 13.5,
-    fontWeight: FONTS.bold as any,
-    color: '#DC2626',
-  },
-});

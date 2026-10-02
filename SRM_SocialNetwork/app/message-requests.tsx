@@ -1,25 +1,19 @@
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Check, Clock, Inbox, X } from 'lucide-react-native';
+import { Check, Clock, Inbox, X } from 'lucide-react-native';
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
-import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
-import { COLORS, FONTS } from '../constants/theme';
-import {
-  useAcceptMessageRequest,
-  useMessageRequests,
-  useRejectMessageRequest,
-} from '../hooks/useChat';
+import { RequestCardsSkeleton } from '../components/ListSkeletons';
+import { EmptyState, ErrorState } from '../components/StateViews';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { COLORS } from '../constants/theme';
+import { useAcceptMessageRequest, useMessageRequests, useRejectMessageRequest } from '../hooks/useChat';
 import { ApiError } from '../lib/api';
 import { roleLabel, timeAgo } from '../lib/format';
 import type { MessageRequest } from '../types';
@@ -53,8 +47,7 @@ export default function MessageRequestsScreen() {
   const handleAccept = (request: MessageRequest) => {
     clearError(request.id);
     accept.mutate(request.id, {
-      onSuccess: ({ conversationId }) =>
-        router.push({ pathname: '/chat/[id]', params: { id: conversationId } }),
+      onSuccess: ({ conversationId }) => router.push({ pathname: '/chat/[id]', params: { id: conversationId } }),
       onError: failWith(request.id),
     });
   };
@@ -67,116 +60,92 @@ export default function MessageRequestsScreen() {
   const renderIncoming = (request: MessageRequest) => {
     const busy = busyId === request.id;
     return (
-      <View key={request.id} style={styles.card}>
-        <TouchableOpacity
-          style={styles.cardHeader}
-          activeOpacity={0.85}
+      <Card key={request.id} className="mb-3 gap-0 rounded-2xl p-3.5">
+        <Pressable
+          className="flex-row items-center active:opacity-85"
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: request.sender.id } })}
         >
           <Avatar name={request.sender.fullName} uri={request.sender.avatarUrl} size={44} role={request.sender.role} />
-          <View style={styles.cardIdentity}>
-            <View style={styles.nameRow}>
-              <Text style={styles.cardName} numberOfLines={1}>
+          <View className="ml-3 flex-1">
+            <View className="flex-row items-center">
+              <Text className="shrink text-sm font-bold" numberOfLines={1}>
                 {request.sender.fullName}
               </Text>
               <FacultyBadge role={request.sender.role} />
             </View>
-            <Text style={styles.cardMeta}>
+            <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
               {roleLabel(request.sender.role)} • {timeAgo(request.createdAt)}
             </Text>
           </View>
-        </TouchableOpacity>
+        </Pressable>
 
-        <Text style={styles.message}>{request.initialMessage}</Text>
+        <Text className="mt-3 text-sm leading-5">{request.initialMessage}</Text>
 
-        {errors[request.id] && <Text style={styles.errorText}>{errors[request.id]}</Text>}
+        {errors[request.id] && <Text className="text-destructive mt-2 text-xs">{errors[request.id]}</Text>}
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={[styles.rejectBtn, busy && styles.disabled]}
+        <View className="mt-3.5 flex-row justify-end gap-2.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="border-border min-w-[92px] border"
             disabled={busy}
+            loading={busy && reject.isPending}
             onPress={() => handleReject(request)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
             accessibilityLabel={`Reject request from ${request.sender.fullName}`}
           >
-            {busy && reject.isPending ? (
-              <ActivityIndicator size="small" color={COLORS.secondaryText} />
-            ) : (
-              <>
-                <X size={15} color={COLORS.secondaryText} />
-                <Text style={styles.rejectText}>Reject</Text>
-              </>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.acceptBtn, busy && styles.disabled]}
+            <X size={15} color={COLORS.secondaryText} />
+            <Text className="text-[12.5px] font-bold text-[#5E4B40]">Reject</Text>
+          </Button>
+          <Button
+            size="sm"
+            className="min-w-[92px]"
             disabled={busy}
+            loading={busy && accept.isPending}
             onPress={() => handleAccept(request)}
-            activeOpacity={0.85}
-            accessibilityRole="button"
             accessibilityLabel={`Accept request from ${request.sender.fullName}`}
           >
-            {busy && accept.isPending ? (
-              <ActivityIndicator size="small" color={COLORS.whiteText} />
-            ) : (
-              <>
-                <Check size={15} color={COLORS.whiteText} />
-                <Text style={styles.acceptText}>Accept</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            <Check size={15} color={COLORS.whiteText} />
+            <Text className="text-[12.5px] font-bold">Accept</Text>
+          </Button>
         </View>
-      </View>
+      </Card>
     );
   };
 
   const renderOutgoing = (request: MessageRequest) => (
-    <TouchableOpacity
+    <Pressable
       key={request.id}
-      style={styles.sentRow}
-      activeOpacity={0.85}
+      className="bg-card border-border active:bg-secondary/60 mb-2 flex-row items-center rounded-2xl border p-3"
       onPress={() => router.push({ pathname: '/user/[id]', params: { id: request.receiver.id } })}
     >
       <Avatar name={request.receiver.fullName} uri={request.receiver.avatarUrl} size={36} role={request.receiver.role} />
-      <View style={styles.cardIdentity}>
-        <View style={styles.nameRow}>
-          <Text style={styles.cardName} numberOfLines={1}>
+      <View className="ml-3 flex-1">
+        <View className="flex-row items-center">
+          <Text className="shrink text-sm font-bold" numberOfLines={1}>
             {request.receiver.fullName}
           </Text>
           <FacultyBadge role={request.receiver.role} />
         </View>
-        <Text style={styles.cardMeta} numberOfLines={1}>
+        <Text className="text-muted-foreground mt-0.5 text-[11.5px]" numberOfLines={1}>
           {request.initialMessage}
         </Text>
       </View>
-      <View style={styles.pendingPill}>
+      <Badge className="ml-2 gap-1 border-[#F5DCA8] bg-[#FCEFD9] px-2 py-0.5">
         <Clock size={11} color={COLORS.grantText} />
-        <Text style={styles.pendingText}>Pending</Text>
-      </View>
-    </TouchableOpacity>
+        <Text className="text-[10.5px] font-bold text-[#6E390A]">Pending</Text>
+      </Badge>
+    </Pressable>
   );
 
   const incomingList = incoming.data ?? [];
   const outgoingList = outgoing.data ?? [];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Message requests</Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader title="Message requests" onBack={() => router.back()} />
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerClassName="p-4 pb-10"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -190,14 +159,14 @@ export default function MessageRequestsScreen() {
           />
         }
       >
-        <Text style={styles.sectionTitle}>Received</Text>
+        <Text className="mb-3 text-[15px] font-bold">Received</Text>
         {incoming.isLoading ? (
-          <LoadingState label="Loading requests..." />
+          <RequestCardsSkeleton />
         ) : incoming.isError ? (
           <ErrorState error={incoming.error} onRetry={() => void incoming.refetch()} />
         ) : incomingList.length === 0 ? (
           <EmptyState
-            icon={<Inbox size={30} color={COLORS.mutedText} />}
+            icon={<Inbox size={28} color={COLORS.mutedText} />}
             title="No message requests"
             subtitle="When someone you have not chatted with messages you, it shows up here first."
           />
@@ -207,7 +176,7 @@ export default function MessageRequestsScreen() {
 
         {(outgoing.isError || outgoingList.length > 0) && (
           <>
-            <Text style={[styles.sectionTitle, styles.sentTitle]}>Sent</Text>
+            <Text className="mb-3 mt-4 text-[15px] font-bold">Sent</Text>
             {outgoing.isError ? (
               <ErrorState error={outgoing.error} onRetry={() => void outgoing.refetch()} />
             ) : (
@@ -219,97 +188,3 @@ export default function MessageRequestsScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  content: { padding: 16, paddingBottom: 40 },
-  sectionTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText, marginBottom: 12 },
-  sentTitle: { marginTop: 18 },
-  card: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center' },
-  cardIdentity: { flex: 1, marginLeft: 12 },
-  nameRow: { flexDirection: 'row', alignItems: 'center' },
-  cardName: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText, flexShrink: 1 },
-  cardMeta: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  message: { fontSize: 14, color: COLORS.darkText, marginTop: 12, lineHeight: 20 },
-  errorText: { fontSize: 12, color: '#B23A3A', marginTop: 8 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 14 },
-  rejectBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minWidth: 92,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.lightBeige,
-  },
-  rejectText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.secondaryText },
-  acceptBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    minWidth: 92,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryBrown,
-  },
-  acceptText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.whiteText },
-  disabled: { opacity: 0.45 },
-  sentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 12,
-    marginBottom: 8,
-  },
-  pendingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.subCardBackground,
-    borderWidth: 1,
-    borderColor: '#F5DCA8',
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginLeft: 8,
-  },
-  pendingText: { fontSize: 10.5, fontWeight: FONTS.bold as any, color: COLORS.grantText },
-});

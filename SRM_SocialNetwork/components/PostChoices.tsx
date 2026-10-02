@@ -1,7 +1,10 @@
 import { Check, CircleCheck, CircleX } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 import { useAnswerQuiz, useVotePoll } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
 import type { Post, PostOption } from '../types';
@@ -39,20 +42,29 @@ function ResultRow({
 
   return (
     <View
-      style={[styles.result, tone === 'correct' && styles.resultCorrect, tone === 'wrong' && styles.resultWrong]}
+      className={cn(
+        'border-border mb-2 overflow-hidden rounded-xl border bg-[#FCFAF7]',
+        tone === 'correct' && 'border-success/50',
+        tone === 'wrong' && 'border-destructive/45',
+      )}
       accessibilityLabel={`${option.text}: ${share} percent, ${plural(option.voteCount ?? 0, 'vote', 'votes')}`}
     >
-      <View style={[styles.resultBar, { width: `${share}%`, backgroundColor: `${barColor}33` }]} />
-      <View style={styles.resultContent}>
+      <View
+        className="absolute bottom-0 left-0 top-0"
+        style={{ width: `${share}%`, backgroundColor: `${barColor}33` }}
+      />
+      <View className="flex-row items-center gap-2 px-3 py-2.5">
         {marker}
-        <Text style={[styles.optionText, styles.resultText, tone !== 'neutral' && styles.bold]} numberOfLines={3}>
+        <Text className={cn('flex-1 text-[13.5px]', tone !== 'neutral' && 'font-bold')} numberOfLines={3}>
           {option.text}
         </Text>
-        <Text style={styles.share}>{share}%</Text>
+        <Text className="text-[12.5px] font-bold text-[#5E4B40]">{share}%</Text>
       </View>
     </View>
   );
 }
+
+const CHOICE = 'mb-2 flex-row items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3 py-[11px]';
 
 /**
  * A poll: vote once, then see the split. Before voting the options carry no counts (the
@@ -74,7 +86,7 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
   };
 
   return (
-    <View style={styles.block}>
+    <View className="mb-1 mt-0.5">
       {poll.resultsVisible
         ? poll.options.map((option) => (
             <ResultRow
@@ -88,22 +100,25 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
             />
           ))
         : poll.options.map((option) => (
-            <TouchableOpacity
+            <Pressable
               key={option.id}
-              style={[styles.choice, (!canAnswer || vote.isPending) && styles.choiceDisabled]}
+              className={cn(
+                CHOICE,
+                'border-border active:border-brand active:bg-brand/5 bg-[#FCFAF7]',
+                (!canAnswer || vote.isPending) && 'opacity-60',
+              )}
               onPress={() => choose(option.id)}
               disabled={!canAnswer || vote.isPending}
-              activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={`Vote for ${option.text}`}
             >
-              <Text style={styles.optionText}>{option.text}</Text>
+              <Text className="shrink text-[13.5px]">{option.text}</Text>
               {pendingOption === option.id ? <ActivityIndicator size="small" color={COLORS.accentOrange} /> : null}
-            </TouchableOpacity>
+            </Pressable>
           ))}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.footnote}>
+      {error ? <Text className="text-destructive mt-0.5 text-xs">{error}</Text> : null}
+      <Text className="text-muted-foreground mt-1.5 text-[11.5px]">
         {plural(poll.totalVotes, 'vote', 'votes')}
         {poll.resultsVisible
           ? poll.myVoteOptionId
@@ -139,20 +154,25 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
   if (quiz.resultsVisible) {
     const mine = quiz.myAnswer;
     return (
-      <View style={styles.block}>
+      <View className="mb-1 mt-0.5">
         {mine ? (
-          <View style={[styles.verdict, mine.isCorrect ? styles.verdictRight : styles.verdictWrong]}>
+          <View
+            className={cn(
+              'mb-2.5 flex-row items-center gap-2 rounded-xl px-3 py-[9px]',
+              mine.isCorrect ? 'bg-success-soft' : 'bg-[#FDF4F4]',
+            )}
+          >
             {mine.isCorrect ? (
               <CircleCheck size={16} color={COLORS.successGreen} />
             ) : (
               <CircleX size={16} color={COLORS.errorRed} />
             )}
-            <Text style={[styles.verdictText, { color: mine.isCorrect ? COLORS.successGreen : COLORS.errorRed }]}>
+            <Text className={cn('flex-1 text-[13px] font-bold', mine.isCorrect ? 'text-success' : 'text-destructive')}>
               {mine.isCorrect ? 'Correct!' : 'Not quite - the correct answer is marked below.'}
             </Text>
           </View>
         ) : (
-          <Text style={styles.authorNote}>Your quiz - the correct answer is marked.</Text>
+          <Text className="text-muted-foreground mb-2 text-xs">Your quiz - the correct answer is marked.</Text>
         )}
 
         {quiz.options.map((option) => {
@@ -174,130 +194,62 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
             />
           );
         })}
-        <Text style={styles.footnote}>{plural(quiz.totalAnswers, 'answer', 'answers')}</Text>
+        <Text className="text-muted-foreground mt-1.5 text-[11.5px]">{plural(quiz.totalAnswers, 'answer', 'answers')}</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.block}>
+    <View className="mb-1 mt-0.5">
       {quiz.options.map((option, index) => {
         const isSelected = selected === option.id;
         return (
-          <TouchableOpacity
+          <Pressable
             key={option.id}
-            style={[styles.choice, isSelected && styles.choiceSelected, !canAnswer && styles.choiceDisabled]}
+            className={cn(
+              CHOICE,
+              isSelected ? 'border-brand bg-brand/5' : 'border-border bg-[#FCFAF7]',
+              !canAnswer && 'opacity-60',
+            )}
             onPress={() => setSelected(option.id)}
             disabled={!canAnswer || answer.isPending}
-            activeOpacity={0.8}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected }}
             accessibilityLabel={option.text}
           >
-            <View style={[styles.letter, isSelected && styles.letterSelected]}>
-              <Text style={[styles.letterText, isSelected && styles.letterTextSelected]}>
+            <View
+              className={cn(
+                'h-6 w-6 items-center justify-center rounded-full border-[1.5px]',
+                isSelected ? 'bg-brand border-brand' : 'border-border',
+              )}
+            >
+              <Text className={cn('text-[11px] font-bold', isSelected ? 'text-white' : 'text-[#5E4B40]')}>
                 {String.fromCharCode(65 + index)}
               </Text>
             </View>
-            <Text style={[styles.optionText, { flex: 1 }]}>{option.text}</Text>
-          </TouchableOpacity>
+            <Text className="flex-1 text-[13.5px]">{option.text}</Text>
+          </Pressable>
         );
       })}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text className="text-destructive mt-0.5 text-xs">{error}</Text> : null}
 
       {canAnswer ? (
-        <TouchableOpacity
-          style={[styles.submit, (!selected || answer.isPending) && styles.submitDisabled]}
+        <Button
+          className="mt-0.5 h-11 rounded-xl"
           onPress={submit}
-          disabled={!selected || answer.isPending}
-          activeOpacity={0.85}
-          accessibilityRole="button"
+          disabled={!selected}
+          loading={answer.isPending}
           accessibilityLabel="Submit answer"
         >
-          {answer.isPending ? (
-            <ActivityIndicator size="small" color={COLORS.whiteText} />
-          ) : (
-            <Text style={styles.submitText}>{selected ? 'Submit answer' : 'Choose an answer'}</Text>
-          )}
-        </TouchableOpacity>
+          <Text className="text-[13.5px] font-bold">{selected ? 'Submit answer' : 'Choose an answer'}</Text>
+        </Button>
       ) : null}
 
-      <Text style={styles.footnote}>
+      <Text className="text-muted-foreground mt-1.5 text-[11.5px]">
         {plural(quiz.totalAnswers, 'answer', 'answers')}
         {canAnswer ? ' • one attempt' : ' • answering needs a verified university email'}
       </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  block: { marginTop: 2, marginBottom: 4 },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: '#FCFAF7',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    marginBottom: 8,
-  },
-  choiceSelected: { borderColor: COLORS.accentOrange, backgroundColor: `${COLORS.accentOrange}12` },
-  choiceDisabled: { opacity: 0.6 },
-  optionText: { fontSize: 13.5, color: COLORS.darkText, flexShrink: 1 },
-  bold: { fontWeight: FONTS.bold as any },
-  letter: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letterSelected: { backgroundColor: COLORS.accentOrange, borderColor: COLORS.accentOrange },
-  letterText: { fontSize: 11, fontWeight: FONTS.bold as any, color: COLORS.secondaryText },
-  letterTextSelected: { color: COLORS.whiteText },
-  result: {
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    marginBottom: 8,
-    overflow: 'hidden',
-    backgroundColor: '#FCFAF7',
-  },
-  resultCorrect: { borderColor: `${COLORS.successGreen}80` },
-  resultWrong: { borderColor: `${COLORS.errorRed}70` },
-  resultBar: { position: 'absolute', left: 0, top: 0, bottom: 0 },
-  resultContent: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  resultText: { flex: 1 },
-  share: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.secondaryText },
-  verdict: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 10,
-  },
-  verdictRight: { backgroundColor: COLORS.successGreenSoft },
-  verdictWrong: { backgroundColor: COLORS.errorRedSoft },
-  verdictText: { flex: 1, fontSize: 13, fontWeight: FONTS.bold as any },
-  authorNote: { fontSize: 12, color: COLORS.mutedText, marginBottom: 8 },
-  submit: {
-    backgroundColor: COLORS.primaryBrown,
-    borderRadius: 12,
-    paddingVertical: 11,
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  submitDisabled: { opacity: 0.45 },
-  submitText: { color: COLORS.whiteText, fontSize: 13.5, fontWeight: FONTS.bold as any },
-  footnote: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 6 },
-  error: { fontSize: 12, color: COLORS.errorRed, marginTop: 2 },
-});

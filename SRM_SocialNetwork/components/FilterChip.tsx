@@ -1,6 +1,7 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 
 interface FilterChipProps {
   label: string;
@@ -11,70 +12,30 @@ interface FilterChipProps {
 
 export const FilterChip: React.FC<FilterChipProps> = ({ label, isActive, onPress, count }) => {
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
+    <Pressable
       onPress={onPress}
-      style={[
-        styles.container,
-        isActive ? styles.activeContainer : styles.inactiveContainer,
-      ]}
+      role="button"
+      aria-selected={isActive}
+      className={cn(
+        'mr-2 flex-row items-center rounded-full border px-3.5 py-1.5 active:opacity-80',
+        isActive ? 'bg-primary border-primary' : 'bg-secondary border-border',
+      )}
     >
-      <Text style={[styles.text, isActive ? styles.activeText : styles.inactiveText]}>
+      <Text
+        className={cn(
+          'text-[13px]',
+          isActive ? 'font-semibold text-white' : 'text-secondary-foreground font-medium',
+        )}
+      >
         {label}
       </Text>
       {count !== undefined && count > 0 && (
-        <Text style={[styles.countBadge, isActive ? styles.activeCountBadge : styles.inactiveCountBadge]}>
-          {count}
-        </Text>
+        <View className={cn('ml-1.5 rounded-full px-1.5 py-px', isActive ? 'bg-brand' : 'bg-border')}>
+          <Text className={cn('text-[11px] font-semibold', isActive ? 'text-white' : 'text-foreground')}>
+            {count}
+          </Text>
+        </View>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginRight: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  activeContainer: {
-    backgroundColor: COLORS.primaryBrown,
-    borderWidth: 1,
-    borderColor: COLORS.primaryDark,
-  },
-  inactiveContainer: {
-    backgroundColor: COLORS.lightBeige,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-  },
-  text: {
-    fontSize: 13,
-    fontWeight: FONTS.medium as any,
-  },
-  activeText: {
-    color: COLORS.whiteText,
-    fontWeight: FONTS.semibold as any,
-  },
-  inactiveText: {
-    color: COLORS.secondaryText,
-  },
-  countBadge: {
-    fontSize: 11,
-    marginLeft: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  activeCountBadge: {
-    backgroundColor: COLORS.accentOrange,
-    color: COLORS.whiteText,
-  },
-  inactiveCountBadge: {
-    backgroundColor: COLORS.borderBeige,
-    color: COLORS.darkText,
-  },
-});

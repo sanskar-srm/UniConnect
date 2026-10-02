@@ -1,13 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, ChevronRight, Users } from 'lucide-react-native';
+import { ChevronRight, Users } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from '@/components/ui/text';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, api } from '../lib/api';
 import { isVerified } from '../lib/format';
@@ -54,22 +56,11 @@ export default function SearchUsersScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>New message</Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader title="New message" onBack={() => router.back()} />
 
       <KeyboardAvoidingWrapper>
-        <View style={styles.searchWrapper}>
+        <View className="px-4 pt-3">
           <SearchBar
             value={query}
             onChangeText={setQuery}
@@ -82,25 +73,24 @@ export default function SearchUsersScreen() {
           onSelect={(person) => void handleSelect(person)}
           isBusy={(person) => person.id === resolvingId}
           idleHint="Search for someone to message."
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
           ListHeaderComponent={
             canStartGroups ? (
-              <TouchableOpacity
-                style={styles.groupRow}
-                activeOpacity={0.85}
+              <Pressable
+                className="bg-card border-border active:bg-secondary/60 mb-3.5 flex-row items-center gap-3 rounded-2xl border p-3 shadow-sm shadow-black/5"
                 onPress={() => router.push('/create-group')}
                 accessibilityRole="button"
                 accessibilityLabel="Create a group"
               >
-                <View style={styles.groupIcon}>
+                <View className="bg-brand h-11 w-11 items-center justify-center rounded-full">
                   <Users size={18} color={COLORS.whiteText} />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.groupTitle}>New group</Text>
-                  <Text style={styles.groupSubtitle}>Chat with several people at once</Text>
+                <View className="flex-1">
+                  <Text className="text-sm font-bold">New group</Text>
+                  <Text className="text-muted-foreground mt-0.5 text-[11.5px]">Chat with several people at once</Text>
                 </View>
                 <ChevronRight size={18} color={COLORS.mutedText} />
-              </TouchableOpacity>
+              </Pressable>
             ) : null
           }
         />
@@ -108,51 +98,3 @@ export default function SearchUsersScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  searchWrapper: { paddingHorizontal: 16, paddingTop: 12 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 40 },
-  groupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 12,
-    marginBottom: 14,
-    gap: 12,
-  },
-  groupIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.accentOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  groupTitle: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  groupSubtitle: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-});

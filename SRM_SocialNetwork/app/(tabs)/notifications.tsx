@@ -1,13 +1,16 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { BellOff, Megaphone, MessageSquare, UserCheck, UserPlus } from 'lucide-react-native';
 import React, { useCallback } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/Avatar';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
-import { ErrorState } from '../../components/StateViews';
-import { COLORS, FONTS } from '../../constants/theme';
+import { LoadMoreRowSkeleton, NotificationsSkeleton } from '../../components/ListSkeletons';
+import { EmptyState, ErrorState } from '../../components/StateViews';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useFeed } from '../../hooks/useFeed';
@@ -24,6 +27,16 @@ const NOTIFICATION_KIND: Record<
   JOIN_REQUEST: { icon: UserPlus, color: COLORS.unilearn },
   JOIN_ACCEPTED: { icon: UserCheck, color: COLORS.successGreen },
 };
+
+const ROW = 'bg-card border-border active:bg-secondary/60 mb-2.5 flex-row rounded-2xl border p-3.5 shadow-sm shadow-black/5';
+
+function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Text className={cn('text-muted-foreground mb-2.5 text-[11px] font-bold uppercase tracking-[0.8px]', className)}>
+      {children}
+    </Text>
+  );
+}
 
 /**
  * Activity: notifications the server wrote for this account (faculty announcements, sent to
@@ -80,91 +93,86 @@ export default function ActivityScreen() {
         ? router.push({ pathname: '/join-requests/[postId]', params: { postId: item.post.id } })
         : openPost(item.post.id);
     return (
-      <TouchableOpacity
-        style={[styles.row, !item.readAt && styles.rowUnread]}
-        activeOpacity={0.85}
+      <Pressable
+        className={cn(ROW, !item.readAt && 'border-faculty-border bg-faculty-soft')}
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={`${actor ? displayName(actor) : 'Someone'} ${action}${item.readAt ? '' : ', unread'}`}
       >
-        <View style={styles.avatarWrap}>
+        <View className="relative mr-3">
           {actor ? (
             <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} />
           ) : (
-            <View style={styles.rowIcon}>
+            <View className="bg-secondary h-[34px] w-[34px] items-center justify-center rounded-full">
               <KindIcon size={16} color={kind.color} />
             </View>
           )}
-          <View style={[styles.kindBadge, { backgroundColor: kind.color }]}>
+          <View
+            className="absolute -bottom-[3px] -right-[3px] h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-white"
+            style={{ backgroundColor: kind.color }}
+          >
             <KindIcon size={10} color={COLORS.whiteText} />
           </View>
         </View>
 
-        <View style={{ flex: 1 }}>
-          <View style={styles.titleRow}>
-            <Text style={styles.rowTitle} numberOfLines={1}>
+        <View className="flex-1">
+          <View className="flex-row items-center">
+            <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>
               {actor ? displayName(actor) : item.type === 'ANNOUNCEMENT' ? 'A faculty member' : 'Someone'}
             </Text>
             {actor ? <FacultyBadge role={actor.role} /> : null}
           </View>
-          <Text style={styles.rowAction}>{action}</Text>
+          <Text className="mt-px text-[12.5px] text-[#5E4B40]">{action}</Text>
           {item.post.title ? (
-            <Text style={styles.rowHeadline} numberOfLines={1}>
+            <Text className="mt-1 text-[13px] font-semibold" numberOfLines={1}>
               {item.post.title}
             </Text>
           ) : null}
-          <Text style={styles.rowBody} numberOfLines={2}>
+          <Text className="mt-0.5 text-[12.5px] leading-[18px] text-[#5E4B40]" numberOfLines={2}>
             {item.post.excerpt}
           </Text>
-          <Text style={styles.rowTime}>{timeAgo(item.createdAt)}</Text>
+          <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(item.createdAt)}</Text>
         </View>
-        {!item.readAt ? <View style={styles.unreadDot} /> : null}
-      </TouchableOpacity>
+        {!item.readAt ? <View className="bg-faculty ml-2 mt-1 h-[9px] w-[9px] rounded-full" /> : null}
+      </Pressable>
     );
   };
 
-  const header = (
-    <Text style={styles.sectionTitle}>Announcements and teams</Text>
-  );
+  const header = <SectionTitle>Announcements and teams</SectionTitle>;
 
   const footer = (
     <View>
-      {notificationsQuery.isFetchingNextPage ? (
-        <ActivityIndicator style={{ marginVertical: 14 }} color={COLORS.accentOrange} />
-      ) : null}
+      {notificationsQuery.isFetchingNextPage ? <LoadMoreRowSkeleton card /> : null}
 
-      <Text style={[styles.sectionTitle, { marginTop: 18 }]}>Replies on your posts</Text>
+      <SectionTitle className="mt-4">Replies on your posts</SectionTitle>
       {discussed.length > 0 ? (
         discussed.map((post) => (
-          <TouchableOpacity
-            key={post.id}
-            style={styles.row}
-            activeOpacity={0.85}
-            onPress={() => openPost(post.id)}
-          >
-            <View style={styles.rowIcon}>
+          <Pressable key={post.id} className={ROW} onPress={() => openPost(post.id)}>
+            <View className="bg-secondary mr-3 h-[34px] w-[34px] items-center justify-center rounded-full">
               <MessageSquare size={16} color={COLORS.primaryBrown} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>
+            <View className="flex-1">
+              <Text className="text-[13.5px] font-bold">
                 {post.commentCount} {post.commentCount === 1 ? 'reply' : 'replies'} on your post
               </Text>
-              <Text style={styles.rowBody} numberOfLines={2}>
+              <Text className="mt-0.5 text-[12.5px] leading-[18px] text-[#5E4B40]" numberOfLines={2}>
                 {post.title ?? post.content}
               </Text>
-              <Text style={styles.rowTime}>{timeAgo(post.updatedAt)}</Text>
+              <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(post.updatedAt)}</Text>
             </View>
-          </TouchableOpacity>
+          </Pressable>
         ))
+      ) : repliesLoading ? (
+        <NotificationsSkeleton count={2} />
       ) : (
-        <Text style={styles.emptyLine}>
-          {repliesLoading ? 'Loading...' : 'When someone comments on your posts, it shows up here.'}
+        <Text className="text-muted-foreground mb-1.5 text-[12.5px] leading-[18px]">
+          When someone comments on your posts, it shows up here.
         </Text>
       )}
 
-      <View style={styles.noticeCard}>
-        <Text style={styles.noticeTitle}>Not built yet</Text>
-        <Text style={styles.noticeBody}>
+      <View className="mt-4 rounded-2xl border border-[#F5DCA8] bg-[#FCEFD9] p-3.5">
+        <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-[#6E390A]">Not built yet</Text>
+        <Text className="mt-1.5 text-xs leading-[17px] text-[#6E390A]">
           Push notifications (alerts while the app is closed), mentions and follow requests are
           not part of this build. Announcements arrive here while the app is open. Messages and
           message requests live in Chats.
@@ -174,11 +182,13 @@ export default function ActivityScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Activity</Text>
-          <Text style={styles.headerSubtitle}>Announcements for you, and discussion on your posts</Text>
+        <View className="bg-secondary border-border border-b px-4 py-3">
+          <Text className="text-secondary-foreground text-lg font-bold">Activity</Text>
+          <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
+            Announcements for you, and discussion on your posts
+          </Text>
         </View>
 
         <FlatList
@@ -187,7 +197,7 @@ export default function ActivityScreen() {
           renderItem={renderNotification}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
-          contentContainerStyle={styles.content}
+          contentContainerClassName="p-4 pb-[110px]"
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -209,16 +219,15 @@ export default function ActivityScreen() {
           ListHeaderComponent={header}
           ListEmptyComponent={
             notificationsQuery.isLoading ? (
-              <ActivityIndicator style={{ marginVertical: 18 }} color={COLORS.accentOrange} />
+              <NotificationsSkeleton count={3} />
             ) : notificationsQuery.isError ? (
               <ErrorState error={notificationsQuery.error} onRetry={() => void notificationsQuery.refetch()} />
             ) : (
-              <View style={styles.empty}>
-                <BellOff size={26} color={COLORS.mutedText} />
-                <Text style={styles.emptyText}>
-                  No announcements yet. When faculty post one for you, it shows up here.
-                </Text>
-              </View>
+              <EmptyState
+                icon={<BellOff size={26} color={COLORS.mutedText} />}
+                title="No announcements yet"
+                subtitle="When faculty post one for you, it shows up here."
+              />
             )
           }
           ListFooterComponent={footer}
@@ -227,98 +236,3 @@ export default function ActivityScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  headerTitle: { fontSize: 18, fontWeight: FONTS.bold as any, color: COLORS.primaryDark },
-  headerSubtitle: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  content: { padding: 16, paddingBottom: 110 },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginBottom: 10,
-  },
-  row: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 14,
-    marginBottom: 10,
-  },
-  rowUnread: { borderColor: COLORS.facultyBlueBorder, backgroundColor: COLORS.facultyBlueSoft },
-  avatarWrap: { marginRight: 12, position: 'relative' },
-  kindBadge: {
-    position: 'absolute',
-    right: -3,
-    bottom: -3,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: COLORS.facultyBlue,
-    borderWidth: 2,
-    borderColor: COLORS.cardBackground,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.lightBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
-  rowTitle: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.darkText, flexShrink: 1 },
-  rowAction: { fontSize: 12.5, color: COLORS.secondaryText, marginTop: 1 },
-  rowHeadline: { fontSize: 13, fontWeight: FONTS.semibold as any, color: COLORS.darkText, marginTop: 5 },
-  rowBody: { fontSize: 12.5, color: COLORS.secondaryText, marginTop: 3, lineHeight: 18 },
-  rowTime: { fontSize: 11, color: COLORS.mutedText, marginTop: 5 },
-  unreadDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.facultyBlue,
-    marginLeft: 8,
-    marginTop: 4,
-  },
-  empty: { alignItems: 'center', paddingVertical: 22 },
-  emptyText: {
-    fontSize: 12.5,
-    color: COLORS.mutedText,
-    marginTop: 8,
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    lineHeight: 18,
-  },
-  emptyLine: { fontSize: 12.5, color: COLORS.mutedText, lineHeight: 18, marginBottom: 6 },
-  noticeCard: {
-    marginTop: 18,
-    backgroundColor: COLORS.subCardBackground,
-    borderWidth: 1,
-    borderColor: '#F5DCA8',
-    borderRadius: 14,
-    padding: 14,
-  },
-  noticeTitle: {
-    fontSize: 11,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.grantText,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  noticeBody: { fontSize: 12, color: COLORS.grantText, marginTop: 6, lineHeight: 17 },
-});

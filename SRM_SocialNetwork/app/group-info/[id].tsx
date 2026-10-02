@@ -1,20 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ChevronRight, Crown, LogOut, UserPlus, Users } from 'lucide-react-native';
+import { ChevronRight, Crown, LogOut, UserPlus, Users } from 'lucide-react-native';
 import React from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
 import { Avatar } from '../../components/Avatar';
 import { FacultyBadge } from '../../components/FacultyBadge';
-import { ErrorState, LoadingState } from '../../components/StateViews';
-import { COLORS, FONTS } from '../../constants/theme';
+import { GroupInfoSkeleton } from '../../components/ListSkeletons';
+import { ErrorState } from '../../components/StateViews';
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useConversation, useLeaveGroup } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
@@ -58,51 +56,39 @@ export default function GroupInfoScreen() {
   const renderMember = ({ item }: { item: ConversationMemberInfo }) => {
     const isMe = item.user.id === user?.id;
     return (
-      <TouchableOpacity
-        style={styles.memberRow}
-        activeOpacity={0.85}
+      <Pressable
+        className="bg-card border-border active:bg-secondary/60 mb-2 flex-row items-center rounded-2xl border p-3 shadow-sm shadow-black/5"
         disabled={isMe}
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.user.id } })}
       >
         <Avatar name={item.user.fullName} uri={item.user.avatarUrl} size={40} role={item.user.role} />
-        <View style={styles.memberDetails}>
-          <View style={styles.memberNameRow}>
-            <Text style={styles.memberName} numberOfLines={1}>
+        <View className="ml-3 flex-1">
+          <View className="flex-row items-center">
+            <Text className="shrink text-sm font-bold" numberOfLines={1}>
               {item.user.fullName}
               {isMe ? ' (You)' : ''}
             </Text>
             <FacultyBadge role={item.user.role} />
           </View>
-          <Text style={styles.memberMeta}>{roleLabel(item.user.role)}</Text>
+          <Text className="text-muted-foreground mt-0.5 text-[11.5px]">{roleLabel(item.user.role)}</Text>
         </View>
         {item.role === 'OWNER' && (
-          <View style={styles.ownerPill}>
+          <Badge className="mr-1.5 gap-1 border-[#F5DCA8] bg-[#FCEFD9] px-2 py-0.5">
             <Crown size={11} color={COLORS.grantText} />
-            <Text style={styles.ownerText}>Owner</Text>
-          </View>
+            <Text className="text-[10.5px] font-bold text-[#6E390A]">Owner</Text>
+          </Badge>
         )}
         {!isMe && <ChevronRight size={18} color={COLORS.mutedText} />}
-      </TouchableOpacity>
+      </Pressable>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Group info</Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader title="Group info" onBack={() => router.back()} />
 
       {conversationQuery.isLoading ? (
-        <LoadingState label="Loading group..." />
+        <GroupInfoSkeleton />
       ) : conversationQuery.isError || !group ? (
         <ErrorState error={conversationQuery.error} onRetry={() => void conversationQuery.refetch()} />
       ) : (
@@ -110,16 +96,16 @@ export default function GroupInfoScreen() {
           data={group.members}
           keyExtractor={(member) => member.user.id}
           renderItem={renderMember}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4 pb-10"
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View>
-              <View style={styles.groupCard}>
-                <View style={styles.groupAvatar}>
+              <Card className="mb-3 items-center gap-0 rounded-3xl p-[18px]">
+                <View className="border-border h-16 w-16 items-center justify-center rounded-full border bg-[#EAE1D7]">
                   <Users size={26} color={COLORS.primaryDark} />
                 </View>
-                <Text style={styles.groupName}>{group.name}</Text>
-                <Text style={styles.groupMeta}>
+                <Text className="mt-2.5 text-center text-lg font-bold">{group.name}</Text>
+                <Text className="text-muted-foreground mt-1 text-xs">
                   {group.memberCount} members • created{' '}
                   {new Date(group.createdAt).toLocaleDateString(undefined, {
                     day: 'numeric',
@@ -127,154 +113,36 @@ export default function GroupInfoScreen() {
                     year: 'numeric',
                   })}
                 </Text>
-              </View>
+              </Card>
 
               {isOwner && (
-                <TouchableOpacity
-                  style={styles.actionRow}
-                  activeOpacity={0.85}
-                  onPress={() =>
-                    router.push({ pathname: '/create-group', params: { conversationId: group.id } })
-                  }
+                <Pressable
+                  className="bg-card border-border active:bg-secondary/60 mb-3 flex-row items-center gap-2.5 rounded-2xl border p-3.5"
+                  onPress={() => router.push({ pathname: '/create-group', params: { conversationId: group.id } })}
                 >
                   <UserPlus size={18} color={COLORS.primaryBrown} />
-                  <Text style={styles.actionText}>Add people</Text>
+                  <Text className="text-secondary-foreground flex-1 text-sm font-semibold">Add people</Text>
                   <ChevronRight size={18} color={COLORS.mutedText} />
-                </TouchableOpacity>
+                </Pressable>
               )}
 
-              <Text style={styles.sectionTitle}>Members</Text>
+              <Text className="mb-2.5 mt-2 text-[15px] font-bold">Members</Text>
             </View>
           }
           ListFooterComponent={
-            <TouchableOpacity
-              style={[styles.leaveRow, leave.isPending && { opacity: 0.5 }]}
-              activeOpacity={0.85}
-              disabled={leave.isPending}
+            <Button
+              variant="destructive-outline"
+              size="lg"
+              className="mt-4 h-12 rounded-2xl border-[#E8C9C9] bg-[#FDF4F4]"
+              loading={leave.isPending}
               onPress={confirmLeave}
             >
-              {leave.isPending ? (
-                <ActivityIndicator size="small" color="#B23A3A" />
-              ) : (
-                <LogOut size={17} color="#B23A3A" />
-              )}
-              <Text style={styles.leaveText}>Leave group</Text>
-            </TouchableOpacity>
+              <LogOut size={17} color={COLORS.errorRed} />
+              <Text className="text-[13.5px] font-bold">Leave group</Text>
+            </Button>
           }
         />
       )}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  listContent: { padding: 16, paddingBottom: 40 },
-  groupCard: {
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 18,
-    marginBottom: 12,
-  },
-  groupAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#EAE1D7',
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  groupName: {
-    fontSize: 18,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginTop: 10,
-    textAlign: 'center',
-  },
-  groupMeta: { fontSize: 12, color: COLORS.mutedText, marginTop: 4 },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 14,
-    marginBottom: 12,
-  },
-  actionText: { flex: 1, fontSize: 14, fontWeight: FONTS.semibold as any, color: COLORS.primaryDark },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginTop: 8,
-    marginBottom: 10,
-  },
-  memberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 12,
-    marginBottom: 8,
-  },
-  memberDetails: { flex: 1, marginLeft: 12 },
-  memberNameRow: { flexDirection: 'row', alignItems: 'center' },
-  memberName: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText, flexShrink: 1 },
-  memberMeta: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  ownerPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.subCardBackground,
-    borderWidth: 1,
-    borderColor: '#F5DCA8',
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginRight: 6,
-  },
-  ownerText: { fontSize: 10.5, fontWeight: FONTS.bold as any, color: COLORS.grantText },
-  leaveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E8C9C9',
-    backgroundColor: '#FDF4F4',
-    borderRadius: 14,
-    paddingVertical: 13,
-    marginTop: 16,
-  },
-  leaveText: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: '#B23A3A' },
-});

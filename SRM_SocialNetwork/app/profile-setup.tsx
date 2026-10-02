@@ -1,11 +1,13 @@
 import { LogOut } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
+import { FormSkeleton } from '../components/ListSkeletons';
 import { ProfileForm } from '../components/ProfileForm';
-import { LoadingState } from '../components/StateViews';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -17,58 +19,46 @@ import { useAuth } from '../context/AuthContext';
 export default function ProfileSetupScreen() {
   const { user, signOut } = useAuth();
 
-  if (!user) return <LoadingState label="Loading..." />;
+  if (!user) {
+    return (
+      <SafeAreaView className="bg-background flex-1">
+        <FormSkeleton />
+      </SafeAreaView>
+    );
+  }
   const finishingOnly = user.profileCompletedAt !== null;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{finishingOnly ? 'Finish your profile' : 'Complete registration'}</Text>
-          <Text style={styles.subtitle} numberOfLines={2}>
+    <SafeAreaView className="bg-background flex-1">
+      <View className="bg-secondary border-border flex-row items-center border-b px-4 py-3">
+        <View className="flex-1">
+          <Text className="text-secondary-foreground text-lg font-bold">
+            {finishingOnly ? 'Finish your profile' : 'Complete registration'}
+          </Text>
+          <Text className="text-muted-foreground mt-0.5 text-[11.5px]" numberOfLines={2}>
             {finishingOnly
               ? 'Your profile is missing something it now needs. Add it to continue.'
               : `Signed in as ${user.email}`}
           </Text>
         </View>
-        <TouchableOpacity
-          style={styles.signOut}
+        <Button
+          variant="destructive-outline"
+          size="icon"
           onPress={() => void signOut()}
-          accessibilityRole="button"
           accessibilityLabel="Sign out"
+          className="h-[38px] w-[38px] rounded-full border-[#E8C9C9] bg-[#FDF4F4] sm:h-[38px] sm:w-[38px]"
         >
-          <LogOut size={15} color="#B23A3A" />
-        </TouchableOpacity>
+          <LogOut size={15} color={COLORS.errorRed} />
+        </Button>
       </View>
 
       <KeyboardAvoidingWrapper>
-        <ProfileForm user={user} submitLabel={finishingOnly ? 'Save and continue' : 'Complete registration'} onSaved={() => undefined} />
+        <ProfileForm
+          user={user}
+          submitLabel={finishingOnly ? 'Save and continue' : 'Complete registration'}
+          onSaved={() => undefined}
+        />
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  title: { fontSize: 18, fontWeight: FONTS.bold as any, color: COLORS.primaryDark },
-  subtitle: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  signOut: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: '#E8C9C9',
-    backgroundColor: '#FDF4F4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

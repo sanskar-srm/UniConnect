@@ -1,15 +1,20 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
+  findNodeHandle,
   Keyboard,
-  LayoutAnimation,
   Platform,
   StyleSheet,
   TouchableWithoutFeedback,
   View,
-  type KeyboardEvent,
   type LayoutChangeEvent,
   type ViewProps,
 } from 'react-native';
+import {
+  KeyboardControllerNative,
+  useKeyboardHandler,
+  useWindowDimensions,
+} from 'react-native-keyboard-controller';
+import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 export interface KeyboardAvoidingWrapperProps extends ViewProps {
   children: React.ReactNode;
@@ -22,18 +27,22 @@ export interface KeyboardAvoidingWrapperProps extends ViewProps {
 /**
  * Keeps its content above the software keyboard, on every device.
  *
- * Why not KeyboardAvoidingView: RN's version needs a `behavior` and an offset that are right
- * for one layout on one kind of phone. Android is the worst case - with edge-to-edge (on in
- * this app, and enforced from Android 15) `adjustResize` no longer shrinks the window, so a
- * wrapper that does nothing on Android works only on phones whose OS still resizes.
+ * Why not RN's Keyboard events + measureInWindow: on Android, RN reports the keyboard's top
+ * from getWindowVisibleDisplayFrame() while Fabric's measureInWindow is relative to the root
+ * view. With edge-to-edge (on in this app, enforced from Android 15) the two disagree by a
+ * device-dependent amount, so the composer ended up partly under the keyboard.
  *
- * Instead this measures where its own bottom edge is on screen and where the keyboard's top
- * edge is (both platforms report it in window coordinates), and pads by exactly the overlap:
+ * Instead both numbers come from react-native-keyboard-controller, which reads the IME insets
+ * natively: the keyboard's height from the bottom of the window, and this view's position on
+ * screen. Padding = exactly the overlap, animated frame by frame with the keyboard:
  *   - the OS already resized the window  -> overlap 0, nothing added (no double gap)
  *   - edge-to-edge / no resize           -> overlap = the part of the keyboard over us
- *   - suggestion bar or emoji panel      -> the keyboard re-reports its height, we re-measure
+ *   - suggestion bar or emoji panel      -> the keyboard reports a new height, we follow it
  *   - hidden                             -> back to 0, so no blank space is left behind
+ * The position is re-measured every time the keyboard starts opening, so a screen that was
+ * still sliding in when it laid out (modals) is measured where it actually ended up.
  * Padding sits inside the view, so the frame being measured never moves because of it.
+ * On web there is no software keyboard and the library reports nothing: padding stays 0.
  */
 export const KeyboardAvoidingWrapper: React.FC<KeyboardAvoidingWrapperProps> = ({
   children,
@@ -44,81 +53,62 @@ export const KeyboardAvoidingWrapper: React.FC<KeyboardAvoidingWrapperProps> = (
   ...rest
 }) => {
   const ref = useRef<View>(null);
-  // Top edge of the keyboard in window coordinates; null while it is hidden.
-  const keyboardTop = useRef<number | null>(null);
-  const [inset, setInset] = useState(0);
-  const insetRef = useRef(0);
+  const { height: windowHeight } = useWindowDimensions();
+  // Bottom edge of this view on screen; null until measured.
+  const frameBottom = useSharedValue<number | null>(null);
+  // Keyboard height once fully open, and how far open it is right now (0..1).
+  const keyboardHeight = useSharedValue(0);
+  const progress = useSharedValue(0);
 
-  const apply = useCallback((next: number, event?: KeyboardEvent) => {
-    if (next === insetRef.current) return;
-    insetRef.current = next;
-    // iOS reports the keyboard's own animation; following it keeps content glued to the keyboard.
-    if (Platform.OS === 'ios' && event?.duration) {
-      LayoutAnimation.configureNext({
-        duration: event.duration,
-        update: { duration: event.duration, type: LayoutAnimation.Types.keyboard },
-      });
-    }
-    setInset(next);
-  }, []);
+  const measure = useCallback(() => {
+    // No software keyboard on web (and no findNodeHandle there).
+    if (Platform.OS === 'web') return;
+    const tag = findNodeHandle(ref.current);
+    if (tag === null) return;
+    KeyboardControllerNative.viewPositionInWindow(tag)
+      .then(({ y, height }) => {
+        frameBottom.value = y + height;
+      })
+      .catch(() => undefined);
+  }, [frameBottom]);
 
-  const measure = useCallback(
-    (event?: KeyboardEvent) => {
-      const top = keyboardTop.current;
-      const node = ref.current;
-      if (top === null || !node) {
-        apply(0, event);
-        return;
-      }
-      node.measureInWindow((_x, y, _width, height) => {
-        const overlap = Math.max(0, Math.round(y + height - top));
-        apply(overlap > 0 ? overlap + keyboardVerticalOffset : 0, event);
-      });
+  useKeyboardHandler(
+    {
+      onStart: (e) => {
+        'worklet';
+        if (e.height > 0) {
+          keyboardHeight.value = e.height;
+          runOnJS(measure)();
+        }
+      },
+      onMove: (e) => {
+        'worklet';
+        progress.value = e.progress;
+      },
+      onInteractive: (e) => {
+        'worklet';
+        progress.value = e.progress;
+      },
+      onEnd: (e) => {
+        'worklet';
+        progress.value = e.progress;
+        if (e.height > 0) keyboardHeight.value = e.height;
+      },
     },
-    [apply, keyboardVerticalOffset],
+    [measure],
   );
 
-  useEffect(() => {
-    const onShow = (event: KeyboardEvent) => {
-      const { screenY, height } = event.endCoordinates;
-      // iOS with "Prefer Cross-Fade Transitions" reports 0; an undocked iPad keyboard has no
-      // height over the content. Neither covers anything.
-      keyboardTop.current = screenY > 0 && height > 0 ? screenY : null;
-      measure(event);
-    };
-    const onHide = (event?: KeyboardEvent) => {
-      keyboardTop.current = null;
-      measure(event);
-    };
+  const animatedStyle = useAnimatedStyle(() => {
+    const bottom = frameBottom.value;
+    if (bottom === null || progress.value === 0) return { paddingBottom: 0 };
+    const overlap = bottom - (windowHeight - keyboardHeight.value);
+    return { paddingBottom: overlap > 0 ? (overlap + keyboardVerticalOffset) * progress.value : 0 };
+  }, [windowHeight, keyboardVerticalOffset]);
 
-    // iOS announces changes before they animate; Android reports after the fact and re-sends
-    // keyboardDidShow whenever the keyboard's height changes while open.
-    const subscriptions =
-      Platform.OS === 'ios'
-        ? [
-            Keyboard.addListener('keyboardWillChangeFrame', onShow),
-            Keyboard.addListener('keyboardWillHide', onHide),
-          ]
-        : [
-            Keyboard.addListener('keyboardDidShow', onShow),
-            Keyboard.addListener('keyboardDidHide', onHide),
-          ];
-
-    // Opened while the keyboard is already up (e.g. navigating from a focused field).
-    const metrics = Keyboard.isVisible() ? Keyboard.metrics() : undefined;
-    if (metrics && metrics.height > 0) {
-      keyboardTop.current = metrics.screenY;
-      requestAnimationFrame(() => measure());
-    }
-
-    return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [measure]);
-
-  // A layout change while the keyboard is open (window resized by the OS, header appearing,
-  // rotation) changes the overlap, so measure again.
+  // A layout change (header appearing, rotation, window resized by the OS) moves our bottom edge.
   const handleLayout = (event: LayoutChangeEvent) => {
     onLayout?.(event);
-    if (keyboardTop.current !== null) measure();
+    measure();
   };
 
   // Not on web: there is no software keyboard to dismiss, and there the touchable also
@@ -132,14 +122,14 @@ export const KeyboardAvoidingWrapper: React.FC<KeyboardAvoidingWrapperProps> = (
   );
 
   return (
-    <View
+    <Reanimated.View
       ref={ref}
-      style={[styles.fill, style, inset > 0 ? { paddingBottom: inset } : null]}
+      style={[styles.fill, style, animatedStyle]}
       onLayout={handleLayout}
       {...rest}
     >
       {content}
-    </View>
+    </Reanimated.View>
   );
 };
 

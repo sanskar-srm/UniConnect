@@ -1,6 +1,9 @@
+import { X } from 'lucide-react-native';
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Pressable } from 'react-native';
+import { Badge } from '@/components/ui/badge';
+import { Text } from '@/components/ui/text';
+import { COLORS } from '../constants/theme';
 
 interface TagPillProps {
   label: string;
@@ -10,57 +13,28 @@ interface TagPillProps {
 
 export const TagPill: React.FC<TagPillProps> = ({ label, onPress, onRemove }) => {
   const content = (
-    <View style={styles.pillContainer}>
-      <Text style={styles.tagText}>#{label}</Text>
+    <Badge className="mb-1.5 mr-1.5 gap-1.5 border-[#DEE8F0] bg-[#EFF5FA] px-2.5 py-1">
+      <Text className="text-xs font-medium text-[#2C4E6B]">#{label}</Text>
       {onRemove && (
-        <TouchableOpacity onPress={onRemove} style={styles.removeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={styles.removeText}>✕</Text>
-        </TouchableOpacity>
+        <Pressable
+          onPress={onRemove}
+          hitSlop={8}
+          accessibilityLabel={`Remove ${label}`}
+          className="h-4 w-4 items-center justify-center rounded-full bg-[#2C4E6B]/15"
+        >
+          <X size={10} color={COLORS.tagText} strokeWidth={3} />
+        </Pressable>
       )}
-    </View>
+    </Badge>
   );
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
+      <Pressable onPress={onPress} className="active:opacity-70">
         {content}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
 
   return content;
 };
-
-const styles = StyleSheet.create({
-  pillContainer: {
-    backgroundColor: COLORS.tagBackground,
-    borderColor: COLORS.tagBorder,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 14,
-    marginRight: 6,
-    marginBottom: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tagText: {
-    color: COLORS.tagText,
-    fontSize: 12,
-    fontWeight: FONTS.medium as any,
-  },
-  removeBtn: {
-    marginLeft: 6,
-    backgroundColor: 'rgba(44, 78, 107, 0.15)',
-    borderRadius: 8,
-    width: 16,
-    height: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeText: {
-    color: COLORS.tagText,
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-});

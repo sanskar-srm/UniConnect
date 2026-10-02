@@ -1,23 +1,23 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GraduationCap, Menu, ShieldAlert } from 'lucide-react-native';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { FeedFilterSheet, isFiltered, NO_FILTER, type FeedFilter } from '../../components/FeedFilterSheet';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../../components/SearchBar';
 import { SectionFeed } from '../../components/SectionFeed';
 import { SECTION_META, SectionSwitcher } from '../../components/SectionSwitcher';
 import { UserSearchResults } from '../../components/UserSearchResults';
-import { COLORS, FONTS } from '../../constants/theme';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useDrawer } from '../../context/DrawerContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
@@ -89,56 +89,76 @@ export default function HomeScreen() {
 
   const choose = useCallback((next: PostSection) => setHomeSection(next), []);
 
-  const handleScroll = useCallback(
-    (from: PostSection) => (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  // Read from the scroll handlers without making them depend on `section`: they must stay
+  // the same functions so the memoized feeds do not re-render when the half changes.
+  const sectionRef = useRef(section);
+  useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
+  // One stable handler per half (a fresh closure each render would re-render both feeds on
+  // every scroll-driven `compact` change).
+  const scrollHandlers = useMemo(() => {
+    const make = (from: PostSection) => (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       onScrollHandler(event);
       const y = event.nativeEvent.contentOffset.y;
       const delta = y - lastY.current[from];
       lastY.current[from] = y;
-      if (from !== section) return;
+      if (from !== sectionRef.current) return;
       if (delta > DIRECTION_THRESHOLD && y > COLLAPSE_AFTER_Y) setCompact(true);
       else if (delta < -DIRECTION_THRESHOLD || y <= COLLAPSE_AFTER_Y) setCompact(false);
-    },
-    [onScrollHandler, section],
-  );
+    };
+    return { UNILIFE: make('UNILIFE'), UNILEARN: make('UNILEARN') };
+  }, [onScrollHandler]);
+
+  const clearFilter = useMemo(() => {
+    const make = (from: PostSection) => () => setFilters((current) => ({ ...current, [from]: NO_FILTER }));
+    return { UNILIFE: make('UNILIFE'), UNILEARN: make('UNILEARN') };
+  }, []);
 
   const identity = IDENTITY[section];
   const meta = SECTION_META[section];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
-        <View style={[styles.header, { borderBottomColor: meta.soft }]}>
-          <View style={styles.logoRow}>
-            <View style={[styles.logoBadge, { backgroundColor: meta.accent }]}>
+        <View
+          className="bg-secondary flex-row items-center justify-between border-b-2 px-4 py-3"
+          style={{ borderBottomColor: meta.soft }}
+        >
+          <View className="shrink flex-row items-center">
+            <View
+              className="mr-2.5 h-[38px] w-[38px] items-center justify-center rounded-xl shadow-sm shadow-black/10"
+              style={{ backgroundColor: meta.accent }}
+            >
               <GraduationCap size={20} color={COLORS.whiteText} />
             </View>
-            <View style={{ flexShrink: 1 }}>
-              <Text style={styles.brandTitle}>
-                Uni<Text style={styles.brandAccent}>Connect</Text>
+            <View className="shrink">
+              <Text className="text-secondary-foreground text-lg font-bold tracking-tight">
+                Uni<Text className="text-brand text-lg font-bold">Connect</Text>
               </Text>
-              <Text style={styles.brandSubtitle} numberOfLines={1}>
+              <Text className="text-muted-foreground text-[9px] font-bold tracking-[0.8px]" numberOfLines={1}>
                 {user?.university.shortName ? `${user.university.shortName} • ` : ''}
                 {identity.greeting.toUpperCase()}
               </Text>
             </View>
           </View>
 
-          <TouchableOpacity
-            style={styles.menuBtn}
+          <Button
+            variant="outline"
+            size="icon"
             onPress={openDrawer}
-            activeOpacity={0.8}
-            accessibilityRole="button"
             accessibilityLabel="Open navigation menu"
+            className="bg-card h-10 w-10 rounded-full sm:h-10 sm:w-10"
           >
             <Menu size={20} color={COLORS.primaryDark} strokeWidth={2.2} />
-          </TouchableOpacity>
+          </Button>
         </View>
 
-        <View style={styles.stickyArea}>
+        <View className="bg-background z-[2] px-4 pb-1 pt-3">
           <SectionSwitcher value={section} onChange={choose} compact={compact} />
           {!compact ? (
-            <View style={styles.searchWrapper}>
+            <View className="pt-2.5">
               <SearchBar
                 value={peopleQuery}
                 onChangeText={setPeopleQuery}
@@ -154,22 +174,22 @@ export default function HomeScreen() {
           <UserSearchResults
             query={peopleQuery}
             onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
-            contentContainerStyle={styles.searchResults}
+            contentContainerStyle={{ padding: 16, paddingBottom: 110 }}
             onScroll={onScrollHandler}
           />
         ) : (
           <>
             {user && !canPost ? (
-              <View style={styles.verificationBanner}>
+              <View className="flex-row items-center border-b border-[#F5DCA8] bg-[#FCEFD9] px-4 py-2.5">
                 <ShieldAlert size={16} color={COLORS.grantText} />
-                <Text style={styles.verificationText}>
+                <Text className="ml-2 flex-1 text-[11.5px] leading-4 text-[#6E390A]">
                   {verificationLabel(user.verificationStatus)} - you can read the feed, but posting needs a verified
                   university email.
                 </Text>
               </View>
             ) : null}
 
-            <View style={styles.panels}>
+            <View className="flex-1">
               {SECTIONS.map((item) =>
                 opened[item] ? (
                   <SectionPanel key={item} visible={item === section} reduceMotion={reduceMotion} direction={item === 'UNILIFE' ? -1 : 1}>
@@ -177,10 +197,10 @@ export default function HomeScreen() {
                       section={item}
                       active={item === section}
                       filter={filters[item]}
-                      onClearFilter={() => setFilters((current) => ({ ...current, [item]: NO_FILTER }))}
+                      onClearFilter={clearFilter[item]}
                       department={department}
                       onDepartmentChange={setDepartmentFilter}
-                      onScroll={handleScroll(item)}
+                      onScroll={scrollHandlers[item]}
                       canPost={canPost}
                     />
                   </SectionPanel>
@@ -244,74 +264,3 @@ function SectionPanel({
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 2,
-  },
-  logoRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  logoBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  brandTitle: {
-    fontSize: 18,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.primaryDark,
-    letterSpacing: -0.5,
-  },
-  brandAccent: { color: COLORS.accentOrange },
-  brandSubtitle: {
-    fontSize: 9,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    letterSpacing: 0.8,
-  },
-  menuBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stickyArea: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 4,
-    backgroundColor: '#FAF7F2',
-    zIndex: 2,
-  },
-  searchWrapper: { paddingTop: 10 },
-  searchResults: { padding: 16, paddingBottom: 110 },
-  verificationBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.subCardBackground,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5DCA8',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  verificationText: {
-    flex: 1,
-    fontSize: 11.5,
-    color: COLORS.grantText,
-    marginLeft: 8,
-    lineHeight: 16,
-  },
-  panels: { flex: 1 },
-});

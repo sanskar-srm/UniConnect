@@ -1,7 +1,9 @@
 import { BadgeCheck, ChevronRight } from 'lucide-react-native';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 import { designationLabel, displayName, isVerified, roleLabel } from '../lib/format';
 import type { UserCard } from '../types';
 import { Avatar } from './Avatar';
@@ -23,19 +25,21 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
     .join(' • ');
 
   return (
-    <TouchableOpacity
-      style={[styles.row, disabled && styles.rowDisabled]}
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.85}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityLabel={`Open ${user.fullName}`}
+      className={cn(
+        'bg-card border-border active:bg-secondary/60 mb-2.5 flex-row items-center rounded-2xl border p-3 shadow-sm shadow-black/5',
+        disabled && 'opacity-50',
+      )}
     >
       <Avatar name={user.fullName} uri={user.avatarUrl} size={44} role={user.role} />
 
-      <View style={styles.details}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
+      <View className="ml-3 mr-2 flex-1">
+        <View className="flex-row items-center gap-1">
+          <Text className="shrink text-sm font-bold" numberOfLines={1}>
             {displayName(user)}
           </Text>
           {isVerified(user.verificationStatus) && (
@@ -43,8 +47,10 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
           )}
           <FacultyBadge role={user.role} />
         </View>
-        <Text style={styles.meta} numberOfLines={1}>
-          <Text style={styles.role}>{roleLabel(user.role).toUpperCase()}</Text>
+        <Text className="text-muted-foreground mt-0.5 text-[11.5px]" numberOfLines={1}>
+          <Text className="text-brand text-[9.5px] font-bold tracking-wide">
+            {roleLabel(user.role).toUpperCase()}
+          </Text>
           {affiliation ? ` • ${affiliation}` : ''}
           {user.branch ? ` • ${user.branch.name}` : ''}
           {user.designation ? ` • ${designationLabel(user.designation)}` : ''}
@@ -57,30 +63,6 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
       ) : (
         (accessory ?? <ChevronRight size={18} color={COLORS.mutedText} />)
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 };
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 12,
-    marginBottom: 10,
-  },
-  rowDisabled: { opacity: 0.5 },
-  details: { flex: 1, marginLeft: 12, marginRight: 8 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: {
-    fontSize: 14,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    flexShrink: 1,
-  },
-  meta: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  role: { fontSize: 9.5, fontWeight: FONTS.bold as any, color: COLORS.accentOrange, letterSpacing: 0.4 },
-});

@@ -1,8 +1,11 @@
 import { CalendarDays } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../constants/theme';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 import { formatDateOnly } from '../lib/format';
 import { toDateOnly } from '../lib/profileValidation';
 
@@ -19,6 +22,8 @@ interface DateFieldProps {
   error?: string | undefined;
   /** Where the picker opens when nothing is chosen yet. */
   initialDate: Date;
+  /** Outer spacing; defaults to a bottom margin for use in a plain column of fields. */
+  className?: string;
 }
 
 function daysIn(year: number, monthIndex: number): number {
@@ -38,6 +43,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   maxDate,
   error,
   initialDate,
+  className = 'mb-3.5',
 }) => {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -79,47 +85,52 @@ export const DateField: React.FC<DateFieldProps> = ({
   };
 
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity
-        style={[styles.input, error ? styles.inputError : null]}
+    <View className={className}>
+      <Text className="mb-1.5 text-xs font-bold text-[#5E4B40]">{label}</Text>
+      <Pressable
+        className={cn(
+          'bg-card active:bg-secondary/60 h-[46px] flex-row items-center gap-2 rounded-2xl border px-3.5',
+          error ? 'border-destructive/50' : 'border-border',
+        )}
         onPress={() => setOpen(true)}
-        activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value ? formatDateOnly(value) : 'not set'}`}
       >
         <CalendarDays size={16} color={COLORS.mutedText} />
-        <Text style={[styles.inputText, !value && styles.placeholder]}>
+        <Text className={cn('text-sm font-medium', !value && 'text-muted-foreground')}>
           {value ? formatDateOnly(value) : 'Choose a date'}
         </Text>
-      </TouchableOpacity>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      </Pressable>
+      {error ? <Text className="text-destructive mt-1 text-[11.5px]">{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.scrim} onPress={() => setOpen(false)} accessibilityLabel="Close date picker" />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.sheetHeader}>
-            <TouchableOpacity onPress={() => setOpen(false)} accessibilityRole="button">
-              <Text style={styles.cancel}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={styles.sheetTitle}>{label}</Text>
-            <TouchableOpacity onPress={confirm} disabled={outOfRange} accessibilityRole="button">
-              <Text style={[styles.done, outOfRange && styles.doneDisabled]}>Done</Text>
-            </TouchableOpacity>
+        <Pressable className="flex-1 bg-black/35" onPress={() => setOpen(false)} accessibilityLabel="Close date picker" />
+        <View
+          className="bg-background rounded-t-[22px] px-4 pt-2"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        >
+          <View className="bg-border mb-1 h-1 w-10 self-center rounded-full" />
+          <View className="flex-row items-center justify-between py-1">
+            <Button variant="ghost" size="sm" onPress={() => setOpen(false)}>
+              <Text className="text-muted-foreground font-semibold">Cancel</Text>
+            </Button>
+            <Text className="text-[15px] font-bold">{label}</Text>
+            <Button variant="ghost" size="sm" onPress={confirm} disabled={outOfRange}>
+              <Text className="text-brand font-bold">Done</Text>
+            </Button>
           </View>
 
-          <Text style={[styles.preview, outOfRange && styles.previewError]}>
+          <Text
+            className={cn(
+              'my-2 text-center text-[13px] font-semibold',
+              outOfRange ? 'text-destructive' : 'text-[#5E4B40]',
+            )}
+          >
             {outOfRange ? 'That date is outside the allowed range' : formatDateOnly(toDateOnly(draft))}
           </Text>
 
-          <View style={styles.columns}>
-            <Column
-              label="Day"
-              items={days}
-              selected={safeDay}
-              render={(d) => String(d)}
-              onSelect={setDay}
-            />
+          <View className="flex-row gap-2.5">
+            <Column label="Day" items={days} selected={safeDay} render={(d) => String(d)} onSelect={setDay} />
             <Column
               label="Month"
               items={MONTHS.map((_, i) => i)}
@@ -152,13 +163,16 @@ function Column({
   const selectedIndex = Math.max(0, items.indexOf(selected));
 
   return (
-    <View style={styles.column}>
-      <Text style={styles.columnLabel}>{label}</Text>
+    <View className="flex-1">
+      <Text className="text-muted-foreground mb-1.5 text-center text-[10.5px] font-bold uppercase tracking-[0.6px]">
+        {label}
+      </Text>
       <FlatList
         ref={listRef}
         data={items}
         keyExtractor={(item) => String(item)}
-        style={styles.columnList}
+        className="bg-card border-border rounded-2xl border"
+        style={{ height: ROW_HEIGHT * 5 }}
         showsVerticalScrollIndicator={false}
         initialScrollIndex={selectedIndex}
         getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
@@ -166,91 +180,19 @@ function Column({
         renderItem={({ item }) => {
           const active = item === selected;
           return (
-            <TouchableOpacity
-              style={[styles.row, active && styles.rowActive]}
+            <Pressable
+              className={cn('items-center justify-center active:bg-secondary', active && 'bg-primary active:bg-primary')}
+              style={{ height: ROW_HEIGHT }}
               onPress={() => onSelect(item)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={`${label} ${render(item)}`}
             >
-              <Text style={[styles.rowText, active && styles.rowTextActive]}>{render(item)}</Text>
-            </TouchableOpacity>
+              <Text className={cn('text-sm', active && 'font-bold text-white')}>{render(item)}</Text>
+            </Pressable>
           );
         }}
       />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { marginBottom: 14 },
-  label: {
-    fontSize: 12,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.secondaryText,
-    marginBottom: 6,
-  },
-  input: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 46,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-  },
-  inputError: { borderColor: '#D9A0A0' },
-  inputText: { fontSize: 14, color: COLORS.darkText, fontWeight: FONTS.medium as any },
-  placeholder: { color: COLORS.mutedText },
-  error: { fontSize: 11.5, color: '#B23A3A', marginTop: 5 },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: {
-    backgroundColor: '#FAF7F2',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  sheetTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  cancel: { fontSize: 14, color: COLORS.mutedText, fontWeight: FONTS.semibold as any },
-  done: { fontSize: 14, color: COLORS.accentOrange, fontWeight: FONTS.bold as any },
-  doneDisabled: { opacity: 0.4 },
-  preview: {
-    textAlign: 'center',
-    fontSize: 13,
-    color: COLORS.secondaryText,
-    marginVertical: 8,
-    fontWeight: FONTS.semibold as any,
-  },
-  previewError: { color: '#B23A3A' },
-  columns: { flexDirection: 'row', gap: 10 },
-  column: { flex: 1 },
-  columnLabel: {
-    fontSize: 10.5,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    textAlign: 'center',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-  },
-  columnList: {
-    height: ROW_HEIGHT * 5,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-  },
-  row: { height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  rowActive: { backgroundColor: COLORS.primaryBrown },
-  rowText: { fontSize: 14, color: COLORS.darkText },
-  rowTextActive: { color: COLORS.whiteText, fontWeight: FONTS.bold as any },
-});

@@ -16,25 +16,22 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { BackButton } from '../components/BackButton';
 import { DateField } from '../components/DateField';
 import { FilterChip } from '../components/FilterChip';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
 import { SECTION_META } from '../components/SectionSwitcher';
 import { TagPill } from '../components/TagPill';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useCreatePost } from '../hooks/useFeed';
 import { useCategories } from '../hooks/useMeta';
@@ -83,6 +80,15 @@ const TYPE_META: Record<PostType, { label: string; icon: Icon }> = {
   HACKATHON: { label: 'Hackathon team', icon: Trophy },
 };
 
+/** Inline equivalent of `shadow-sm shadow-black/10` for the selected type chip (see the chip's className). */
+const SELECTED_SHADOW = {
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 1 },
+  shadowOpacity: 0.1,
+  shadowRadius: 2,
+  elevation: 1,
+} as const;
+
 /** What each half of Home can post. The server enforces the same split. */
 function typesFor(section: PostSection, canAnnounce: boolean): PostType[] {
   return section === 'UNILEARN'
@@ -117,6 +123,18 @@ function describeError(caught: unknown, fallback: string): string {
   return Array.isArray(details) && details[0]?.message ? details[0].message : caught.message;
 }
 
+/** A section label above a field. */
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">{children}</Text>;
+}
+
+function Hint({ children }: { children: React.ReactNode }) {
+  return <Text className="text-muted-foreground mt-2 text-[11.5px] leading-4">{children}</Text>;
+}
+
+/** Shared look for the single-line inputs on this screen. */
+const FIELD = 'bg-card h-12 rounded-xl px-3.5 text-sm shadow-none sm:h-12';
+
 function Stepper({
   value,
   min,
@@ -131,26 +149,29 @@ function Stepper({
   label: string;
 }) {
   return (
-    <View style={styles.stepper} accessibilityLabel={`${label}: ${value}`}>
-      <TouchableOpacity
-        style={[styles.stepBtn, value <= min && styles.disabled]}
+    <View
+      className="bg-card border-border flex-row items-center self-start rounded-xl border"
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      <Button
+        variant="ghost"
+        className="h-10 w-[42px] rounded-l-xl rounded-r-none px-0"
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
-        accessibilityRole="button"
         accessibilityLabel={`Fewer ${label.toLowerCase()}`}
       >
         <Minus size={16} color={COLORS.primaryBrown} />
-      </TouchableOpacity>
-      <Text style={styles.stepValue}>{value}</Text>
-      <TouchableOpacity
-        style={[styles.stepBtn, value >= max && styles.disabled]}
+      </Button>
+      <Text className="min-w-9 text-center text-[15px] font-bold">{value}</Text>
+      <Button
+        variant="ghost"
+        className="h-10 w-[42px] rounded-l-none rounded-r-xl px-0"
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
-        accessibilityRole="button"
         accessibilityLabel={`More ${label.toLowerCase()}`}
       >
         <Plus size={16} color={COLORS.primaryBrown} />
-      </TouchableOpacity>
+      </Button>
     </View>
   );
 }
@@ -176,8 +197,8 @@ function ChipInput({
   };
   return (
     <>
-      <TextInput
-        style={styles.tagInput}
+      <Input
+        className={FIELD}
         placeholder={placeholder}
         placeholderTextColor={COLORS.mutedText}
         value={draft}
@@ -188,13 +209,52 @@ function ChipInput({
         maxLength={32}
       />
       {values.length > 0 ? (
-        <View style={styles.tagsRow}>
+        <View className="mt-2.5 flex-row flex-wrap">
           {values.map((value) => (
             <TagPill key={value} label={value} onRemove={() => onChange(values.filter((item) => item !== value))} />
           ))}
         </View>
       ) : null}
     </>
+  );
+}
+
+/** Two or more equal options in a row (photo shape, hackathon mode). */
+function Segment({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="bg-card border-border flex-row gap-[3px] rounded-xl border p-[3px]" accessibilityRole="radiogroup">
+      {children}
+    </View>
+  );
+}
+
+function SegmentOption({
+  active,
+  accent,
+  onPress,
+  label,
+  accessibilityLabel,
+  children,
+}: {
+  active: boolean;
+  accent: string;
+  onPress: () => void;
+  label: string;
+  accessibilityLabel?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      className={cn('min-h-10 flex-1 flex-row items-center justify-center gap-[7px] rounded-[10px]', !active && 'active:bg-secondary')}
+      style={active ? { backgroundColor: accent } : undefined}
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: active }}
+      accessibilityLabel={accessibilityLabel ?? label}
+    >
+      {children}
+      <Text className={cn('text-[12.5px] font-bold', active ? 'text-white' : 'text-primary')}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -442,62 +502,70 @@ export default function CreatePostScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={leave} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close">
-          <X size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
+    <SafeAreaView className="bg-background flex-1">
+      <View className="bg-secondary border-border flex-row items-center justify-between border-b px-4 py-3">
+        <BackButton icon="close" onPress={leave} />
 
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+        <View className="mx-2 flex-1 items-center">
+          <Text className="text-[15px] font-bold" numberOfLines={1}>
             {TYPE_META[type].label}
           </Text>
-          <Text style={[styles.headerSection, { color: sectionMeta.accent }]}>in {sectionMeta.label}</Text>
+          <Text className="mt-px text-[11px] font-bold" style={{ color: sectionMeta.accent }}>
+            in {sectionMeta.label}
+          </Text>
         </View>
 
-        <TouchableOpacity
+        <Button
+          size="sm"
           onPress={() => void submit()}
-          disabled={!ready}
-          style={[styles.publishBtn, { backgroundColor: sectionMeta.accent }, !ready && styles.publishBtnDisabled]}
-          activeOpacity={0.85}
-          accessibilityRole="button"
+          disabled={!ready && !busy}
+          loading={busy}
           accessibilityLabel="Publish"
+          className="h-9 min-w-[72px] rounded-full px-[18px]"
+          style={{ backgroundColor: sectionMeta.accent }}
         >
-          {busy ? <ActivityIndicator size="small" color={COLORS.whiteText} /> : <Text style={styles.publishText}>Post</Text>}
-        </TouchableOpacity>
+          <Text className="text-[13px] font-bold text-white">Post</Text>
+        </Button>
       </View>
 
       <KeyboardAvoidingWrapper>
-        <KeyboardAwareScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.label}>Type</Text>
-          <View style={styles.typeRow}>
+        {/* contentContainerStyle, not contentContainerClassName: this is a custom wrapper, not a
+            NativeWind-native ScrollView, so a *ClassName prop breaks its CSS interop (which surfaces
+            as the misleading "Couldn't find a navigation context" crash). */}
+        <KeyboardAwareScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <FieldLabel>Type</FieldLabel>
+          <View className="flex-row flex-wrap gap-2">
             {types.map((item) => {
               const TypeIcon = TYPE_META[item].icon;
               const active = type === item;
+              const activeColor = item === 'ANNOUNCEMENT' ? COLORS.facultyBlue : sectionMeta.accent;
               return (
-                <TouchableOpacity
+                <Pressable
                   key={item}
-                  style={[
-                    styles.typeBtn,
-                    active && { backgroundColor: sectionMeta.accent, borderColor: sectionMeta.accent },
-                    item === 'ANNOUNCEMENT' && active && styles.typeBtnAnnouncement,
-                  ]}
+                  className={cn(
+                    // Only toggle plain styles here. Conditional `shadow-*` (which sets CSS variables) or
+                    // pseudo-classes make css-interop "upgrade" the mounted component, and its dev warning
+                    // crashes with "Couldn't find a navigation context". The selected shadow is inline instead.
+                    'flex-row items-center gap-1.5 rounded-xl border px-3 py-[9px] bg-card border-border active:bg-secondary',
+                  )}
+                  style={active ? { backgroundColor: activeColor, borderColor: activeColor, ...SELECTED_SHADOW } : undefined}
                   onPress={() => switchType(item)}
-                  activeOpacity={0.85}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                 >
                   <TypeIcon size={16} color={active ? COLORS.whiteText : COLORS.primaryBrown} />
-                  <Text style={[styles.typeText, active && styles.typeTextActive]}>{TYPE_META[item].label}</Text>
-                </TouchableOpacity>
+                  <Text className={cn('text-[12.5px] font-bold', active ? 'text-white' : 'text-primary')}>
+                    {TYPE_META[item].label}
+                  </Text>
+                </Pressable>
               );
             })}
           </View>
 
           {type === 'CONFESSION' ? (
-            <View style={styles.guidelines} accessibilityRole="text">
+            <View className="mt-3.5 flex-row gap-2 rounded-xl bg-[#F1EEF9] p-3" accessibilityRole="text">
               <VenetianMask size={16} color={COLORS.confessionInk} />
-              <Text style={styles.guidelinesText}>
+              <Text className="flex-1 text-xs leading-[17px] text-[#5B4B8A]">
                 Your name is never shown to anyone - not in the app, not in what the server sends. Be kind: no names,
                 no harassment, nothing that identifies someone else. You can post up to 5 confessions a day and delete
                 yours at any time.
@@ -507,32 +575,35 @@ export default function CreatePostScreen() {
 
           {type === 'ANNOUNCEMENT' ? (
             <>
-              <Text style={styles.label}>Audience</Text>
-              <View style={styles.audienceRow}>
+              <FieldLabel>Audience</FieldLabel>
+              <View className="gap-2">
                 {(['ALL', 'DEPARTMENT'] as const).map((item) => {
                   const active = audience === item;
                   const unavailable = item === 'DEPARTMENT' && !department;
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={item}
-                      style={[styles.audienceCard, active && styles.audienceCardActive, unavailable && styles.disabled]}
+                      className={cn(
+                        'rounded-xl border-[1.5px] p-3 active:bg-secondary/60',
+                        active ? 'border-faculty bg-faculty-soft active:bg-faculty-soft' : 'bg-card border-border',
+                        unavailable && 'opacity-50',
+                      )}
                       onPress={() => !unavailable && setAudience(item)}
                       disabled={unavailable}
-                      activeOpacity={0.85}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: active, disabled: unavailable }}
                     >
-                      <Text style={[styles.audienceTitle, active && styles.audienceTitleActive]}>
+                      <Text className={cn('text-[13.5px] font-bold', active && 'text-faculty')}>
                         {item === 'ALL' ? 'All' : 'Department students'}
                       </Text>
-                      <Text style={styles.audienceHint}>
+                      <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
                         {item === 'ALL'
                           ? 'Everyone at your university is notified'
                           : department
                             ? `Only ${audienceLabel('DEPARTMENT', department.name ?? department.shortName)} are notified`
                             : 'Add a department to your profile first'}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -541,34 +612,37 @@ export default function CreatePostScreen() {
 
           {type === 'IMAGE' ? (
             <>
-              <Text style={styles.label}>Shape</Text>
-              <View style={styles.segment} accessibilityRole="radiogroup">
+              <FieldLabel>Shape</FieldLabel>
+              <Segment>
                 {(['1:1', '4:5'] as const).map((item) => {
                   const active = aspect === item;
                   return (
-                    <TouchableOpacity
+                    <SegmentOption
                       key={item}
-                      style={[styles.segmentBtn, active && { backgroundColor: sectionMeta.accent }]}
+                      active={active}
+                      accent={sectionMeta.accent}
+                      label={item === '1:1' ? 'Square 1:1' : 'Portrait 4:5'}
+                      accessibilityLabel={item === '1:1' ? 'Square, 1 to 1' : 'Portrait, 4 to 5'}
                       onPress={() => {
                         if (item === aspect) return;
                         setAspect(item);
                         // A photo cropped for the other shape has to be framed again.
                         if (Platform.OS === 'android' || (Platform.OS === 'ios' && item === '1:1')) setPhoto(null);
                       }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active }}
-                      accessibilityLabel={item === '1:1' ? 'Square, 1 to 1' : 'Portrait, 4 to 5'}
                     >
-                      <View style={[styles.shapeIcon, { aspectRatio: ASPECT_RATIO[item] }, active && styles.shapeIconActive]} />
-                      <Text style={[styles.segmentText, active && styles.typeTextActive]}>
-                        {item === '1:1' ? 'Square 1:1' : 'Portrait 4:5'}
-                      </Text>
-                    </TouchableOpacity>
+                      <View
+                        className={cn('h-4 rounded-[3px] border-[1.5px]', active ? 'border-white' : 'border-primary')}
+                        style={{ aspectRatio: ASPECT_RATIO[item] }}
+                      />
+                    </SegmentOption>
                   );
                 })}
-              </View>
+              </Segment>
 
-              <View style={[styles.photoFrame, { aspectRatio: ASPECT_RATIO[aspect] }]}>
+              <View
+                className="bg-secondary border-border mt-3 w-full overflow-hidden rounded-2xl border"
+                style={{ aspectRatio: ASPECT_RATIO[aspect] }}
+              >
                 {photo ? (
                   <Image
                     source={{ uri: photo.uri }}
@@ -577,43 +651,62 @@ export default function CreatePostScreen() {
                     accessibilityLabel="Selected photo preview"
                   />
                 ) : (
-                  <TouchableOpacity style={styles.photoEmpty} onPress={() => void choosePhoto()} accessibilityRole="button">
-                    <ImagePlus size={30} color={sectionMeta.accent} />
-                    <Text style={styles.photoEmptyText}>Choose a photo</Text>
-                    <Text style={styles.photoHint}>JPG, PNG or WebP, up to 5 MB</Text>
-                  </TouchableOpacity>
+                  <Pressable
+                    className="active:bg-border/40 flex-1 items-center justify-center gap-1.5"
+                    onPress={() => void choosePhoto()}
+                    accessibilityRole="button"
+                  >
+                    <View className="bg-card h-14 w-14 items-center justify-center rounded-full shadow-sm shadow-black/10">
+                      <ImagePlus size={26} color={sectionMeta.accent} />
+                    </View>
+                    <Text className="mt-1 text-sm font-bold">Choose a photo</Text>
+                    <Text className="text-muted-foreground text-[11.5px]">JPG, PNG or WebP, up to 5 MB</Text>
+                  </Pressable>
                 )}
                 {uploadProgress !== null ? (
-                  <View style={styles.progressOverlay} accessibilityLiveRegion="polite">
-                    <Text style={styles.progressText}>Uploading {Math.round(uploadProgress * 100)}%</Text>
-                    <View style={styles.progressTrack}>
-                      <View style={[styles.progressFill, { width: `${Math.round(uploadProgress * 100)}%` }]} />
-                    </View>
+                  <View className="absolute bottom-0 left-0 right-0 bg-[#251A14]/65 p-3" accessibilityLiveRegion="polite">
+                    <Text className="mb-1.5 text-xs font-bold text-white">
+                      Uploading {Math.round(uploadProgress * 100)}%
+                    </Text>
+                    <Progress
+                      value={Math.round(uploadProgress * 100)}
+                      className="h-[5px] bg-white/30"
+                      indicatorClassName="bg-white"
+                    />
                   </View>
                 ) : null}
               </View>
               {photo ? (
-                <TouchableOpacity style={styles.changePhoto} onPress={() => void choosePhoto()} disabled={busy} accessibilityRole="button">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-ml-2 mt-1.5 self-start"
+                  onPress={() => void choosePhoto()}
+                  disabled={busy}
+                >
                   <RefreshCw size={14} color={COLORS.primaryBrown} />
-                  <Text style={styles.changePhotoText}>Choose another photo</Text>
-                </TouchableOpacity>
+                  <Text className="text-primary text-[12.5px] font-bold">Choose another photo</Text>
+                </Button>
               ) : null}
-              <Text style={styles.hint}>
+              <Hint>
                 {Platform.OS === 'android'
                   ? 'Drag and zoom to frame it when the photo opens.'
                   : 'The preview shows exactly what will be posted (the centre of the photo).'}
-              </Text>
+              </Hint>
             </>
           ) : null}
 
           {type === 'MEETUP' ? (
             <>
-              <Text style={styles.label}>What kind?</Text>
-              <View style={styles.categoryWrap}>
+              <FieldLabel>What kind?</FieldLabel>
+              <View className="flex-row flex-wrap gap-y-2">
                 {MEETUP_CATEGORY_OPTIONS.map((item) => (
-                  <View key={item} style={styles.chipSpacing}>
-                    <FilterChip label={meetupCategoryLabel(item)} isActive={meetupCategory === item} onPress={() => setMeetupCategory(item)} />
-                  </View>
+                  <FilterChip
+                    key={item}
+                    label={meetupCategoryLabel(item)}
+                    isActive={meetupCategory === item}
+                    onPress={() => setMeetupCategory(item)}
+                  />
                 ))}
               </View>
             </>
@@ -621,12 +714,10 @@ export default function CreatePostScreen() {
 
           {showCategory ? (
             <>
-              <Text style={styles.label}>Category</Text>
-              <View style={styles.categoryWrap}>
+              <FieldLabel>Category</FieldLabel>
+              <View className="flex-row flex-wrap gap-y-2">
                 {(categories ?? []).map((item) => (
-                  <View key={item} style={styles.chipSpacing}>
-                    <FilterChip label={categoryLabel(item)} isActive={category === item} onPress={() => setCategory(item)} />
-                  </View>
+                  <FilterChip key={item} label={categoryLabel(item)} isActive={category === item} onPress={() => setCategory(item)} />
                 ))}
               </View>
             </>
@@ -634,7 +725,7 @@ export default function CreatePostScreen() {
 
           {showTitle ? (
             <>
-              <Text style={styles.label}>
+              <FieldLabel>
                 {type === 'MEETUP'
                   ? 'What are you up for?'
                   : type === 'TEAM'
@@ -642,9 +733,9 @@ export default function CreatePostScreen() {
                     : type === 'HACKATHON'
                       ? 'Hackathon name'
                       : 'Title (optional)'}
-              </Text>
-              <TextInput
-                style={styles.titleInput}
+              </FieldLabel>
+              <Input
+                className={FIELD}
                 placeholder={
                   type === 'MEETUP'
                     ? 'e.g. Anyone up for a cricket match Saturday morning?'
@@ -667,7 +758,7 @@ export default function CreatePostScreen() {
             </>
           ) : null}
 
-          <Text style={styles.label}>
+          <FieldLabel>
             {hasChoices
               ? 'Question'
               : type === 'ANNOUNCEMENT'
@@ -683,9 +774,12 @@ export default function CreatePostScreen() {
                         : type === 'HACKATHON'
                           ? 'About the team (optional)'
                           : 'Post'}
-          </Text>
-          <TextInput
-            style={[styles.contentInput, (hasChoices || type === 'IMAGE' || type === 'MEETUP') && styles.questionInput]}
+          </FieldLabel>
+          <Textarea
+            className={cn(
+              'bg-card rounded-xl p-3.5 text-sm leading-5 shadow-none',
+              hasChoices || type === 'IMAGE' || type === 'MEETUP' ? 'min-h-[90px]' : 'min-h-40',
+            )}
             placeholder={
               type === 'POLL'
                 ? 'What do you want to ask?'
@@ -713,11 +807,10 @@ export default function CreatePostScreen() {
               setContent(text);
               setError(null);
             }}
-            multiline
-            textAlignVertical="top"
+            numberOfLines={Platform.OS === 'web' ? 6 : 12}
             maxLength={maxContent}
           />
-          <Text style={styles.counter}>
+          <Text className="text-muted-foreground mt-1 text-right text-[11px]">
             {content.length} / {maxContent}
           </Text>
 
@@ -733,36 +826,38 @@ export default function CreatePostScreen() {
               />
               {eventDate ? (
                 <>
-                  <Text style={styles.label}>Time</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timeRow}>
+                  <FieldLabel>Time</FieldLabel>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="py-0.5">
                     {TIMES.map((item) => (
                       <FilterChip key={item} label={timeLabel(item)} isActive={eventTime === item} onPress={() => setEventTime(item)} />
                     ))}
                   </ScrollView>
-                  <TouchableOpacity onPress={() => setEventDate('')} accessibilityRole="button">
-                    <Text style={styles.clearLink}>Remove date</Text>
-                  </TouchableOpacity>
+                  <Pressable onPress={() => setEventDate('')} accessibilityRole="button" className="mt-2 self-start">
+                    <Text className="text-muted-foreground text-xs underline">Remove date</Text>
+                  </Pressable>
                 </>
               ) : null}
-              <Text style={styles.label}>Where (optional)</Text>
-              <TextInput
-                style={styles.titleInput}
+              <FieldLabel>Where (optional)</FieldLabel>
+              <Input
+                className={FIELD}
                 placeholder="e.g. Main ground, Block A canteen"
                 placeholderTextColor={COLORS.mutedText}
                 value={location}
                 onChangeText={setLocation}
                 maxLength={120}
               />
-              <Text style={styles.label}>How many people can join? (0 = no limit)</Text>
+              <FieldLabel>How many people can join? (0 = no limit)</FieldLabel>
               <Stepper value={spots} min={0} max={100} onChange={setSpots} label="Spots" />
             </>
           ) : null}
 
           {type === 'TEAM' ? (
             <>
-              <Text style={styles.label}>Skills you need ({skills.length}/{MAX_SKILLS})</Text>
+              <FieldLabel>
+                Skills you need ({skills.length}/{MAX_SKILLS})
+              </FieldLabel>
               <ChipInput values={skills} onChange={setSkills} max={MAX_SKILLS} placeholder="e.g. React Native, then press enter" />
-              <Text style={styles.label}>Teammates needed</Text>
+              <FieldLabel>Teammates needed</FieldLabel>
               <Stepper value={teammates} min={1} max={20} onChange={setTeammates} label="Teammates" />
               <DateField
                 label="Deadline (optional)"
@@ -771,6 +866,7 @@ export default function CreatePostScreen() {
                 minDate={today}
                 maxDate={inAYear}
                 initialDate={today}
+                className="mb-3.5 mt-3.5"
               />
             </>
           ) : null}
@@ -784,26 +880,23 @@ export default function CreatePostScreen() {
                 minDate={today}
                 maxDate={inAYear}
                 initialDate={today}
+                className="mt-3.5"
               />
-              <Text style={styles.label}>Mode</Text>
-              <View style={styles.segment} accessibilityRole="radiogroup">
+              <FieldLabel>Mode</FieldLabel>
+              <Segment>
                 {(['OFFLINE', 'ONLINE'] as const).map((item) => (
-                  <TouchableOpacity
+                  <SegmentOption
                     key={item}
-                    style={[styles.segmentBtn, mode === item && { backgroundColor: sectionMeta.accent }]}
+                    active={mode === item}
+                    accent={sectionMeta.accent}
+                    label={item === 'ONLINE' ? 'Online' : 'Offline'}
                     onPress={() => setMode(item)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: mode === item }}
-                  >
-                    <Text style={[styles.segmentText, mode === item && styles.typeTextActive]}>
-                      {item === 'ONLINE' ? 'Online' : 'Offline'}
-                    </Text>
-                  </TouchableOpacity>
+                  />
                 ))}
-              </View>
-              <View style={styles.twoCol}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Already in the team</Text>
+              </Segment>
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <FieldLabel>Already in the team</FieldLabel>
                   <Stepper
                     value={currentMembers}
                     min={1}
@@ -815,49 +908,60 @@ export default function CreatePostScreen() {
                     label="Current members"
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Team size</Text>
+                <View className="flex-1">
+                  <FieldLabel>Team size</FieldLabel>
                   <Stepper value={teamSizeCap} min={currentMembers + 1} max={20} onChange={setTeamSizeCap} label="Team size" />
                 </View>
               </View>
-              <Text style={styles.hint}>
+              <Hint>
                 {teamSizeCap - currentMembers} {teamSizeCap - currentMembers === 1 ? 'place' : 'places'} to fill. The post
                 closes by itself when the team is full.
-              </Text>
-              <Text style={styles.label}>Roles needed ({roles.length}/{MAX_ROLES})</Text>
+              </Hint>
+              <FieldLabel>
+                Roles needed ({roles.length}/{MAX_ROLES})
+              </FieldLabel>
               <ChipInput values={roles} onChange={setRoles} max={MAX_ROLES} placeholder="e.g. Designer, then press enter" />
-              <Text style={styles.label}>Skills ({skills.length}/{MAX_SKILLS})</Text>
+              <FieldLabel>
+                Skills ({skills.length}/{MAX_SKILLS})
+              </FieldLabel>
               <ChipInput values={skills} onChange={setSkills} max={MAX_SKILLS} placeholder="e.g. Figma, then press enter" />
             </>
           ) : null}
 
           {hasChoices ? (
             <>
-              <Text style={styles.label}>
+              <FieldLabel>
                 Options ({options.length}/{MAX_OPTIONS})
                 {type === 'QUIZ' ? ' - tap the circle to mark the correct one' : ''}
-              </Text>
+              </FieldLabel>
               {options.map((option, index) => {
                 const isCorrect = type === 'QUIZ' && correctKey === option.key;
                 return (
-                  <View key={option.key} style={styles.optionRow}>
+                  <View key={option.key} className="mb-2 flex-row items-center gap-2">
                     {type === 'QUIZ' ? (
-                      <TouchableOpacity
+                      <Pressable
                         onPress={() => {
                           setCorrectKey(option.key);
                           setError(null);
                         }}
-                        style={styles.correctToggle}
+                        className="w-[26px] items-center"
                         accessibilityRole="radio"
                         accessibilityState={{ checked: isCorrect }}
                         accessibilityLabel={`Mark option ${index + 1} as correct`}
                         hitSlop={8}
                       >
-                        {isCorrect ? <CircleCheck size={22} color={COLORS.successGreen} /> : <View style={styles.emptyCircle} />}
-                      </TouchableOpacity>
+                        {isCorrect ? (
+                          <CircleCheck size={22} color={COLORS.successGreen} />
+                        ) : (
+                          <View className="border-border h-5 w-5 rounded-full border-2" />
+                        )}
+                      </Pressable>
                     ) : null}
-                    <TextInput
-                      style={[styles.optionInput, isCorrect && styles.optionInputCorrect]}
+                    <Input
+                      className={cn(
+                        'bg-card h-11 flex-1 rounded-xl px-3 text-[13.5px] shadow-none sm:h-11',
+                        isCorrect && 'border-success/60',
+                      )}
                       placeholder={`Option ${index + 1}`}
                       placeholderTextColor={COLORS.mutedText}
                       value={option.text}
@@ -866,54 +970,58 @@ export default function CreatePostScreen() {
                       returnKeyType="done"
                     />
                     {options.length > MIN_OPTIONS ? (
-                      <TouchableOpacity
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
                         onPress={() => removeOption(option.key)}
-                        style={styles.removeOption}
-                        accessibilityRole="button"
                         accessibilityLabel={`Remove option ${index + 1}`}
                         hitSlop={8}
+                        className="rounded-full"
                       >
                         <X size={16} color={COLORS.mutedText} />
-                      </TouchableOpacity>
+                      </Button>
                     ) : null}
                   </View>
                 );
               })}
               {options.length < MAX_OPTIONS ? (
-                <TouchableOpacity style={styles.addOption} onPress={addOption} accessibilityRole="button">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="border-border h-9 self-start rounded-full border px-3"
+                  onPress={addOption}
+                >
                   <Plus size={15} color={COLORS.primaryBrown} />
-                  <Text style={styles.addOptionText}>Add option</Text>
-                </TouchableOpacity>
+                  <Text className="text-primary text-[12.5px] font-bold">Add option</Text>
+                </Button>
               ) : null}
-              <Text style={styles.hint}>
+              <Hint>
                 {type === 'POLL'
                   ? 'Everyone can vote once. Results show after voting.'
                   : 'Everyone gets one attempt. The answer is revealed only after they submit.'}
-              </Text>
+              </Hint>
             </>
           ) : null}
 
           {showTags ? (
             <>
-              <Text style={styles.label}>
+              <FieldLabel>
                 Tags ({tags.length}/{MAX_TAGS})
-              </Text>
-              <View style={styles.tagInputRow}>
-                <TextInput
-                  style={styles.tagInput}
-                  placeholder="Add a tag and press enter"
-                  placeholderTextColor={COLORS.mutedText}
-                  value={tagDraft}
-                  onChangeText={setTagDraft}
-                  onSubmitEditing={addTag}
-                  autoCapitalize="none"
-                  returnKeyType="done"
-                  maxLength={32}
-                />
-              </View>
+              </FieldLabel>
+              <Input
+                className={FIELD}
+                placeholder="Add a tag and press enter"
+                placeholderTextColor={COLORS.mutedText}
+                value={tagDraft}
+                onChangeText={setTagDraft}
+                onSubmitEditing={addTag}
+                autoCapitalize="none"
+                returnKeyType="done"
+                maxLength={32}
+              />
 
               {tags.length > 0 && (
-                <View style={styles.tagsRow}>
+                <View className="mt-2.5 flex-row flex-wrap">
                   {tags.map((tag) => (
                     <TagPill key={tag} label={tag} onRemove={() => setTags(tags.filter((item) => item !== tag))} />
                   ))}
@@ -922,9 +1030,13 @@ export default function CreatePostScreen() {
             </>
           ) : null}
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error && (
+            <View className="mt-3.5 rounded-xl border border-[#E8C9C9] bg-[#FDF4F4] p-2.5">
+              <Text className="text-destructive text-xs">{error}</Text>
+            </View>
+          )}
 
-          <Text style={styles.footerNote}>
+          <Text className="text-muted-foreground mt-5 text-[11px] leading-4">
             {section === 'UNILEARN'
               ? `UniLearn posts are tagged with your department${department ? ` (${department.shortName})` : ''}. Photos can only be posted in UniLife.`
               : 'UniLife posts are seen by everyone at your university.'}
@@ -934,220 +1046,3 @@ export default function CreatePostScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: { flex: 1, alignItems: 'center', marginHorizontal: 8 },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  headerSection: { fontSize: 11, fontWeight: FONTS.bold as any, marginTop: 1 },
-  publishBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    minWidth: 72,
-    alignItems: 'center',
-  },
-  publishBtnDisabled: { opacity: 0.45 },
-  publishText: { color: COLORS.whiteText, fontWeight: FONTS.bold as any, fontSize: 13 },
-  scroll: { padding: 16, paddingBottom: 60 },
-  label: {
-    fontSize: 12,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.secondaryText,
-    marginBottom: 8,
-    marginTop: 14,
-    letterSpacing: 0.3,
-  },
-  typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  typeBtnAnnouncement: { backgroundColor: COLORS.facultyBlue, borderColor: COLORS.facultyBlue },
-  typeText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.primaryBrown },
-  typeTextActive: { color: COLORS.whiteText },
-  guidelines: {
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: COLORS.confessionSoft,
-    borderRadius: 12,
-    padding: 12,
-    marginTop: 14,
-  },
-  guidelinesText: { flex: 1, fontSize: 12, color: COLORS.confessionInk, lineHeight: 17 },
-  audienceRow: { gap: 8 },
-  audienceCard: {
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 12,
-    padding: 12,
-  },
-  audienceCardActive: { borderColor: COLORS.facultyBlue, backgroundColor: COLORS.facultyBlueSoft },
-  audienceTitle: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  audienceTitleActive: { color: COLORS.facultyBlue },
-  audienceHint: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 2 },
-  disabled: { opacity: 0.5 },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    padding: 3,
-    gap: 3,
-  },
-  segmentBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    minHeight: 40,
-    borderRadius: 10,
-  },
-  segmentText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.primaryBrown },
-  shapeIcon: { height: 16, borderWidth: 1.5, borderColor: COLORS.primaryBrown, borderRadius: 3 },
-  shapeIconActive: { borderColor: COLORS.whiteText },
-  photoFrame: {
-    width: '100%',
-    marginTop: 12,
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: COLORS.lightBeige,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-  },
-  photoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  photoEmptyText: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  photoHint: { fontSize: 11.5, color: COLORS.mutedText },
-  progressOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: 12,
-    backgroundColor: 'rgba(37,26,20,0.65)',
-  },
-  progressText: { color: COLORS.whiteText, fontSize: 12, fontWeight: FONTS.bold as any, marginBottom: 6 },
-  progressTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
-  progressFill: { height: 5, backgroundColor: COLORS.whiteText },
-  changePhoto: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 10 },
-  changePhotoText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.primaryBrown },
-  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  chipSpacing: { marginBottom: 8 },
-  timeRow: { paddingVertical: 2 },
-  clearLink: { fontSize: 12, color: COLORS.mutedText, marginTop: 8, textDecorationLine: 'underline' },
-  titleInput: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'ios' ? 14 : 10,
-    fontSize: 14,
-    color: COLORS.darkText,
-  },
-  contentInput: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 14,
-    color: COLORS.darkText,
-    minHeight: 160,
-    lineHeight: 20,
-  },
-  questionInput: { minHeight: 90 },
-  counter: { fontSize: 11, color: COLORS.mutedText, textAlign: 'right', marginTop: 5 },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-  },
-  stepBtn: { width: 42, height: 40, alignItems: 'center', justifyContent: 'center' },
-  stepValue: { minWidth: 36, textAlign: 'center', fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  twoCol: { flexDirection: 'row', gap: 12 },
-  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  correctToggle: { width: 26, alignItems: 'center' },
-  emptyCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.borderBeige },
-  optionInput: {
-    flex: 1,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
-    fontSize: 13.5,
-    color: COLORS.darkText,
-  },
-  optionInputCorrect: { borderColor: `${COLORS.successGreen}90` },
-  removeOption: { padding: 4 },
-  addOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.lightBeige,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  addOptionText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.primaryBrown },
-  hint: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 8, lineHeight: 16 },
-  tagInputRow: { flexDirection: 'row' },
-  tagInput: {
-    flex: 1,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
-    fontSize: 13,
-    color: COLORS.darkText,
-  },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
-  errorText: { fontSize: 12, color: COLORS.errorRed, marginTop: 14 },
-  footerNote: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    marginTop: 22,
-    lineHeight: 16,
-  },
-});

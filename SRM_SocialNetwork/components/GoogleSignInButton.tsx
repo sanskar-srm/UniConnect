@@ -1,8 +1,10 @@
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Platform, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Text } from '@/components/ui/text';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig } from '../hooks/useMeta';
 import { ApiError } from '../lib/api';
@@ -66,31 +68,29 @@ function GoogleAuthButton() {
 
   return (
     <View>
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or</Text>
-        <View style={styles.dividerLine} />
+      <View className="my-4 flex-row items-center">
+        <Separator className="flex-1" />
+        <Text className="text-muted-foreground mx-2.5 text-[11px]">or</Text>
+        <Separator className="flex-1" />
       </View>
 
-      <TouchableOpacity
-        style={[styles.googleBtn, (!request || busy) && styles.googleBtnDisabled]}
-        disabled={!request || busy}
+      <Button
+        variant="outline"
+        size="lg"
+        className="bg-card h-12 rounded-xl"
+        disabled={!request}
+        loading={busy}
         onPress={() => {
           setError(null);
           void promptAsync();
         }}
-        activeOpacity={0.85}
       >
-        {busy ? (
-          <ActivityIndicator size="small" color={COLORS.primaryDark} />
-        ) : (
-          <Text style={styles.googleBtnText}>Continue with Google</Text>
-        )}
-      </TouchableOpacity>
+        <Text className="text-sm font-bold">Continue with Google</Text>
+      </Button>
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && <Text className="text-destructive mt-2 text-center text-xs">{error}</Text>}
 
-      <Text style={styles.disclaimer}>
+      <Text className="text-muted-foreground mt-2.5 text-center text-[10px] leading-[14px]">
         Google is a sign-in method only - your university email still decides verification.
       </Text>
     </View>
@@ -109,7 +109,7 @@ export function GoogleSignInButton() {
 
   if (!PLATFORM_CLIENT_ID) {
     return (
-      <Text style={styles.configNote}>
+      <Text className="text-muted-foreground mt-3.5 text-center text-[11px] leading-4">
         Google sign-in is enabled on the server, but {MISSING_ID_ENV_VAR} is not set in the
         app .env.
       </Text>
@@ -118,35 +118,3 @@ export function GoogleSignInButton() {
 
   return <GoogleAuthButton />;
 }
-
-const styles = StyleSheet.create({
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.borderBeige },
-  dividerText: { fontSize: 11, color: COLORS.mutedText, marginHorizontal: 10 },
-  googleBtn: {
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingVertical: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.cardBackground,
-  },
-  googleBtnDisabled: { opacity: 0.5 },
-  googleBtnText: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  errorText: { fontSize: 12, color: '#B23A3A', marginTop: 8, textAlign: 'center' },
-  disclaimer: {
-    fontSize: 10,
-    color: COLORS.mutedText,
-    textAlign: 'center',
-    marginTop: 10,
-    lineHeight: 14,
-  },
-  configNote: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    textAlign: 'center',
-    marginTop: 14,
-    lineHeight: 16,
-  },
-});

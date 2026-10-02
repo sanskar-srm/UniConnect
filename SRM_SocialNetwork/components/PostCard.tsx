@@ -1,9 +1,12 @@
 import { useRouter } from 'expo-router';
 import { ChartNoAxesColumn, Hand, ListChecks, Megaphone, Trophy, UsersRound } from 'lucide-react-native';
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { memo } from 'react';
+import { Pressable, Share, View } from 'react-native';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { commentLabelFor } from '../constants/labels';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { usePostReaction } from '../hooks/useFeed';
 import { audienceLabel, categoryColor, categoryLabel, isVerified } from '../lib/format';
@@ -61,20 +64,24 @@ export const PostCard: React.FC<PostCardProps> = ({
   const body = (
     <>
       {post.type === 'IMAGE' ? <ImageBlock post={post} /> : null}
-      {post.title ? <Text style={styles.titleText}>{post.title}</Text> : null}
+      {post.title ? <Text className="mb-1 text-[15px] font-bold">{post.title}</Text> : null}
       {hasText && post.content.trim() ? (
-        <Text style={[styles.contentText, (post.poll || post.quiz) && styles.questionText]}>{post.content}</Text>
+        <Text
+          className={cn('mb-2.5 text-sm leading-5', (post.poll || post.quiz) && 'text-[14.5px] font-semibold')}
+        >
+          {post.content}
+        </Text>
       ) : null}
     </>
   );
 
   return (
-    <View style={[styles.cardContainer, isAnnouncement && styles.announcementCard]}>
+    <Card className={cn('mb-3.5 gap-0 rounded-2xl p-4', isAnnouncement && 'border-faculty-border')}>
       {isAnnouncement && post.audience ? (
-        <View style={styles.announcementBanner}>
+        <View className="bg-faculty-soft mb-3 flex-row items-center gap-1.5 rounded-xl px-2.5 py-1.5">
           <Megaphone size={14} color={COLORS.facultyBlue} />
-          <Text style={styles.announcementText}>Announcement</Text>
-          <Text style={styles.announcementAudience} numberOfLines={1}>
+          <Text className="text-faculty text-xs font-bold">Announcement</Text>
+          <Text className="text-faculty shrink text-xs" numberOfLines={1}>
             • For {audienceLabel(post.audience, post.audienceDepartment?.name).toLowerCase()}
           </Text>
         </View>
@@ -93,9 +100,11 @@ export const PostCard: React.FC<PostCardProps> = ({
       )}
 
       {kind ? (
-        <View style={styles.kindRow}>
+        <View className="mb-1.5 flex-row items-center gap-1.5">
           <kind.icon size={13} color={kind.color} />
-          <Text style={[styles.kindText, { color: kind.color }]}>{kind.label}</Text>
+          <Text className="text-[10.5px] font-bold uppercase tracking-[0.6px]" style={{ color: kind.color }}>
+            {kind.label}
+          </Text>
         </View>
       ) : null}
 
@@ -108,9 +117,9 @@ export const PostCard: React.FC<PostCardProps> = ({
           {body}
         </DoubleTapLike>
       ) : (
-        <TouchableOpacity activeOpacity={onPress ? 0.7 : 1} onPress={onPress} disabled={!onPress}>
+        <Pressable onPress={onPress} disabled={!onPress} className="active:opacity-70">
           {body}
-        </TouchableOpacity>
+        </Pressable>
       )}
 
       {post.poll ? <PollBlock post={post} canAnswer={canInteract} /> : null}
@@ -119,7 +128,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       {post.type === 'TEAM' || post.type === 'HACKATHON' ? <TeamBlock post={post} canInteract={canInteract} /> : null}
 
       {post.tags.length > 0 && (
-        <View style={styles.tagsRow}>
+        <View className="mb-1.5 flex-row flex-wrap">
           {post.tags.map((tag) => (
             <TagPill key={tag} label={tag} />
           ))}
@@ -140,7 +149,7 @@ export const PostCard: React.FC<PostCardProps> = ({
         {...(onDelete ? { onDelete } : {})}
         {...(deleting !== undefined ? { deleting } : {})}
       />
-    </View>
+    </Card>
   );
 };
 
@@ -160,53 +169,33 @@ export function shareMessage(post: Post): string {
   return `${who} on UniConnect:\n\n${text}`.trim();
 }
 
-const styles = StyleSheet.create({
-  cardContainer: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  announcementCard: { borderColor: COLORS.facultyBlueBorder },
-  announcementBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.facultyBlueSoft,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 12,
-  },
-  announcementText: { fontSize: 12, fontWeight: FONTS.bold as any, color: COLORS.facultyBlue },
-  announcementAudience: { flexShrink: 1, fontSize: 12, color: COLORS.facultyBlue },
-  kindRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 },
-  kindText: {
-    fontSize: 10.5,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.grantText,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  titleText: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginBottom: 4,
-  },
-  contentText: {
-    fontSize: 14,
-    color: COLORS.darkText,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  questionText: { fontWeight: FONTS.semibold as any, fontSize: 14.5 },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 },
+/**
+ * A PostCard for feed lists, memoized on the post object. The query cache keeps unchanged
+ * posts by reference across refetches and reactions, so a refresh or a like re-renders only
+ * the card that changed - not every card on screen. Pass stable (useCallback) handlers.
+ */
+export const FeedPostCard = memo(function FeedPostCard({
+  post,
+  onOpen,
+  onDelete,
+  deleting = false,
+  authorLink = true,
+}: {
+  post: Post;
+  onOpen: (post: Post) => void;
+  /** Shown on the viewer's own posts only. */
+  onDelete?: (postId: string) => void;
+  deleting?: boolean;
+  authorLink?: boolean;
+}) {
+  return (
+    <PostCard
+      post={post}
+      authorLink={authorLink}
+      onComment={() => onOpen(post)}
+      onPress={() => onOpen(post)}
+      onShare={() => void Share.share({ title: post.title ?? 'UniConnect Post', message: shareMessage(post) })}
+      {...(onDelete && post.viewer.isAuthor ? { onDelete: () => onDelete(post.id), deleting } : {})}
+    />
+  );
 });

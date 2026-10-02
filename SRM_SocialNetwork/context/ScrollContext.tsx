@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useRef, useCallback, useMemo } from 'react';
 import { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { useSharedValue, withTiming, Easing, SharedValue } from 'react-native-reanimated';
 
@@ -88,19 +88,12 @@ export const ScrollProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [handleScroll]
   );
 
-  return (
-    <ScrollContext.Provider
-      value={{
-        collapseProgress,
-        handleScroll,
-        onScrollHandler,
-        expandNavbar,
-        collapseNavbar,
-      }}
-    >
-      {children}
-    </ScrollContext.Provider>
+  const value = useMemo(
+    () => ({ collapseProgress, handleScroll, onScrollHandler, expandNavbar, collapseNavbar }),
+    [collapseProgress, handleScroll, onScrollHandler, expandNavbar, collapseNavbar],
   );
+
+  return <ScrollContext.Provider value={value}>{children}</ScrollContext.Provider>;
 };
 
 export const useNavbarScroll = () => {

@@ -1,35 +1,23 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  ArrowLeft,
-  BadgeCheck,
-  Check,
-  Clock,
-  MessageCircle,
-  Send,
-  ShieldAlert,
-  X,
-} from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Platform,
-  RefreshControl,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { BadgeCheck, Check, Clock, MessageCircle, Send, ShieldAlert, X } from 'lucide-react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
 import { Avatar } from '../../components/Avatar';
 import { FacultyBadge } from '../../components/FacultyBadge';
+import { ScreenHeader } from '../../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { useRevealFocusedInput } from '../../components/KeyboardAwareScrollView';
-import { PostCard, shareMessage } from '../../components/PostCard';
-import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
-import { COLORS, FONTS } from '../../constants/theme';
+import { ProfileCardSkeleton } from '../../components/ListSkeletons';
+import { FeedPostCard } from '../../components/PostCard';
+import { LoadMoreSkeleton, PostCardSkeleton } from '../../components/PostSkeletons';
+import { EmptyState, ErrorState } from '../../components/StateViews';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import {
   useAcceptMessageRequest,
@@ -65,43 +53,29 @@ export default function UserProfileScreen() {
   }, [isSelf, router]);
 
   const postsQuery = useFeed({ authorId: id ?? null, section: 'ALL', live: false });
+  const openPost = useCallback(
+    (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
+    [router],
+  );
   // The message-request composer sits in the list header; keep it above the keyboard.
   const { ref: listRef, scrollProps } = useRevealFocusedInput();
 
   if (isSelf) return null;
 
   const renderPost = ({ item }: { item: Post }) => (
-    <PostCard
-      post={item}
-      authorLink={false}
-      onComment={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
-      onPress={() => router.push({ pathname: '/comments', params: { postId: item.id } })}
-      onShare={() =>
-        void Share.share({ message: shareMessage(item) })
-      }
-    />
+    <FeedPostCard post={item} authorLink={false} onOpen={openPost} />
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {profile ? displayName(profile.user) : 'Profile'}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader title={profile ? displayName(profile.user) : 'Profile'} onBack={() => router.back()} />
 
       <KeyboardAvoidingWrapper keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         {profileQuery.isLoading ? (
-          <LoadingState label="Loading profile..." />
+          <View className="p-4">
+            <ProfileCardSkeleton ownActions={false} messageButton />
+            <PostCardSkeleton />
+          </View>
         ) : profileQuery.isError || !profile ? (
           <ErrorState error={profileQuery.error} onRetry={() => void profileQuery.refetch()} />
         ) : (
@@ -111,7 +85,7 @@ export default function UserProfileScreen() {
             data={postsQuery.posts}
             keyExtractor={(item) => item.id}
             renderItem={renderPost}
-            contentContainerStyle={styles.listContent}
+            contentContainerClassName="p-4 pb-10"
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -132,12 +106,12 @@ export default function UserProfileScreen() {
               <View>
                 <ProfileCard profile={profile} />
                 <MessageAction profile={profile} autoCompose={compose === '1'} />
-                <Text style={styles.sectionTitle}>Posts</Text>
+                <Text className="mb-3 text-[15px] font-bold">Posts</Text>
               </View>
             }
             ListEmptyComponent={
               postsQuery.isLoading ? (
-                <LoadingState label="Loading posts..." />
+                <PostCardSkeleton />
               ) : postsQuery.isError ? (
                 <ErrorState error={postsQuery.error} onRetry={() => void postsQuery.refetch()} />
               ) : (
@@ -147,11 +121,7 @@ export default function UserProfileScreen() {
                 />
               )
             }
-            ListFooterComponent={
-              postsQuery.isFetchingNextPage ? (
-                <ActivityIndicator style={{ marginVertical: 18 }} color={COLORS.accentOrange} />
-              ) : null
-            }
+            ListFooterComponent={postsQuery.isFetchingNextPage ? <LoadMoreSkeleton /> : null}
           />
         )}
       </KeyboardAvoidingWrapper>
@@ -164,19 +134,21 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
   const verified = isVerified(user.verificationStatus);
 
   return (
-    <View style={styles.profileCard}>
+    <Card className="mb-3 gap-0 rounded-3xl p-[18px]">
       <Avatar name={user.fullName} uri={user.avatarUrl} size={68} role={user.role} />
 
-      <View style={styles.nameRow}>
-        <Text style={styles.name}>{displayName(user)}</Text>
+      <View className="mt-3 flex-row flex-wrap items-center gap-y-1">
+        <Text className="mr-1.5 text-[19px] font-bold">{displayName(user)}</Text>
         {verified && <BadgeCheck size={17} color={COLORS.accentOrange} fill={COLORS.accentOrange} />}
         <FacultyBadge role={user.role} size="md" />
       </View>
-      <Text style={styles.statusLine}>{verificationLabel(user.verificationStatus)}</Text>
+      <Text className="text-muted-foreground mt-1 text-xs">{verificationLabel(user.verificationStatus)}</Text>
 
-      {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
+      {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-[#5E4B40]">{user.bio}</Text> : null}
 
-      <View style={styles.metaGrid}>
+      <Separator className="bg-border/60 my-4" />
+
+      <View className="flex-row flex-wrap">
         <MetaItem label="Role" value={roleLabel(user.role)} />
         <MetaItem label="University" value={user.university.shortName ?? user.university.name ?? '-'} />
         <MetaItem label="Department" value={user.department?.name ?? user.department?.shortName ?? 'Not set'} />
@@ -191,17 +163,30 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
           value={new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
         />
       </View>
-    </View>
+    </Card>
   );
 }
 
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.metaItem}>
-      <Text style={styles.metaLabel}>{label}</Text>
-      <Text style={styles.metaValue} numberOfLines={1}>
+    <View className="mb-3 w-1/2 pr-2">
+      <Text className="text-muted-foreground text-[9.5px] font-bold uppercase tracking-[0.6px]">{label}</Text>
+      <Text className="mt-0.5 text-[13px] font-semibold" numberOfLines={1}>
         {value}
       </Text>
+    </View>
+  );
+}
+
+/** A tinted notice card for the relationship states that have nothing to press. */
+function StateCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <View className="mb-5 rounded-2xl border border-[#F5DCA8] bg-[#FCEFD9] p-3.5">
+      <View className="flex-row items-center gap-1.5">
+        {icon}
+        <Text className="text-[13.5px] font-bold text-[#6E390A]">{title}</Text>
+      </View>
+      <Text className="mt-1.5 text-[12.5px] leading-[18px] text-[#6E390A]">{children}</Text>
     </View>
   );
 }
@@ -230,46 +215,31 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
   const openChat = (conversationId: string) =>
     router.push({ pathname: '/chat/[id]', params: { id: conversationId } });
 
+  const messageButton = (onPress: () => void) => (
+    <Button size="lg" className="mb-5 h-12 rounded-2xl" onPress={onPress}>
+      <MessageCircle size={16} color={COLORS.whiteText} />
+      <Text className="font-bold">Message</Text>
+    </Button>
+  );
+
   if (relationship.status === 'conversation') {
-    return (
-      <TouchableOpacity
-        style={styles.primaryBtn}
-        activeOpacity={0.85}
-        onPress={() => openChat(relationship.conversationId)}
-        accessibilityRole="button"
-      >
-        <MessageCircle size={16} color={COLORS.whiteText} />
-        <Text style={styles.primaryBtnText}>Message</Text>
-      </TouchableOpacity>
-    );
+    return messageButton(() => openChat(relationship.conversationId));
   }
 
   if (relationship.status === 'request_sent') {
     return (
-      <View style={styles.stateCard}>
-        <View style={styles.stateHeader}>
-          <Clock size={15} color={COLORS.grantText} />
-          <Text style={styles.stateTitle}>Request sent</Text>
-        </View>
-        <Text style={styles.stateBody}>
-          {name} will see your message in their requests. You can chat once they accept.
-        </Text>
-      </View>
+      <StateCard icon={<Clock size={15} color={COLORS.grantText} />} title="Request sent">
+        {name} will see your message in their requests. You can chat once they accept.
+      </StateCard>
     );
   }
 
   if (relationship.status === 'request_declined') {
     return (
-      <View style={styles.stateCard}>
-        <View style={styles.stateHeader}>
-          <ShieldAlert size={15} color={COLORS.grantText} />
-          <Text style={styles.stateTitle}>Request declined</Text>
-        </View>
-        <Text style={styles.stateBody}>
-          {name} declined your earlier request. You can ask again after{' '}
-          {new Date(relationship.retryAfter).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.
-        </Text>
-      </View>
+      <StateCard icon={<ShieldAlert size={15} color={COLORS.grantText} />} title="Request declined">
+        {name} declined your earlier request. You can ask again after{' '}
+        {new Date(relationship.retryAfter).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.
+      </StateCard>
     );
   }
 
@@ -278,19 +248,21 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
     const busy = accept.isPending || reject.isPending;
 
     return (
-      <View style={styles.requestCard}>
-        <Text style={styles.requestLabel}>
+      <Card className="mb-5 gap-0 rounded-2xl p-3.5">
+        <Text className="text-muted-foreground text-[11.5px] font-semibold">
           {name} wants to message you • {timeAgo(request.createdAt)}
         </Text>
-        <Text style={styles.requestMessage}>{request.initialMessage}</Text>
+        <Text className="mt-2 text-sm leading-5">{request.initialMessage}</Text>
 
-        {error && <Text style={styles.errorText}>{error}</Text>}
+        {error && <Text className="text-destructive mt-2 text-xs">{error}</Text>}
 
-        <View style={styles.requestActions}>
-          <TouchableOpacity
-            style={[styles.rejectBtn, busy && styles.disabled]}
+        <View className="mt-3.5 flex-row justify-end gap-2.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="border-border min-w-[92px] border"
             disabled={busy}
-            activeOpacity={0.85}
+            loading={reject.isPending}
             onPress={() => {
               setError(null);
               reject.mutate(request.id, {
@@ -299,19 +271,14 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
               });
             }}
           >
-            {reject.isPending ? (
-              <ActivityIndicator size="small" color={COLORS.secondaryText} />
-            ) : (
-              <>
-                <X size={15} color={COLORS.secondaryText} />
-                <Text style={styles.rejectText}>Reject</Text>
-              </>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.acceptBtn, busy && styles.disabled]}
+            <X size={15} color={COLORS.secondaryText} />
+            <Text className="text-[12.5px] font-bold text-[#5E4B40]">Reject</Text>
+          </Button>
+          <Button
+            size="sm"
+            className="min-w-[92px]"
             disabled={busy}
-            activeOpacity={0.85}
+            loading={accept.isPending}
             onPress={() => {
               setError(null);
               accept.mutate(request.id, {
@@ -321,17 +288,11 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
               });
             }}
           >
-            {accept.isPending ? (
-              <ActivityIndicator size="small" color={COLORS.whiteText} />
-            ) : (
-              <>
-                <Check size={15} color={COLORS.whiteText} />
-                <Text style={styles.acceptText}>Accept</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            <Check size={15} color={COLORS.whiteText} />
+            <Text className="text-[12.5px] font-bold">Accept</Text>
+          </Button>
         </View>
-      </View>
+      </Card>
     );
   }
 
@@ -340,31 +301,13 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
   // status === 'none'
   if (!canMessage) {
     return (
-      <View style={styles.stateCard}>
-        <View style={styles.stateHeader}>
-          <ShieldAlert size={15} color={COLORS.grantText} />
-          <Text style={styles.stateTitle}>Messaging unavailable</Text>
-        </View>
-        <Text style={styles.stateBody}>
-          Messaging is open between verified university members only.
-        </Text>
-      </View>
+      <StateCard icon={<ShieldAlert size={15} color={COLORS.grantText} />} title="Messaging unavailable">
+        Messaging is open between verified university members only.
+      </StateCard>
     );
   }
 
-  if (!composing) {
-    return (
-      <TouchableOpacity
-        style={styles.primaryBtn}
-        activeOpacity={0.85}
-        onPress={() => setComposing(true)}
-        accessibilityRole="button"
-      >
-        <MessageCircle size={16} color={COLORS.whiteText} />
-        <Text style={styles.primaryBtnText}>Message</Text>
-      </TouchableOpacity>
-    );
-  }
+  if (!composing) return messageButton(() => setComposing(true));
 
   const sendRequest = () => {
     const message = draft.trim();
@@ -379,193 +322,42 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
           // Someone else's action got there first: go where the server says instead.
           if (result.outcome === 'conversation_exists') openChat(result.conversationId);
         },
-        onError: (caught) =>
-          setError(caught instanceof ApiError ? caught.message : 'Could not send the request.'),
+        onError: (caught) => setError(caught instanceof ApiError ? caught.message : 'Could not send the request.'),
       },
     );
   };
 
   return (
-    <View style={styles.composeCard}>
-      <Text style={styles.composeTitle}>Send {name} a message request</Text>
-      <Text style={styles.composeHint}>
+    <Card className="mb-5 gap-0 rounded-2xl p-3.5">
+      <Text className="text-sm font-bold">Send {name} a message request</Text>
+      <Text className="text-muted-foreground mt-1 text-xs leading-[17px]">
         Your first message goes to their requests. Once they accept, you can chat freely.
       </Text>
-      <TextInput
-        style={styles.composeInput}
+      <Textarea
+        className="mt-3 max-h-40 min-h-20 rounded-xl bg-[#FCFAF7] text-[13.5px]"
         placeholder={`Hi ${name}, ...`}
         placeholderTextColor={COLORS.mutedText}
         value={draft}
         onChangeText={setDraft}
-        multiline
         maxLength={1000}
         autoFocus={autoCompose}
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
-      <View style={styles.composeActions}>
-        <TouchableOpacity onPress={() => setComposing(false)} style={styles.cancelBtn} activeOpacity={0.85}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+      {error && <Text className="text-destructive mt-2 text-xs">{error}</Text>}
+      <View className="mt-3 flex-row justify-end gap-2.5">
+        <Button variant="ghost" size="sm" onPress={() => setComposing(false)}>
+          <Text className="text-muted-foreground text-[12.5px] font-bold">Cancel</Text>
+        </Button>
+        <Button
+          size="sm"
+          className="min-w-[92px]"
           onPress={sendRequest}
-          disabled={!draft.trim() || createRequest.isPending}
-          style={[styles.acceptBtn, (!draft.trim() || createRequest.isPending) && styles.disabled]}
-          activeOpacity={0.85}
+          disabled={!draft.trim()}
+          loading={createRequest.isPending}
         >
-          {createRequest.isPending ? (
-            <ActivityIndicator size="small" color={COLORS.whiteText} />
-          ) : (
-            <>
-              <Send size={14} color={COLORS.whiteText} />
-              <Text style={styles.acceptText}>Send request</Text>
-            </>
-          )}
-        </TouchableOpacity>
+          <Send size={14} color={COLORS.whiteText} />
+          <Text className="text-[12.5px] font-bold">Send request</Text>
+        </Button>
       </View>
-    </View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: 8,
-  },
-  listContent: { padding: 16, paddingBottom: 40 },
-  profileCard: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    padding: 18,
-    marginBottom: 12,
-  },
-  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 12, rowGap: 4 },
-  name: { fontSize: 19, fontWeight: FONTS.bold as any, color: COLORS.darkText, marginRight: 6 },
-  statusLine: { fontSize: 12, color: COLORS.mutedText, marginTop: 3 },
-  bio: { fontSize: 13, color: COLORS.secondaryText, marginTop: 10, lineHeight: 19 },
-  metaGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16 },
-  metaItem: { width: '50%', marginBottom: 12, paddingRight: 8 },
-  metaLabel: {
-    fontSize: 9.5,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  metaValue: { fontSize: 13, color: COLORS.darkText, fontWeight: FONTS.semibold as any, marginTop: 2 },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.primaryBrown,
-    borderRadius: 14,
-    paddingVertical: 13,
-    marginBottom: 20,
-  },
-  primaryBtnText: { color: COLORS.whiteText, fontSize: 14, fontWeight: FONTS.bold as any },
-  stateCard: {
-    backgroundColor: COLORS.subCardBackground,
-    borderWidth: 1,
-    borderColor: '#F5DCA8',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 20,
-  },
-  stateHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stateTitle: { fontSize: 13.5, fontWeight: FONTS.bold as any, color: COLORS.grantText },
-  stateBody: { fontSize: 12.5, color: COLORS.grantText, marginTop: 6, lineHeight: 18 },
-  requestCard: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 20,
-  },
-  requestLabel: { fontSize: 11.5, color: COLORS.mutedText, fontWeight: FONTS.semibold as any },
-  requestMessage: { fontSize: 14, color: COLORS.darkText, marginTop: 8, lineHeight: 20 },
-  requestActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 14 },
-  rejectBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.lightBeige,
-    minWidth: 92,
-    justifyContent: 'center',
-  },
-  rejectText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.secondaryText },
-  acceptBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryBrown,
-    minWidth: 92,
-    justifyContent: 'center',
-  },
-  acceptText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.whiteText },
-  disabled: { opacity: 0.45 },
-  composeCard: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 20,
-  },
-  composeTitle: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  composeHint: { fontSize: 12, color: COLORS.mutedText, marginTop: 4, lineHeight: 17 },
-  composeInput: {
-    marginTop: 12,
-    minHeight: 80,
-    maxHeight: 160,
-    backgroundColor: '#FCFAF7',
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13.5,
-    color: COLORS.darkText,
-    textAlignVertical: 'top',
-  },
-  composeActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 12 },
-  cancelBtn: { paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' },
-  cancelText: { fontSize: 12.5, fontWeight: FONTS.bold as any, color: COLORS.mutedText },
-  errorText: { fontSize: 12, color: '#B23A3A', marginTop: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText, marginBottom: 12 },
-});

@@ -1,5 +1,5 @@
 import { Heart } from 'lucide-react-native';
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -13,6 +13,8 @@ import { COLORS } from '../constants/theme';
 
 /** Two taps closer together than this are a double tap. */
 const DOUBLE_TAP_MS = 280;
+/** Longest burst (spring + hold + fade) plus slack; the heart unmounts after this. */
+const BURST_MS = 800;
 
 interface DoubleTapLikeProps {
   children: React.ReactNode;
@@ -39,17 +41,29 @@ export function DoubleTapLike({ children, onLike, onPress, style, accessibilityL
   const reduceMotion = useReducedMotion();
   const lastTap = useRef(0);
   const singleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The 84px SVG heart is only mounted during a burst: a feed of cards would otherwise keep
+  // one invisible heart per card in the view tree the whole time.
+  const [showHeart, setShowHeart] = useState(false);
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
   useEffect(
     () => () => {
       if (singleTimer.current) clearTimeout(singleTimer.current);
+      if (burstTimer.current) clearTimeout(burstTimer.current);
     },
     [],
   );
 
   const burst = useCallback(() => {
+    setShowHeart(true);
+    if (burstTimer.current) clearTimeout(burstTimer.current);
+    burstTimer.current = setTimeout(() => {
+      burstTimer.current = null;
+      setShowHeart(false);
+    }, BURST_MS);
+
     if (reduceMotion) {
       scale.value = 1;
       opacity.value = withSequence(withTiming(0.9, { duration: 80 }), withTiming(0, { duration: 420 }));
@@ -110,11 +124,13 @@ export function DoubleTapLike({ children, onLike, onPress, style, accessibilityL
       }}
     >
       {children}
-      <View pointerEvents="none" style={styles.overlay}>
-        <Animated.View style={heartStyle}>
-          <Heart size={84} color={COLORS.whiteText} fill={COLORS.likeRed} strokeWidth={1.5} />
-        </Animated.View>
-      </View>
+      {showHeart ? (
+        <View pointerEvents="none" style={styles.overlay}>
+          <Animated.View style={heartStyle}>
+            <Heart size={84} color={COLORS.whiteText} fill={COLORS.likeRed} strokeWidth={1.5} />
+          </Animated.View>
+        </View>
+      ) : null}
     </Pressable>
   );
 }

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Text } from '@/components/ui/text';
+import { COLORS } from '../constants/theme';
 import { initials, isFaculty } from '../lib/format';
 import type { UserRole } from '../types';
 
@@ -12,51 +13,29 @@ interface AvatarProps {
   role?: UserRole | null;
 }
 
-/** The API makes avatarUrl nullable, so initials are the default, not a stock photo. */
+/**
+ * The API makes avatarUrl nullable, so initials are the default, not a stock photo. Initials
+ * also show while the photo loads and if it fails to load.
+ */
 export const Avatar: React.FC<AvatarProps> = ({ name, uri, size = 44, role }) => {
   const faculty = isFaculty(role);
-  const dimensions = {
-    width: size,
-    height: size,
-    borderRadius: size / 2,
-  };
   // The ring scales with the avatar so it stays visible at 28px and is not heavy at 88px.
   const ring = faculty
     ? { borderColor: COLORS.facultyBlue, borderWidth: size >= 60 ? 3 : size >= 36 ? 2.5 : 2 }
-    : null;
-
-  if (uri) {
-    return (
-      <Image
-        source={{ uri }}
-        style={[styles.image, dimensions, ring]}
-        accessibilityLabel={faculty ? `${name}, faculty` : name}
-      />
-    );
-  }
+    : { borderColor: COLORS.borderBeige, borderWidth: 1.5 };
 
   return (
-    <View style={[styles.fallback, dimensions, ring]} accessibilityLabel={faculty ? `${name}, faculty` : name}>
-      <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{initials(name)}</Text>
-    </View>
+    <AvatarRoot
+      alt={faculty ? `${name}, faculty` : name}
+      className="bg-secondary"
+      style={[{ width: size, height: size, borderRadius: size / 2 }, ring]}
+    >
+      {uri ? <AvatarImage source={{ uri }} /> : null}
+      <AvatarFallback className="bg-secondary">
+        <Text className="text-primary font-bold" style={{ fontSize: size * 0.36 }}>
+          {initials(name)}
+        </Text>
+      </AvatarFallback>
+    </AvatarRoot>
   );
 };
-
-const styles = StyleSheet.create({
-  image: {
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.lightBeige,
-  },
-  fallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.lightBeige,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-  },
-  initials: {
-    color: COLORS.primaryBrown,
-    fontWeight: FONTS.bold as any,
-  },
-});

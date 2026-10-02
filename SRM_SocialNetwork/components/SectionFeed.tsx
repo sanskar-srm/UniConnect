@@ -1,25 +1,25 @@
 import { useRouter } from 'expo-router';
 import { Building2, Sparkles } from 'lucide-react-native';
-import React, { useCallback } from 'react';
+import React, { memo, useCallback } from 'react';
 import {
   FlatList,
+  Platform,
   RefreshControl,
+  Pressable,
   ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
 import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
-import { PostCard, shareMessage } from './PostCard';
+import { FeedPostCard } from './PostCard';
 import { FeedSkeleton, LoadMoreSkeleton } from './PostSkeletons';
 import { SECTION_META, sectionPanelId } from './SectionSwitcher';
 import { EmptyState, ErrorState } from './StateViews';
@@ -52,7 +52,7 @@ const EMPTY_COPY: Record<PostSection, { title: string; subtitle: string }> = {
  * department), its own scroll position and cache. Both halves stay mounted once opened, so
  * switching back keeps where you were without refetching.
  */
-export function SectionFeed({
+export const SectionFeed = memo(function SectionFeed({
   section,
   active,
   filter,
@@ -86,22 +86,14 @@ export function SectionFeed({
     [router],
   );
 
+  // `mutate` is stable; only the id being deleted changes, so only that card re-renders.
+  const removePost = deletePost.mutate;
+  const deletingId = deletePost.isPending ? deletePost.variables : undefined;
   const renderPost = useCallback(
     ({ item }: { item: Post }) => (
-      <PostCard
-        post={item}
-        onComment={() => openPost(item)}
-        onPress={() => openPost(item)}
-        onShare={() => void Share.share({ title: item.title ?? 'UniConnect Post', message: shareMessage(item) })}
-        {...(item.viewer.isAuthor
-          ? {
-              onDelete: () => deletePost.mutate(item.id),
-              deleting: deletePost.isPending && deletePost.variables === item.id,
-            }
-          : {})}
-      />
+      <FeedPostCard post={item} onOpen={openPost} onDelete={removePost} deleting={item.id === deletingId} />
     ),
-    [openPost, deletePost],
+    [openPost, removePost, deletingId],
   );
 
   const departmentChips: { key: DepartmentFilter; label: string }[] = [
@@ -121,11 +113,11 @@ export function SectionFeed({
   const header = (
     <View>
       {learn ? (
-        <View style={styles.deptBlock}>
+        <View className="-mx-4 mb-3">
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.deptRow}
+            contentContainerClassName="gap-2 px-4"
             accessibilityRole="radiogroup"
             accessibilityLabel="Department filter"
           >
@@ -133,9 +125,12 @@ export function SectionFeed({
               const selected =
                 chip.key === department || (chip.key === 'all' && department === 'mine' && !myDepartment);
               return (
-                <TouchableOpacity
+                <Pressable
                   key={chip.key}
-                  style={[styles.deptChip, selected && styles.deptChipOn]}
+                  className={cn(
+                    'min-h-[34px] flex-row items-center gap-1.5 rounded-full border px-3 active:opacity-80',
+                    selected ? 'bg-unilearn border-unilearn' : 'bg-card border-unilearn-border',
+                  )}
                   onPress={() => onDepartmentChange(chip.key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
@@ -143,34 +138,38 @@ export function SectionFeed({
                   {chip.key === 'mine' ? (
                     <Building2 size={13} color={selected ? COLORS.whiteText : COLORS.unilearn} />
                   ) : null}
-                  <Text style={[styles.deptText, selected && styles.deptTextOn]}>{chip.label}</Text>
-                </TouchableOpacity>
+                  <Text className={cn('text-[12.5px] font-semibold', selected ? 'text-white' : 'text-unilearn')}>
+                    {chip.label}
+                  </Text>
+                </Pressable>
               );
             })}
           </ScrollView>
           {!myDepartment ? (
-            <TouchableOpacity onPress={() => router.push('/edit-profile')} accessibilityRole="link">
-              <Text style={styles.deptPrompt}>
+            <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="link">
+              <Text className="text-unilearn mx-4 mt-2 text-[11.5px] underline">
                 Showing all departments. Add your department to your profile to see your own first.
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      <View style={styles.feedHeaderRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.feedTitle} numberOfLines={1}>
+      <View className="mb-3 flex-row items-center justify-between">
+        <View className="flex-1">
+          <Text className="text-base font-bold" numberOfLines={1}>
             {filtered ? describeFilter(filter) : learn ? departmentName : 'Across the university'}
           </Text>
           {filtered ? (
-            <TouchableOpacity onPress={onClearFilter} accessibilityRole="button">
-              <Text style={[styles.clearFilter, { color: SECTION_META[section].accent }]}>Clear filter</Text>
-            </TouchableOpacity>
+            <Pressable onPress={onClearFilter} accessibilityRole="button" className="active:opacity-70">
+              <Text className="mt-0.5 text-xs font-semibold" style={{ color: SECTION_META[section].accent }}>
+                Clear filter
+              </Text>
+            </Pressable>
           ) : null}
         </View>
         {posts.length > 0 ? (
-          <Text style={styles.feedCount}>
+          <Text className="text-muted-foreground text-xs font-medium">
             {posts.length}
             {feed.hasNextPage ? '+' : ''} posts
           </Text>
@@ -187,7 +186,12 @@ export function SectionFeed({
       renderItem={renderPost}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      contentContainerStyle={styles.listContent}
+      // Post cards are tall: a few fill the screen, so render small batches and a modest window.
+      initialNumToRender={4}
+      maxToRenderPerBatch={4}
+      windowSize={9}
+      removeClippedSubviews={Platform.OS === 'android'}
+      contentContainerClassName="p-4 pb-[110px] pt-3"
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -211,7 +215,7 @@ export function SectionFeed({
           <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />
         ) : (
           <EmptyState
-            icon={<Sparkles size={30} color={COLORS.mutedText} />}
+            icon={<Sparkles size={28} color={COLORS.mutedText} />}
             title={filtered ? 'Nothing matches this filter yet' : EMPTY_COPY[section].title}
             subtitle={
               filtered
@@ -227,46 +231,10 @@ export function SectionFeed({
         feed.isFetchingNextPage ? (
           <LoadMoreSkeleton />
         ) : posts.length > 0 && !feed.hasNextPage ? (
-          <Text style={styles.endOfFeed}>You are all caught up</Text>
+          <Text className="text-muted-foreground my-4 text-center text-xs">You are all caught up</Text>
         ) : null
       }
     />
   );
-}
-
-const styles = StyleSheet.create({
-  listContent: { padding: 16, paddingTop: 12, paddingBottom: 110 },
-  deptBlock: { marginBottom: 12, marginHorizontal: -16 },
-  deptRow: { paddingHorizontal: 16, gap: 8 },
-  deptChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: COLORS.unilearnBorder,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    minHeight: 34,
-  },
-  deptChipOn: { backgroundColor: COLORS.unilearn, borderColor: COLORS.unilearn },
-  deptText: { fontSize: 12.5, fontWeight: FONTS.semibold as any, color: COLORS.unilearn },
-  deptTextOn: { color: COLORS.whiteText },
-  deptPrompt: {
-    fontSize: 11.5,
-    color: COLORS.unilearn,
-    marginTop: 8,
-    marginHorizontal: 16,
-    textDecorationLine: 'underline',
-  },
-  feedHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  feedTitle: { fontSize: 16, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  clearFilter: { fontSize: 12, fontWeight: FONTS.semibold as any, marginTop: 2 },
-  feedCount: { fontSize: 12, color: COLORS.mutedText, fontWeight: FONTS.medium as any },
-  endOfFeed: { textAlign: 'center', fontSize: 12, color: COLORS.mutedText, marginVertical: 18 },
 });
+

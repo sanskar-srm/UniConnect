@@ -1,7 +1,10 @@
+import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import React from 'react';
-import { View, TextInput, StyleSheet, TouchableOpacity, Text } from 'react-native';
-import { Search, X, SlidersHorizontal } from 'lucide-react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Pressable, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { COLORS } from '../constants/theme';
 
 interface SearchBarProps {
   value: string;
@@ -19,83 +22,41 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   isFilterActive,
 }) => {
   return (
-    <View style={styles.container}>
-      <View style={styles.inputWrapper}>
-        <Search size={18} color={COLORS.mutedText} style={styles.searchIcon} />
-        <TextInput
+    <View className="mb-3 flex-row items-center gap-2">
+      <View className="flex-1 justify-center">
+        <View pointerEvents="none" className="absolute left-3 z-10">
+          <Search size={18} color={COLORS.mutedText} />
+        </View>
+        <Input
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={COLORS.mutedText}
-          style={styles.input}
+          className="bg-secondary h-11 rounded-xl pl-10 pr-9 text-[13px] font-medium shadow-none sm:h-11"
         />
         {value.length > 0 && (
-          <TouchableOpacity onPress={() => onChangeText('')} style={styles.clearBtn}>
+          <Pressable
+            onPress={() => onChangeText('')}
+            hitSlop={8}
+            accessibilityLabel="Clear search"
+            className="active:bg-border absolute right-3 rounded-full p-1"
+          >
             <X size={14} color={COLORS.mutedText} />
-          </TouchableOpacity>
+          </Pressable>
         )}
       </View>
 
       {onFilterPress && (
-        <TouchableOpacity
-          activeOpacity={0.8}
+        <Button
+          variant={isFilterActive ? 'default' : 'outline'}
+          size="icon"
           onPress={onFilterPress}
-          style={[styles.filterBtn, isFilterActive && styles.filterBtnActive]}
-          accessibilityRole="button"
           accessibilityLabel={isFilterActive ? 'Filter feed (filter on)' : 'Filter feed'}
+          className={cn('h-11 w-11 rounded-xl sm:h-11 sm:w-11', !isFilterActive && 'bg-secondary')}
         >
-          <SlidersHorizontal
-            size={18}
-            color={isFilterActive ? COLORS.whiteText : COLORS.primaryBrown}
-          />
-        </TouchableOpacity>
+          <SlidersHorizontal size={18} color={isFilterActive ? COLORS.whiteText : COLORS.primaryBrown} />
+        </Button>
       )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  inputWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.lightBeige,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  input: {
-    flex: 1,
-    fontSize: 13,
-    color: COLORS.darkText,
-    fontWeight: FONTS.medium as any,
-  },
-  clearBtn: {
-    padding: 4,
-  },
-  filterBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: COLORS.lightBeige,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
-  },
-  filterBtnActive: {
-    backgroundColor: COLORS.primaryBrown,
-    borderColor: COLORS.primaryDark,
-  },
-});

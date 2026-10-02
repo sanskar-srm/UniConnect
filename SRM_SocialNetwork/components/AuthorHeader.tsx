@@ -1,7 +1,9 @@
 import { BadgeCheck } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Pressable, View } from 'react-native';
+import { Badge } from '@/components/ui/badge';
+import { Text } from '@/components/ui/text';
+import { COLORS } from '../constants/theme';
 import { designationLabel, displayName, isVerified, roleLabel, timeAgo } from '../lib/format';
 import type { PostAuthor } from '../types';
 import { Avatar } from './Avatar';
@@ -25,88 +27,51 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
   const verified = isVerified(author.verificationStatus);
 
   return (
-    <TouchableOpacity
-      activeOpacity={onPress ? 0.7 : 1}
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={styles.container}
+      className="mb-2.5 flex-row items-center active:opacity-70"
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={onPress ? `Open ${displayName(author)}'s profile` : undefined}
     >
-      <View style={styles.avatarWrapper}>
+      <View className="relative mr-2.5">
         <Avatar name={author.fullName} uri={author.avatarUrl} size={44} role={author.role} />
         {verified && (
-          <View style={styles.verifiedBadgeContainer}>
+          <View className="absolute -bottom-0.5 -right-0.5 rounded-full bg-white">
             <BadgeCheck size={14} color="#FFFFFF" fill={COLORS.accentOrange} />
           </View>
         )}
       </View>
 
-      <View style={styles.infoContainer}>
-        <View style={styles.nameRow}>
-          <View style={styles.nameGroup}>
-            <Text style={styles.nameText} numberOfLines={1}>
+      <View className="flex-1">
+        <View className="flex-row items-center justify-between">
+          <View className="shrink flex-row items-center">
+            <Text className="shrink text-[15px] font-bold" numberOfLines={1}>
               {displayName(author)}
             </Text>
             <FacultyBadge role={author.role} />
           </View>
           {badgeLabel && (
-            <View
-              style={[
-                styles.badgePill,
-                { backgroundColor: `${badgeColor}20`, borderColor: `${badgeColor}50` },
-              ]}
+            <Badge
+              className="ml-1.5 px-2 py-0.5"
+              style={{ backgroundColor: `${badgeColor}20`, borderColor: `${badgeColor}50` }}
             >
-              <Text style={[styles.badgeText, { color: badgeColor }]}>{badgeLabel}</Text>
-            </View>
+              <Text className="text-[10px] font-bold" style={{ color: badgeColor }}>
+                {badgeLabel}
+              </Text>
+            </Badge>
           )}
         </View>
 
-        <Text style={styles.deptText} numberOfLines={1}>
+        <Text className="mt-px text-xs text-[#5E4B40]" numberOfLines={1}>
           {author.department?.shortName ?? 'No department'} •{' '}
-          <Text style={styles.roleText}>
+          <Text className="text-brand text-[10px] font-semibold">
             {(author.designation ? designationLabel(author.designation) : roleLabel(author.role)).toUpperCase()}
           </Text>
         </Text>
 
-        <Text style={styles.timeText}>{timeAgo(createdAt)}</Text>
+        <Text className="text-muted-foreground mt-px text-[11px]">{timeAgo(createdAt)}</Text>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  avatarWrapper: { position: 'relative', marginRight: 10 },
-  verifiedBadgeContainer: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-  },
-  infoContainer: { flex: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  nameGroup: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  nameText: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    flexShrink: 1,
-  },
-  badgePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginLeft: 6,
-  },
-  badgeText: { fontSize: 10, fontWeight: FONTS.bold as any },
-  deptText: { fontSize: 12, color: COLORS.secondaryText, marginTop: 1 },
-  roleText: {
-    color: COLORS.accentOrange,
-    fontWeight: FONTS.semibold as any,
-    fontSize: 10,
-  },
-  timeText: { fontSize: 11, color: COLORS.mutedText, marginTop: 1 },
-});

@@ -1,8 +1,10 @@
 import { X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../constants/theme';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { COLORS } from '../constants/theme';
 import { categoryLabel, postTypeLabel } from '../lib/format';
 import type { PostCategory, PostType } from '../types';
 import { FilterChip } from './FilterChip';
@@ -57,19 +59,28 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close filters" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
-        <View style={styles.handle} />
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Filter feed</Text>
-          <TouchableOpacity onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
+      <Pressable className="flex-1 bg-[#251A14]/35" onPress={onClose} accessibilityLabel="Close filters" />
+      <View
+        className="bg-background max-h-[80%] rounded-t-[22px] px-4 pt-2"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) + 8 }}
+      >
+        <View className="bg-border mb-2 h-1 w-10 self-center rounded-full" />
+        <View className="mb-1 flex-row items-center justify-between">
+          <Text className="text-base font-bold">Filter feed</Text>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onPress={onClose}
+            accessibilityLabel="Close"
+            className="bg-card h-[34px] w-[34px] rounded-full"
+          >
             <X size={18} color={COLORS.primaryDark} />
-          </TouchableOpacity>
+          </Button>
         </View>
 
-        <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
-          <Text style={styles.section}>Show</Text>
-          <View style={styles.chips}>
+        <ScrollView className="grow-0" contentContainerClassName="pb-2" showsVerticalScrollIndicator={false}>
+          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">Show</Text>
+          <View className="flex-row flex-wrap gap-y-2">
             <FilterChip label="All" isActive={draft.type === null} onPress={() => setDraft({ ...draft, type: null })} />
             {types.map((type) => (
               <FilterChip
@@ -81,8 +92,8 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
             ))}
           </View>
 
-          <Text style={styles.section}>Topic</Text>
-          <View style={styles.chips}>
+          <Text className="mb-2 mt-3.5 text-xs font-bold tracking-[0.3px] text-[#5E4B40]">Topic</Text>
+          <View className="flex-row flex-wrap gap-y-2">
             <FilterChip
               label="All topics"
               isActive={draft.category === null}
@@ -99,87 +110,26 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
           </View>
         </ScrollView>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={[styles.reset, !isFiltered(draft) && styles.resetDisabled]}
+        <View className="mt-3.5 flex-row gap-2.5">
+          <Button
+            variant="outline"
+            size="lg"
+            className="bg-card h-12 flex-1 rounded-2xl"
             onPress={() => setDraft(NO_FILTER)}
             disabled={!isFiltered(draft)}
-            accessibilityRole="button"
           >
-            <Text style={styles.resetText}>Reset</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.apply}
+            <Text className="font-bold text-[#5E4B40]">Reset</Text>
+          </Button>
+          <Button
+            size="lg"
+            className="h-12 flex-[2] rounded-2xl"
             onPress={() => onApply(draft)}
-            accessibilityRole="button"
             accessibilityLabel="Show results"
           >
-            <Text style={styles.applyText}>Show results</Text>
-          </TouchableOpacity>
+            <Text className="font-bold">Show results</Text>
+          </Button>
         </View>
       </View>
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(37,26,20,0.35)' },
-  sheet: {
-    backgroundColor: '#FAF7F2',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    maxHeight: '80%',
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.borderBeige,
-    marginBottom: 8,
-  },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  title: { fontSize: 16, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { flexGrow: 0 },
-  section: {
-    fontSize: 12,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.secondaryText,
-    marginTop: 14,
-    marginBottom: 8,
-    letterSpacing: 0.3,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  reset: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  resetDisabled: { opacity: 0.5 },
-  resetText: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.secondaryText },
-  apply: {
-    flex: 2,
-    backgroundColor: COLORS.primaryBrown,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  applyText: { fontSize: 14, fontWeight: FONTS.bold as any, color: COLORS.whiteText },
-});

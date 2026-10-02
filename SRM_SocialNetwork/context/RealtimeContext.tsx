@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { outbox, upsertMessage, type MessagePages } from '../lib/chatCache';
 import { queryKeys } from '../lib/queryClient';
@@ -101,7 +101,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [queryClient]);
 
-  return <RealtimeContext.Provider value={{ connected }}>{children}</RealtimeContext.Provider>;
+  const value = useMemo(() => ({ connected }), [connected]);
+  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;
 }
 
 /** False while the socket is down - chat queries fall back to polling in that case. */

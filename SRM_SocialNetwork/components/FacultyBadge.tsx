@@ -1,7 +1,8 @@
 import { GraduationCap } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { Badge } from '@/components/ui/badge';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { isFaculty } from '../lib/format';
 import type { UserRole } from '../types';
 
@@ -20,38 +21,17 @@ export const FacultyBadge: React.FC<FacultyBadgeProps> = ({ role, size = 'sm' })
   const medium = size === 'md';
 
   return (
-    <View style={[styles.badge, medium && styles.badgeMd]} accessibilityLabel="Faculty">
-      <GraduationCap size={medium ? 12 : 10} color={COLORS.whiteText} strokeWidth={2.4} />
-      <Text style={[styles.text, medium && styles.textMd]}>Faculty</Text>
-    </View>
+    <Badge
+      accessibilityLabel="Faculty"
+      className={cn(
+        'bg-faculty ml-1.5 border-transparent',
+        medium ? 'gap-1 px-2 py-0.5' : 'gap-0.5 px-1.5 py-px',
+      )}
+    >
+      <GraduationCap size={medium ? 12 : 10} color="#FFFFFF" strokeWidth={2.4} />
+      <Text className={cn('font-bold tracking-wide text-white', medium ? 'text-[11.5px]' : 'text-[9.5px]')}>
+        Faculty
+      </Text>
+    </Badge>
   );
 };
-
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: COLORS.facultyBlue,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    marginLeft: 5,
-    flexShrink: 0,
-  },
-  badgeMd: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 4,
-  },
-  text: {
-    color: COLORS.whiteText,
-    fontSize: 9.5,
-    fontWeight: FONTS.bold as any,
-    letterSpacing: 0.2,
-  },
-  textMd: {
-    fontSize: 11.5,
-  },
-});

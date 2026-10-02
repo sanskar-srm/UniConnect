@@ -1,7 +1,11 @@
+import '../global.css';
+import '../lib/nativewind-interop';
+import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
@@ -14,6 +18,14 @@ configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
   strict: false,
 });
+
+// The base route kept mounted behind modal screens (create-post, join-request, create-group).
+// Without it, reloading or deep-linking straight into a modal wipes the screen behind it, and the
+// modal mounts with no navigation context ("Couldn't find a navigation context"). Replaces the
+// removed `initialRouteName` stack prop.
+export const unstable_settings = {
+  anchor: '(tabs)',
+};
 
 function SplashGate() {
   return (
@@ -67,8 +79,8 @@ function RootNavigator() {
         name="create-post"
         options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
       />
-      <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="about" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="settings" options={{ animation: 'slide_from_left' }} />
+      <Stack.Screen name="about" options={{ animation: 'slide_from_left' }} />
       <Stack.Screen name="profile-setup" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
@@ -97,8 +109,14 @@ export default function RootLayout() {
       <AuthProvider>
         <RealtimeProvider>
           <SafeAreaProvider>
-            <StatusBar barStyle="dark-content" backgroundColor={COLORS.lightBeige} />
-            <RootNavigator />
+            {/* The app is edge-to-edge (safe-area insets are handled per screen), so the
+                provider must not pad for the system bars itself. */}
+            <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+              <StatusBar barStyle="dark-content" backgroundColor={COLORS.lightBeige} />
+              <RootNavigator />
+              {/* Dialogs and popovers from components/ui render here, above every screen. */}
+              <PortalHost />
+            </KeyboardProvider>
           </SafeAreaProvider>
         </RealtimeProvider>
       </AuthProvider>

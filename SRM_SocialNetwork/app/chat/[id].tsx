@@ -1,23 +1,19 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { AlertCircle, ArrowLeft, MessageCircle, Send, Users } from 'lucide-react-native';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { AlertCircle, MessageCircle, Send, Users } from 'lucide-react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/Avatar';
+import { BackButton } from '../../components/BackButton';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
-import { EmptyState, ErrorState, LoadingState } from '../../components/StateViews';
-import { COLORS, FONTS } from '../../constants/theme';
+import { ChatHeaderSkeleton, ChatMessagesSkeleton, LoadMoreRowSkeleton } from '../../components/ListSkeletons';
+import { EmptyState, ErrorState } from '../../components/StateViews';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import {
   useConversation,
@@ -49,6 +45,28 @@ interface Row {
   pending?: { clientId: string; status: 'sending' | 'failed' };
 }
 
+/**
+ * Confirmed messages keep their object identity in the cache when new ones arrive, so their
+ * rows can too - which is what lets the memoized MessageRow skip every untouched bubble.
+ */
+const confirmedRows = new WeakMap<ChatMessage, Row>();
+function confirmedRow(message: ChatMessage): Row {
+  let row = confirmedRows.get(message);
+  if (!row) {
+    row = {
+      key: message.id,
+      content: message.content,
+      createdAt: message.createdAt,
+      senderId: message.sender.id,
+      senderName: message.sender.fullName,
+      senderAvatar: message.sender.avatarUrl,
+      senderRole: message.sender.role,
+    };
+    confirmedRows.set(message, row);
+  }
+  return row;
+}
+
 export default function ChatScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -61,7 +79,6 @@ export default function ChatScreen() {
   const { send, retry, discard } = useSendMessage(conversationId);
   const markRead = useMarkConversationRead(conversationId);
 
-  const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
 
   const conversation = conversationQuery.data;
@@ -80,15 +97,7 @@ export default function ChatScreen() {
       senderRole: user?.role ?? null,
       pending: { clientId: item.clientId, status: item.status },
     }));
-    const confirmed: Row[] = messagesQuery.messages.map((message: ChatMessage) => ({
-      key: message.id,
-      content: message.content,
-      createdAt: message.createdAt,
-      senderId: message.sender.id,
-      senderName: message.sender.fullName,
-      senderAvatar: message.sender.avatarUrl,
-      senderRole: message.sender.role,
-    }));
+    const confirmed: Row[] = messagesQuery.messages.map(confirmedRow);
     return [...pending, ...confirmed];
   }, [outboxItems, messagesQuery.messages, user]);
 
@@ -122,17 +131,17 @@ export default function ChatScreen() {
     markIfNeeded();
   }, [markIfNeeded]);
 
-  const handleSend = () => {
-    const content = draft.trim();
-    if (!content) return;
-    setDraft('');
-    setSendError(null);
-    send(content).catch((error: unknown) => {
-      setSendError(error instanceof ApiError ? error.message : 'Message not sent.');
-    });
-  };
+  const handleSend = useCallback(
+    (content: string) => {
+      setSendError(null);
+      send(content).catch((error: unknown) => {
+        setSendError(error instanceof ApiError ? error.message : 'Message not sent.');
+      });
+    },
+    [send],
+  );
 
-  const handleFailedPress = (row: Row) => {
+  const handleFailedPress = useCallback((row: Row) => {
     if (!row.pending) return;
     const { clientId } = row.pending;
     Alert.alert('Message not sent', 'Try sending it again?', [
@@ -148,7 +157,7 @@ export default function ChatScreen() {
         },
       },
     ]);
-  };
+  }, [discard, retry]);
 
   const openDetails = () => {
     if (!conversation) return;
@@ -159,61 +168,27 @@ export default function ChatScreen() {
     }
   };
 
-  const renderRow = ({ item, index }: { item: Row; index: number }) => {
-    const mine = item.senderId === user?.id;
-    // The list is inverted: index + 1 is the message shown ABOVE this one.
-    const above = rows[index + 1];
-    const showDay = !above || !isSameCalendarDay(above.createdAt, item.createdAt);
-    const showSender = isGroup && !mine && (showDay || above?.senderId !== item.senderId);
-    const failed = item.pending?.status === 'failed';
-
-    return (
-      <View>
-        {showDay && (
-          <View style={styles.dayRow}>
-            <Text style={styles.dayText}>{messageDayLabel(item.createdAt)}</Text>
-          </View>
-        )}
-
-        <View style={[styles.messageRow, mine ? styles.rowMine : styles.rowTheirs]}>
-          {isGroup && !mine && (
-            <View style={styles.bubbleAvatar}>
-              {showSender ? (
-                <Avatar name={item.senderName} uri={item.senderAvatar} size={28} role={item.senderRole} />
-              ) : null}
-            </View>
-          )}
-
-          <TouchableOpacity
-            activeOpacity={failed ? 0.7 : 1}
-            disabled={!failed}
-            onPress={() => handleFailedPress(item)}
-            style={[
-              styles.bubble,
-              mine ? styles.bubbleMine : styles.bubbleTheirs,
-              item.pending?.status === 'sending' && styles.bubbleSending,
-              failed && styles.bubbleFailed,
-            ]}
-          >
-            {showSender && (
-              <View style={styles.senderRow}>
-                <Text style={styles.senderName}>{item.senderName}</Text>
-                <FacultyBadge role={item.senderRole} />
-              </View>
-            )}
-            <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{item.content}</Text>
-            <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>
-              {item.pending?.status === 'sending'
-                ? 'Sending...'
-                : failed
-                  ? 'Not sent - tap to retry'
-                  : messageTime(item.createdAt)}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
+  const myId = user?.id;
+  const renderRow = useCallback(
+    ({ item, index }: { item: Row; index: number }) => {
+      const mine = item.senderId === myId;
+      // The list is inverted: index + 1 is the message shown ABOVE this one.
+      const above = rows[index + 1];
+      const showDay = !above || !isSameCalendarDay(above.createdAt, item.createdAt);
+      const showSender = isGroup && !mine && (showDay || above?.senderId !== item.senderId);
+      return (
+        <MessageRow
+          item={item}
+          mine={mine}
+          isGroup={isGroup}
+          showDay={showDay}
+          showSender={showSender}
+          onFailedPress={handleFailedPress}
+        />
+      );
+    },
+    [rows, myId, isGroup, handleFailedPress],
+  );
 
   const title = isGroup ? (conversation?.name ?? 'Group') : (conversation?.otherUser?.fullName ?? '');
   const subtitle = isGroup
@@ -223,27 +198,19 @@ export default function ChatScreen() {
       : '';
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
+    <SafeAreaView className="bg-background flex-1">
+      <View className="bg-secondary border-border flex-row items-center border-b px-4 py-2.5">
+        <BackButton onPress={() => router.back()} />
 
         {conversation ? (
-          <TouchableOpacity
-            style={styles.headerIdentity}
-            activeOpacity={0.85}
+          <Pressable
+            className="ml-3 flex-1 flex-row items-center active:opacity-85"
             onPress={openDetails}
             accessibilityRole="button"
             accessibilityLabel={isGroup ? 'Group info' : `Open ${title}'s profile`}
           >
             {isGroup ? (
-              <View style={styles.groupAvatar}>
+              <View className="border-border h-[38px] w-[38px] items-center justify-center rounded-full border bg-[#EAE1D7]">
                 <Users size={17} color={COLORS.primaryDark} />
               </View>
             ) : (
@@ -254,28 +221,30 @@ export default function ChatScreen() {
                 role={conversation.otherUser?.role}
               />
             )}
-            <View style={styles.headerText}>
-              <View style={styles.headerTitleRow}>
-                <Text style={styles.headerTitle} numberOfLines={1}>
+            <View className="ml-2.5 flex-1">
+              <View className="flex-row items-center">
+                <Text className="shrink text-[15px] font-bold" numberOfLines={1}>
                   {title}
                 </Text>
                 {!isGroup && <FacultyBadge role={conversation.otherUser?.role} />}
               </View>
               {subtitle ? (
-                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                <Text className="text-muted-foreground mt-px text-[11.5px]" numberOfLines={1}>
                   {subtitle}
                 </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
+          </Pressable>
+        ) : conversationQuery.isLoading ? (
+          <ChatHeaderSkeleton />
         ) : (
-          <View style={styles.headerIdentity} />
+          <View className="ml-3 flex-1" />
         )}
       </View>
 
       <KeyboardAvoidingWrapper keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         {conversationQuery.isLoading ? (
-          <LoadingState label="Opening conversation..." />
+          <ChatMessagesSkeleton />
         ) : conversationQuery.isError ? (
           <ErrorState error={conversationQuery.error} onRetry={() => void conversationQuery.refetch()} />
         ) : messagesQuery.isError && rows.length === 0 ? (
@@ -286,7 +255,11 @@ export default function ChatScreen() {
             keyExtractor={(row) => row.key}
             renderItem={renderRow}
             inverted={rows.length > 0}
-            contentContainerStyle={styles.listContent}
+            initialNumToRender={15}
+            maxToRenderPerBatch={10}
+            windowSize={11}
+            removeClippedSubviews={Platform.OS === 'android'}
+            contentContainerClassName="grow px-3 py-3"
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onEndReachedThreshold={0.3}
@@ -296,13 +269,11 @@ export default function ChatScreen() {
               }
             }}
             ListFooterComponent={
-              messagesQuery.isFetchingNextPage ? (
-                <ActivityIndicator style={{ marginVertical: 14 }} color={COLORS.accentOrange} />
-              ) : null
+              messagesQuery.isFetchingNextPage ? <LoadMoreRowSkeleton /> : null
             }
             ListEmptyComponent={
               messagesQuery.isLoading ? (
-                <LoadingState label="Loading messages..." />
+                <ChatMessagesSkeleton group={isGroup} />
               ) : (
                 <EmptyState
                   icon={<MessageCircle size={28} color={COLORS.mutedText} />}
@@ -315,37 +286,20 @@ export default function ChatScreen() {
         )}
 
         {sendError && (
-          <View style={styles.errorBar}>
-            <AlertCircle size={13} color="#B23A3A" />
-            <Text style={styles.errorText}>{sendError}</Text>
+          <View className="flex-row items-center gap-1.5 px-4 pb-1.5">
+            <AlertCircle size={13} color={COLORS.errorRed} />
+            <Text className="text-destructive flex-1 text-xs">{sendError}</Text>
           </View>
         )}
 
         {conversation &&
           (canSend ? (
-            <View style={styles.composer}>
-              <TextInput
-                style={styles.composerInput}
-                placeholder="Write a message..."
-                placeholderTextColor={COLORS.mutedText}
-                value={draft}
-                onChangeText={setDraft}
-                multiline
-                maxLength={4000}
-              />
-              <TouchableOpacity
-                onPress={handleSend}
-                disabled={!draft.trim()}
-                style={[styles.sendBtn, !draft.trim() && styles.sendBtnDisabled]}
-                accessibilityRole="button"
-                accessibilityLabel="Send message"
-              >
-                <Send size={16} color={COLORS.whiteText} />
-              </TouchableOpacity>
-            </View>
+            <Composer onSend={handleSend} />
           ) : (
-            <View style={styles.lockedComposer}>
-              <Text style={styles.lockedText}>Sending messages needs a verified university email.</Text>
+            <View className="bg-card border-border border-t p-3.5">
+              <Text className="text-muted-foreground text-center text-xs">
+                Sending messages needs a verified university email.
+              </Text>
             </View>
           ))}
       </KeyboardAvoidingWrapper>
@@ -353,130 +307,110 @@ export default function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerIdentity: { flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 12 },
-  groupAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#EAE1D7',
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerText: { flex: 1, marginLeft: 10 },
-  headerTitleRow: { flexDirection: 'row', alignItems: 'center' },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText, flexShrink: 1 },
-  headerSubtitle: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 1 },
-  listContent: { paddingHorizontal: 12, paddingVertical: 12, flexGrow: 1 },
-  dayRow: { alignItems: 'center', marginVertical: 10 },
-  dayText: {
-    fontSize: 10.5,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.mutedText,
-    backgroundColor: COLORS.lightBeige,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  messageRow: { flexDirection: 'row', marginVertical: 3, alignItems: 'flex-end' },
-  rowMine: { justifyContent: 'flex-end' },
-  rowTheirs: { justifyContent: 'flex-start' },
-  bubbleAvatar: { width: 28, marginRight: 6 },
-  bubble: {
-    maxWidth: '78%',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 6,
-  },
-  bubbleMine: { backgroundColor: COLORS.primaryBrown, borderBottomRightRadius: 4 },
-  bubbleTheirs: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderBottomLeftRadius: 4,
-  },
-  bubbleSending: { opacity: 0.6 },
-  bubbleFailed: { backgroundColor: '#8C4A3A' },
-  senderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
-  senderName: {
-    fontSize: 11,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.accentOrange,
-  },
-  bubbleText: { fontSize: 14, color: COLORS.darkText, lineHeight: 19 },
-  bubbleTextMine: { color: COLORS.whiteText },
-  bubbleTime: { fontSize: 10, color: COLORS.mutedText, marginTop: 3, alignSelf: 'flex-end' },
-  bubbleTimeMine: { color: '#E9DCCF' },
-  errorBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingBottom: 6,
-  },
-  errorText: { fontSize: 12, color: '#B23A3A', flex: 1 },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: COLORS.cardBackground,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderBeige,
-  },
-  composerInput: {
-    flex: 1,
-    marginRight: 10,
-    maxHeight: 120,
-    minHeight: 40,
-    backgroundColor: '#FCFAF7',
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === 'ios' ? 11 : 8,
-    paddingBottom: Platform.OS === 'ios' ? 11 : 8,
-    fontSize: 13.5,
-    color: COLORS.darkText,
-  },
-  sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primaryBrown,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendBtnDisabled: { opacity: 0.4 },
-  lockedComposer: {
-    padding: 14,
-    backgroundColor: COLORS.cardBackground,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderBeige,
-  },
-  lockedText: { fontSize: 12, color: COLORS.mutedText, textAlign: 'center' },
+/**
+ * One bubble (with its day divider). Memoized: rows keep their object identity until their
+ * message changes, so new messages and outbox updates re-render only the rows they touch.
+ */
+const MessageRow = memo(function MessageRow({
+  item,
+  mine,
+  isGroup,
+  showDay,
+  showSender,
+  onFailedPress,
+}: {
+  item: Row;
+  mine: boolean;
+  isGroup: boolean;
+  showDay: boolean;
+  showSender: boolean;
+  onFailedPress: (row: Row) => void;
+}) {
+  const failed = item.pending?.status === 'failed';
+
+  return (
+    <View>
+      {showDay && (
+        <View className="my-2.5 items-center">
+          <Text className="bg-secondary text-muted-foreground overflow-hidden rounded-full px-2.5 py-0.5 text-[10.5px] font-bold">
+            {messageDayLabel(item.createdAt)}
+          </Text>
+        </View>
+      )}
+
+      <View className={cn('my-[3px] flex-row items-end', mine ? 'justify-end' : 'justify-start')}>
+        {isGroup && !mine && (
+          <View className="mr-1.5 w-7">
+            {showSender ? (
+              <Avatar name={item.senderName} uri={item.senderAvatar} size={28} role={item.senderRole} />
+            ) : null}
+          </View>
+        )}
+
+        <Pressable
+          disabled={!failed}
+          onPress={() => onFailedPress(item)}
+          className={cn(
+            // `active:` stays unconditional: adding a pseudo-class after mount makes css-interop
+            // remount the bubble (and crash in dev). It only shows while pressable, i.e. failed.
+            'max-w-[78%] rounded-2xl px-3 pb-1.5 pt-2 active:opacity-70',
+            mine ? 'bg-primary rounded-br-[4px]' : 'bg-card border-border rounded-bl-[4px] border',
+            item.pending?.status === 'sending' && 'opacity-60',
+            failed && 'bg-[#8C4A3A]',
+          )}
+        >
+          {showSender && (
+            <View className="mb-0.5 flex-row items-center">
+              <Text className="text-brand text-[11px] font-bold">{item.senderName}</Text>
+              <FacultyBadge role={item.senderRole} />
+            </View>
+          )}
+          <Text className={cn('text-sm leading-[19px]', mine && 'text-white')}>{item.content}</Text>
+          <Text className={cn('mt-[3px] self-end text-[10px]', mine ? 'text-[#E9DCCF]' : 'text-muted-foreground')}>
+            {item.pending?.status === 'sending'
+              ? 'Sending...'
+              : failed
+                ? 'Not sent - tap to retry'
+                : messageTime(item.createdAt)}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 });
+
+/** Owns the draft, so typing re-renders only the input - not the whole conversation. */
+function Composer({ onSend }: { onSend: (content: string) => void }) {
+  const [draft, setDraft] = useState('');
+
+  const submit = () => {
+    const content = draft.trim();
+    if (!content) return;
+    setDraft('');
+    onSend(content);
+  };
+
+  return (
+    <View className="bg-card border-border flex-row items-end gap-2.5 border-t px-3 py-2.5">
+      <Textarea
+        className="max-h-[120px] min-h-10 flex-1 rounded-[20px] bg-[#FCFAF7] px-3.5 text-[13.5px] shadow-none"
+        style={{ paddingTop: Platform.OS === 'ios' ? 11 : 8, paddingBottom: Platform.OS === 'ios' ? 11 : 8 }}
+        placeholder="Write a message..."
+        placeholderTextColor={COLORS.mutedText}
+        value={draft}
+        onChangeText={setDraft}
+        numberOfLines={5}
+        maxLength={4000}
+      />
+      <Button
+        size="icon"
+        onPress={submit}
+        disabled={!draft.trim()}
+        accessibilityLabel="Send message"
+        className="h-10 w-10 rounded-full sm:h-10 sm:w-10"
+      >
+        <Send size={16} color={COLORS.whiteText} />
+      </Button>
+    </View>
+  );
+}

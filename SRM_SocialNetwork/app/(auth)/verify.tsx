@@ -1,18 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, MailCheck } from 'lucide-react-native';
+import { MailCheck } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { BackButton } from '../../components/BackButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { COLORS, FONTS } from '../../constants/theme';
+import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
@@ -97,47 +94,41 @@ export default function VerifyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper dismissOnTouchOutside>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <ArrowLeft size={20} color={COLORS.primaryDark} />
-          </TouchableOpacity>
+        <View className="px-4 pt-2">
+          <BackButton onPress={() => router.back()} />
         </View>
 
-        <KeyboardAwareScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.iconBadge}>
+        <KeyboardAwareScrollView contentContainerClassName="grow items-center justify-center p-6">
+          <View className="bg-brand h-14 w-14 items-center justify-center rounded-[18px] shadow-lg shadow-black/15">
             <MailCheck size={26} color={COLORS.whiteText} />
           </View>
 
-          <Text style={styles.title}>{isSignup ? 'Confirm your email' : 'Welcome back'}</Text>
-          <Text style={styles.subtitle}>
+          <Text className="mt-3.5 text-xl font-bold">{isSignup ? 'Confirm your email' : 'Welcome back'}</Text>
+          <Text className="mt-1.5 text-center text-[13px] leading-5 text-[#5E4B40]">
             We sent a {codeLength}-digit code to{'\n'}
-            <Text style={styles.email}>{params.email}</Text>
+            <Text className="text-secondary-foreground text-[13px] font-bold">{params.email}</Text>
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={1}
-            onPress={() => inputRef.current?.focus()}
-            style={styles.boxesRow}
-          >
+          <Pressable onPress={() => inputRef.current?.focus()} className="mt-6 flex-row">
             {boxes.map((_, index) => (
               <View
                 key={index}
-                style={[
-                  styles.box,
-                  index === code.length && styles.boxActive,
-                  code[index] ? styles.boxFilled : null,
-                ]}
+                className={cn(
+                  'bg-card mx-1 h-[54px] w-11 items-center justify-center rounded-xl border-[1.5px]',
+                  code[index] ? 'border-primary' : index === code.length ? 'border-brand' : 'border-border',
+                  error && 'border-destructive/60',
+                )}
               >
-                <Text style={styles.boxText}>{code[index] ?? ''}</Text>
+                <Text className="text-xl font-bold">{code[index] ?? ''}</Text>
               </View>
             ))}
-          </TouchableOpacity>
+          </Pressable>
 
           <TextInput
             ref={inputRef}
-            style={styles.hiddenInput}
+            style={{ position: 'absolute', opacity: 0, height: 1, width: 1 }}
             value={code}
             onChangeText={handleChange}
             keyboardType="number-pad"
@@ -148,114 +139,29 @@ export default function VerifyScreen() {
             caretHidden
           />
 
-          {submitting && <ActivityIndicator color={COLORS.accentOrange} style={{ marginTop: 6 }} />}
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {submitting && <ActivityIndicator color={COLORS.accentOrange} style={{ marginTop: 14 }} />}
+          {error && <Text className="text-destructive mt-3.5 text-center text-xs">{error}</Text>}
 
           {devCode ? (
-            <TouchableOpacity style={styles.devCodeBanner} onPress={() => handleChange(devCode)}>
-              <Text style={styles.devCodeLabel}>DEV MODE - server returned the code</Text>
-              <Text style={styles.devCodeValue}>{devCode}</Text>
-              <Text style={styles.devCodeHint}>Tap to fill</Text>
-            </TouchableOpacity>
+            <Pressable
+              onPress={() => handleChange(devCode)}
+              className="mt-5 items-center rounded-xl border border-[#F5DCA8] bg-[#FCEFD9] px-5 py-2.5 active:opacity-80"
+            >
+              <Text className="text-[9px] font-bold tracking-[0.8px] text-[#6E390A]">
+                DEV MODE - server returned the code
+              </Text>
+              <Text className="mt-0.5 text-[22px] font-bold tracking-[6px] text-[#6E390A]">{devCode}</Text>
+              <Text className="text-muted-foreground mt-0.5 text-[10px]">Tap to fill</Text>
+            </Pressable>
           ) : null}
 
-          <TouchableOpacity
-            onPress={handleResend}
-            disabled={cooldown > 0 || resending}
-            style={styles.resendBtn}
-          >
-            <Text style={[styles.resendText, cooldown > 0 && styles.resendDisabled]}>
-              {resending
-                ? 'Sending...'
-                : cooldown > 0
-                  ? `Resend code in ${cooldown}s`
-                  : 'Resend code'}
+          <Button variant="ghost" className="mt-5 opacity-100" onPress={handleResend} disabled={cooldown > 0 || resending}>
+            <Text className={cn('text-[13px]', cooldown > 0 ? 'text-muted-foreground font-medium' : 'text-brand font-bold')}>
+              {resending ? 'Sending...' : cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
             </Text>
-          </TouchableOpacity>
+          </Button>
         </KeyboardAwareScrollView>
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: { paddingHorizontal: 16, paddingTop: 8 },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: COLORS.accentOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginTop: 14,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: COLORS.secondaryText,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 20,
-  },
-  email: { fontWeight: FONTS.bold as any, color: COLORS.primaryDark },
-  boxesRow: { flexDirection: 'row', marginTop: 26 },
-  box: {
-    width: 44,
-    height: 54,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    backgroundColor: COLORS.cardBackground,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 4,
-  },
-  boxActive: { borderColor: COLORS.accentOrange },
-  boxFilled: { borderColor: COLORS.primaryBrown },
-  boxText: { fontSize: 20, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  hiddenInput: { position: 'absolute', opacity: 0, height: 1, width: 1 },
-  errorText: { fontSize: 12, color: '#B23A3A', marginTop: 14, textAlign: 'center' },
-  devCodeBanner: {
-    marginTop: 22,
-    backgroundColor: COLORS.subCardBackground,
-    borderWidth: 1,
-    borderColor: '#F5DCA8',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-  },
-  devCodeLabel: {
-    fontSize: 9,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.grantText,
-    letterSpacing: 0.8,
-  },
-  devCodeValue: {
-    fontSize: 22,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.grantText,
-    letterSpacing: 6,
-    marginTop: 2,
-  },
-  devCodeHint: { fontSize: 10, color: COLORS.mutedText, marginTop: 2 },
-  resendBtn: { marginTop: 22, padding: 8 },
-  resendText: { fontSize: 13, fontWeight: FONTS.bold as any, color: COLORS.accentOrange },
-  resendDisabled: { color: COLORS.mutedText, fontWeight: FONTS.medium as any },
-});

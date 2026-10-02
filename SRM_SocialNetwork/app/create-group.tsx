@@ -1,20 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Check, X } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useAddGroupMembers, useConversation, useCreateGroup } from '../hooks/useChat';
 import { ApiError } from '../lib/api';
 import { firstName } from '../lib/format';
@@ -90,37 +87,29 @@ export default function CreateGroupScreen() {
       : `${selected.size} selected`;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{addMode ? 'Add people' : 'New group'}</Text>
-        <TouchableOpacity
-          onPress={submit}
-          disabled={!canSubmit}
-          style={[styles.submitBtn, !canSubmit && styles.submitDisabled]}
-          accessibilityRole="button"
-          accessibilityLabel={addMode ? 'Add selected people' : 'Create group'}
-        >
-          {pending ? (
-            <ActivityIndicator size="small" color={COLORS.whiteText} />
-          ) : (
-            <Text style={styles.submitText}>{addMode ? 'Add' : 'Create'}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader
+        title={addMode ? 'Add people' : 'New group'}
+        onBack={() => router.back()}
+        right={
+          <Button
+            size="sm"
+            onPress={submit}
+            disabled={!canSubmit && !pending}
+            loading={pending}
+            accessibilityLabel={addMode ? 'Add selected people' : 'Create group'}
+            className="h-9 min-w-16 rounded-full px-3.5"
+          >
+            <Text className="text-[13px] font-bold">{addMode ? 'Add' : 'Create'}</Text>
+          </Button>
+        }
+      />
 
       <KeyboardAvoidingWrapper>
-        <View style={styles.form}>
+        <View className="px-4 pt-3.5">
           {!addMode && (
-            <TextInput
-              style={styles.nameInput}
+            <Input
+              className="bg-card h-[46px] rounded-2xl px-3.5 text-sm font-semibold sm:h-[46px]"
               placeholder="Group name"
               placeholderTextColor={COLORS.mutedText}
               value={name}
@@ -129,7 +118,7 @@ export default function CreateGroupScreen() {
             />
           )}
 
-          <Text style={styles.hint}>
+          <Text className="text-muted-foreground mb-2 mt-2.5 text-xs">
             {hint}
             {isFull ? ` • group limit is ${MAX_GROUP_MEMBERS}` : ''}
           </Text>
@@ -138,24 +127,24 @@ export default function CreateGroupScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsRow}
+              contentContainerClassName="gap-2 pb-2.5"
               keyboardShouldPersistTaps="handled"
             >
               {[...selected.values()].map((person) => (
-                <TouchableOpacity
+                <Pressable
                   key={person.id}
-                  style={styles.chip}
+                  className="bg-primary flex-row items-center gap-1.5 rounded-full px-3 py-1.5 active:opacity-80"
                   onPress={() => toggle(person)}
                   accessibilityLabel={`Remove ${person.fullName}`}
                 >
-                  <Text style={styles.chipText}>{firstName(person.fullName)}</Text>
+                  <Text className="text-xs font-bold text-white">{firstName(person.fullName)}</Text>
                   <X size={12} color={COLORS.whiteText} />
-                </TouchableOpacity>
+                </Pressable>
               ))}
             </ScrollView>
           )}
 
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          {error && <Text className="text-destructive mb-2 text-xs">{error}</Text>}
 
           <SearchBar value={query} onChangeText={setQuery} placeholder="Search people to add..." />
         </View>
@@ -166,90 +155,22 @@ export default function CreateGroupScreen() {
           isDisabled={(person) => memberIds.has(person.id) || (isFull && !selected.has(person.id))}
           renderAccessory={(person) =>
             memberIds.has(person.id) ? (
-              <Text style={styles.memberTag}>In group</Text>
+              <Text className="text-muted-foreground text-[11px] font-semibold">In group</Text>
             ) : (
-              <View style={[styles.checkbox, selected.has(person.id) && styles.checkboxOn]}>
+              <View
+                className={cn(
+                  'h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px]',
+                  selected.has(person.id) ? 'bg-brand border-brand' : 'border-border',
+                )}
+              >
                 {selected.has(person.id) && <Check size={13} color={COLORS.whiteText} />}
               </View>
             )
           }
           idleHint="Search for people to add."
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         />
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  submitBtn: {
-    minWidth: 64,
-    height: 36,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    backgroundColor: COLORS.primaryBrown,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  submitDisabled: { opacity: 0.4 },
-  submitText: { color: COLORS.whiteText, fontWeight: FONTS.bold as any, fontSize: 13 },
-  form: { paddingHorizontal: 16, paddingTop: 14 },
-  nameInput: {
-    height: 46,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: COLORS.darkText,
-    fontWeight: FONTS.semibold as any,
-  },
-  hint: { fontSize: 12, color: COLORS.mutedText, marginTop: 10, marginBottom: 8 },
-  chipsRow: { gap: 8, paddingBottom: 10 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.primaryBrown,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  chipText: { color: COLORS.whiteText, fontSize: 12, fontWeight: FONTS.bold as any },
-  errorText: { fontSize: 12, color: '#B23A3A', marginBottom: 8 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 40 },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxOn: { backgroundColor: COLORS.accentOrange, borderColor: COLORS.accentOrange },
-  memberTag: { fontSize: 11, color: COLORS.mutedText, fontWeight: FONTS.semibold as any },
-});

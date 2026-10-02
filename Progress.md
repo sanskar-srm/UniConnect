@@ -1181,6 +1181,18 @@ before debugging.
 - **Android keyboard + edge-to-edge:** `edgeToEdgeEnabled=true` means `adjustResize` does not shrink
   the window, so RN's `KeyboardAvoidingView` with no behaviour does nothing on Android. Use
   `KeyboardAvoidingWrapper` (measured overlap) - never add a bare `KeyboardAvoidingView`.
+  Do not measure with RN's `Keyboard` events + `measureInWindow` either: the keyboard's `screenY`
+  comes from `getWindowVisibleDisplayFrame()` and `measureInWindow` is root-view relative, and they
+  disagree by a device-dependent amount (composer half-hidden on Motorola/OnePlus). The wrapper
+  takes both numbers from `react-native-keyboard-controller` (native module - needs a rebuilt APK;
+  `KeyboardProvider` in `app/_layout.tsx`).
+- **UI kit:** buttons, cards, inputs, badges, switches etc. are React Native Reusables (shadcn for RN)
+  in `components/ui/`, styled with NativeWind `className`. Their colour tokens live in `global.css` and
+  mirror `constants/theme.ts` - change both together. Add more with
+  `npx @react-native-reusables/cli@latest add <name>`. `Button` has app-specific `brand`, `unilife`,
+  `unilearn`, `destructive-outline` variants and a `loading` prop. Loading states are skeletons
+  (`components/PostSkeletons.tsx`, `components/ListSkeletons.tsx`), not spinners; spinners are only
+  for an action in progress.
 - **react-native-web** has no `TextInput.State` and no software keyboard; `Alert.alert` is a no-op
   there (so Sign out does nothing on web). Keyboard behaviour can only be verified on a device.
 - **Registration and photo upload:** while Cloudinary is configured, registration needs a photo, so

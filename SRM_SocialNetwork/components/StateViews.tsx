@@ -1,14 +1,16 @@
 import { CloudOff, Inbox, RefreshCw, ShieldAlert } from 'lucide-react-native';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS } from '../constants/theme';
+import { View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { COLORS } from '../constants/theme';
 import { ApiError } from '../lib/api';
 
-export function LoadingState({ label = 'Loading...' }: { label?: string }) {
+/** Soft round tile behind a state icon. */
+function IconTile({ children }: { children: React.ReactNode }) {
   return (
-    <View style={styles.container}>
-      <ActivityIndicator color={COLORS.accentOrange} />
-      <Text style={styles.subtitle}>{label}</Text>
+    <View className="bg-secondary border-border h-16 w-16 items-center justify-center rounded-full border">
+      {children}
     </View>
   );
 }
@@ -17,16 +19,24 @@ export function EmptyState({
   title,
   subtitle,
   icon,
+  action,
 }: {
   title: string;
   subtitle?: string;
   icon?: React.ReactNode;
+  /** Optional call to action under the text, e.g. a Button. */
+  action?: React.ReactNode;
 }) {
   return (
-    <View style={styles.container}>
-      {icon ?? <Inbox size={30} color={COLORS.mutedText} />}
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    <View className="items-center justify-center px-6 py-11">
+      <IconTile>{icon ?? <Inbox size={28} color={COLORS.mutedText} />}</IconTile>
+      <Text className="mt-3.5 text-center text-[15px] font-bold">{title}</Text>
+      {subtitle ? (
+        <Text className="text-muted-foreground mt-1 max-w-72 text-center text-[12.5px] leading-[18px]">
+          {subtitle}
+        </Text>
+      ) : null}
+      {action ? <View className="mt-4">{action}</View> : null}
     </View>
   );
 }
@@ -38,57 +48,28 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const offline = apiError?.isNetworkError ?? false;
 
   return (
-    <View style={styles.container}>
-      {offline ? (
-        <CloudOff size={30} color={COLORS.mutedText} />
-      ) : (
-        <ShieldAlert size={30} color={COLORS.mutedText} />
-      )}
+    <View className="items-center justify-center px-6 py-11">
+      <IconTile>
+        {offline ? (
+          <CloudOff size={28} color={COLORS.mutedText} />
+        ) : (
+          <ShieldAlert size={28} color={COLORS.mutedText} />
+        )}
+      </IconTile>
 
-      <Text style={styles.title}>{offline ? 'Cannot reach the server' : 'Something broke'}</Text>
-      <Text style={styles.subtitle}>
+      <Text className="mt-3.5 text-center text-[15px] font-bold">
+        {offline ? 'Cannot reach the server' : 'Something broke'}
+      </Text>
+      <Text className="text-muted-foreground mt-1 max-w-72 text-center text-[12.5px] leading-[18px]">
         {apiError?.message ?? (error instanceof Error ? error.message : 'Unknown error')}
       </Text>
 
       {onRetry && (
-        <TouchableOpacity style={styles.retryBtn} onPress={onRetry} activeOpacity={0.85}>
+        <Button size="sm" onPress={onRetry} className="mt-4">
           <RefreshCw size={14} color={COLORS.whiteText} />
-          <Text style={styles.retryText}>Try again</Text>
-        </TouchableOpacity>
+          <Text>Try again</Text>
+        </Button>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { alignItems: 'center', justifyContent: 'center', paddingVertical: 44, paddingHorizontal: 24 },
-  title: {
-    fontSize: 15,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.darkText,
-    marginTop: 12,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 12.5,
-    color: COLORS.mutedText,
-    marginTop: 5,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  retryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.primaryBrown,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 10,
-    marginTop: 16,
-  },
-  retryText: {
-    color: COLORS.whiteText,
-    fontWeight: FONTS.bold as any,
-    fontSize: 12.5,
-    marginLeft: 6,
-  },
-});

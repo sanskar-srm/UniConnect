@@ -1,19 +1,30 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, X } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
 import { PostCardSkeleton } from '../components/PostSkeletons';
 import { ErrorState } from '../components/StateViews';
-import { COLORS, FONTS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { usePost } from '../hooks/useComments';
 import { useRequestToJoin } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
 
 const MAX_MESSAGE = 500;
 const MAX_SKILLS = 10;
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return <Label className="mb-2 mt-[18px] text-xs font-bold tracking-[0.3px] text-[#5E4B40]">{children}</Label>;
+}
 
 /**
  * "I have these skills" / "Request to join" for a teammate call or hackathon team: a short
@@ -70,42 +81,51 @@ export default function JoinRequestScreen() {
     }
   };
 
+  const chip = (on: boolean) =>
+    cn(
+      'min-h-[34px] flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 active:opacity-80',
+      on ? 'bg-unilearn border-unilearn' : 'bg-unilearn-soft border-unilearn-border',
+    );
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={leave} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close">
-          <X size={20} color={COLORS.primaryDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{hackathon ? 'Request to join' : 'I have these skills'}</Text>
-        <TouchableOpacity
-          onPress={() => void submit()}
-          disabled={send.isPending || !message.trim()}
-          style={[styles.sendBtn, (send.isPending || !message.trim()) && styles.disabled]}
-          accessibilityRole="button"
-          accessibilityLabel="Send request"
-        >
-          {send.isPending ? <ActivityIndicator size="small" color={COLORS.whiteText} /> : <Text style={styles.sendText}>Send</Text>}
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView className="bg-background flex-1">
+      <ScreenHeader
+        title={hackathon ? 'Request to join' : 'I have these skills'}
+        onBack={leave}
+        backIcon="close"
+        right={
+          <Button
+            variant="unilearn"
+            size="sm"
+            onPress={() => void submit()}
+            disabled={!message.trim()}
+            loading={send.isPending}
+            accessibilityLabel="Send request"
+            className="h-9 min-w-[72px] rounded-full px-4"
+          >
+            <Text className="text-[13px] font-bold">Send</Text>
+          </Button>
+        }
+      />
 
       <KeyboardAvoidingWrapper>
         {postQuery.isLoading ? (
-          <View style={styles.scroll}>
+          <View className="p-4">
             <PostCardSkeleton kind="team" />
           </View>
         ) : postQuery.isError || !post ? (
           <ErrorState error={postQuery.error} onRetry={() => void postQuery.refetch()} />
         ) : (
-          <KeyboardAwareScrollView contentContainerStyle={styles.scroll}>
-            <Text style={styles.postTitle}>{post.title}</Text>
-            <Text style={styles.postMeta} numberOfLines={2}>
+          <KeyboardAwareScrollView contentContainerClassName="p-4 pb-[60px]">
+            <Text className="text-base font-bold">{post.title}</Text>
+            <Text className="text-muted-foreground mt-1 text-xs" numberOfLines={2}>
               {post.author ? `by ${post.author.fullName}` : ''}
               {post.department ? ` • ${post.department.name}` : ''}
             </Text>
 
-            <Text style={styles.label}>Your message</Text>
-            <TextInput
-              style={styles.messageInput}
+            <FieldLabel>Your message</FieldLabel>
+            <Textarea
+              className="bg-card min-h-[120px] rounded-xl p-3.5 text-sm leading-5"
               placeholder={
                 hackathon
                   ? 'Say what you would bring to the team, and how to reach you in the app.'
@@ -117,52 +137,54 @@ export default function JoinRequestScreen() {
                 setMessage(text);
                 setError(null);
               }}
-              multiline
-              textAlignVertical="top"
               maxLength={MAX_MESSAGE}
             />
-            <Text style={styles.counter}>
+            <Text className="text-muted-foreground mt-1 text-right text-[11px]">
               {message.length} / {MAX_MESSAGE}
             </Text>
 
-            <Text style={styles.label}>Skills you have ({picked.length}/{MAX_SKILLS})</Text>
+            <FieldLabel>
+              Skills you have ({picked.length}/{MAX_SKILLS})
+            </FieldLabel>
             {wanted.length > 0 ? (
-              <View style={styles.chips}>
+              <View className="mb-2.5 flex-row flex-wrap gap-2">
                 {wanted.map((skill) => {
                   const on = picked.includes(skill);
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={skill}
-                      style={[styles.chip, on && styles.chipOn]}
+                      className={chip(on)}
                       onPress={() => toggle(skill)}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: on }}
                     >
                       {on ? <Check size={13} color={COLORS.whiteText} /> : null}
-                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{skill}</Text>
-                    </TouchableOpacity>
+                      <Text className={cn('text-[12.5px] font-semibold', on ? 'text-white' : 'text-unilearn')}>
+                        {skill}
+                      </Text>
+                    </Pressable>
                   );
                 })}
               </View>
             ) : null}
             {extras.length > 0 ? (
-              <View style={styles.chips}>
+              <View className="mb-2.5 flex-row flex-wrap gap-2">
                 {extras.map((skill) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={skill}
-                    style={[styles.chip, styles.chipOn]}
+                    className={chip(true)}
                     onPress={() => toggle(skill)}
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${skill}`}
                   >
-                    <Text style={[styles.chipText, styles.chipTextOn]}>{skill}</Text>
+                    <Text className="text-[12.5px] font-semibold text-white">{skill}</Text>
                     <X size={12} color={COLORS.whiteText} />
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             ) : null}
-            <TextInput
-              style={styles.extraInput}
+            <Input
+              className="bg-card h-11 rounded-xl px-3.5 text-[13px] sm:h-11"
               placeholder="Add another skill and press enter"
               placeholderTextColor={COLORS.mutedText}
               value={extraDraft}
@@ -172,8 +194,8 @@ export default function JoinRequestScreen() {
               maxLength={32}
             />
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Text style={styles.note}>
+            {error ? <Text className="text-destructive mt-3.5 text-xs">{error}</Text> : null}
+            <Text className="text-muted-foreground mt-5 text-[11.5px] leading-4">
               Only the author sees your request. Your email and phone are never shared - if they accept, you can
               message each other here.
             </Text>
@@ -183,89 +205,3 @@ export default function JoinRequestScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF7F2' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.lightBeige,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderBeige,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontSize: 15, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  sendBtn: {
-    backgroundColor: COLORS.unilearn,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    minWidth: 72,
-    alignItems: 'center',
-  },
-  disabled: { opacity: 0.45 },
-  sendText: { color: COLORS.whiteText, fontWeight: FONTS.bold as any, fontSize: 13 },
-  scroll: { padding: 16, paddingBottom: 60 },
-  postTitle: { fontSize: 16, fontWeight: FONTS.bold as any, color: COLORS.darkText },
-  postMeta: { fontSize: 12, color: COLORS.mutedText, marginTop: 3 },
-  label: {
-    fontSize: 12,
-    fontWeight: FONTS.bold as any,
-    color: COLORS.secondaryText,
-    marginBottom: 8,
-    marginTop: 18,
-    letterSpacing: 0.3,
-  },
-  messageInput: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 14,
-    color: COLORS.darkText,
-    minHeight: 120,
-    lineHeight: 20,
-  },
-  counter: { fontSize: 11, color: COLORS.mutedText, textAlign: 'right', marginTop: 5 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: COLORS.unilearnBorder,
-    backgroundColor: COLORS.unilearnSoft,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    minHeight: 34,
-  },
-  chipOn: { backgroundColor: COLORS.unilearn, borderColor: COLORS.unilearn },
-  chipText: { fontSize: 12.5, fontWeight: FONTS.semibold as any, color: COLORS.unilearn },
-  chipTextOn: { color: COLORS.whiteText },
-  extraInput: {
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 1,
-    borderColor: COLORS.borderBeige,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
-    fontSize: 13,
-    color: COLORS.darkText,
-  },
-  error: { fontSize: 12, color: COLORS.errorRed, marginTop: 14 },
-  note: { fontSize: 11.5, color: COLORS.mutedText, marginTop: 20, lineHeight: 16 },
-});
