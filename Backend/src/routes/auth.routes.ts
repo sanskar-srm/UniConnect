@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { env } from "../config/env";
 import { currentUser, requestContext, requireAuth } from "../middleware/auth";
-import { authLimiter, otpRequestLimiter, otpVerifyLimiter } from "../middleware/rateLimit";
+import {
+  authLimiter,
+  otpEmailLimiter,
+  otpIpLimiter,
+  otpRequestLimiter,
+  otpVerifyLimiter,
+} from "../middleware/rateLimit";
 import { validate, validatedBody } from "../middleware/validate";
 import {
   googleLoginSchema,
@@ -29,7 +35,9 @@ export const authRouter: Router = Router();
  */
 authRouter.post(
   "/otp/request",
+  otpIpLimiter,
   otpRequestLimiter,
+  otpEmailLimiter,
   validate({ body: requestOtpSchema }),
   async (req, res) => {
     const body = validatedBody<RequestOtpBody>(req);

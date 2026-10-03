@@ -385,6 +385,35 @@ export async function leaveGroup(conversationId: string, userId: string) {
 }
 
 /**
+ * Delete one message for everyone in the conversation. The sender may delete their own; a
+ * group's owner may delete anyone's in their group (moderation). The row is removed outright
+ * - no "message deleted" placeholder - and every member's open chat and inbox preview update
+ * live.
+ */
+export async function deleteMessage(conversationId: string, messageId: string, userId: string) {
+  const membership = await requireMembership(conversationId, userId);
+
+  const message = await prisma.message.findFirst({
+    where: { id: messageId, conversationId },
+    select: { id: true, senderId: true },
+  });
+  if (!message) throw ApiError.notFound("Message not found");
+
+  const isGroupOwner =
+    membership.conversation.type === ConversationType.GROUP && membership.role === ConversationRole.OWNER;
+  if (message.senderId !== userId && !isGroupOwner) {
+    throw ApiError.forbidden("You can only delete your own messages.");
+  }
+
+  await prisma.message.delete({ where: { id: message.id } });
+
+  const memberIds = await memberIdsOf(conversationId);
+  publish(memberIds, { type: "message.deleted", conversationId, messageId: message.id });
+  // The inbox preview may have been this message.
+  publish(memberIds, { type: "conversation.updated", conversationId });
+}
+
+/**
  * Delete a conversation for everyone (owner's decision: no per-user "delete for me").
  * A direct chat can be deleted by either of its two members; a group only by its owner -
  * everyone else leaves instead. Messages and memberships go with it (ON DELETE CASCADE); an

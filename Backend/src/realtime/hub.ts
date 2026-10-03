@@ -14,6 +14,7 @@ export type RealtimeEvent =
       message: ReturnType<typeof serializeMessage>;
       clientId?: string | undefined;
     }
+  | { type: "message.deleted"; conversationId: string; messageId: string }
   | { type: "conversation.updated"; conversationId: string }
   | { type: "conversation.removed"; conversationId: string }
   | { type: "request.created"; request: ReturnType<typeof serializeMessageRequest> }

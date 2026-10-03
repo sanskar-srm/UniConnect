@@ -1,11 +1,13 @@
 /**
- * Smoke test for deleting conversations and for the admin rules that can be checked without
+ * Smoke test for deleting conversations and messages, and for the admin rules that can be checked without
  * signing in as the (real, hardcoded) admin:
  *
  *   - a non-university address that is not the admin is still refused at sign-in;
  *   - nobody who is not the author (and not the admin) can delete a post, and no payload
  *     carries an email while identities now carry isAdmin;
  *   - a direct chat can be deleted by either member, for both; the pair can start over;
+ *   - a single message can be deleted by its sender, for everyone; in a group the owner may
+ *     delete anyone's; other members get 403 and outsiders 404;
  *   - a group can be deleted only by its owner; outsiders get 404.
  *
  * Run against an API with photo upload off so registration completes, e.g.
@@ -114,7 +116,24 @@ async function main() {
   // ------------------------------------------------------------------ direct chats
   const conversationId = await directChat(a, b);
   check("a direct chat exists", !!conversationId);
-  await call("POST", `/conversations/${conversationId}/messages`, { token: a.token, body: { content: "second" } });
+  const second = await call("POST", `/conversations/${conversationId}/messages`, { token: a.token, body: { content: "second" } });
+  const secondId = second.json?.data?.id;
+
+  // ------------------------------------------------------------- deleting one message
+  const notMine = await call("DELETE", `/conversations/${conversationId}/messages/${secondId}`, { token: b.token });
+  check("the other member cannot delete my message in a direct chat (403)", notMine.status === 403, notMine);
+  const strangerMsg = await call("DELETE", `/conversations/${conversationId}/messages/${secondId}`, { token: c.token });
+  check("a non-member cannot delete a message (404)", strangerMsg.status === 404, strangerMsg);
+  const mineDeleted = await call("DELETE", `/conversations/${conversationId}/messages/${secondId}`, { token: a.token });
+  check("the sender deletes their own message", mineDeleted.status === 200, mineDeleted);
+  const afterDelete = await call("GET", `/conversations/${conversationId}/messages`, { token: b.token });
+  check(
+    "the deleted message is gone for the other member too",
+    afterDelete.status === 200 && !(afterDelete.json?.data ?? []).some((row: any) => row.id === secondId),
+    afterDelete.json,
+  );
+  const twice = await call("DELETE", `/conversations/${conversationId}/messages/${secondId}`, { token: a.token });
+  check("deleting it again is 404", twice.status === 404, twice);
 
   const outsider = await call("DELETE", `/conversations/${conversationId}`, { token: c.token });
   check("a non-member cannot delete the chat (404)", outsider.status === 404, outsider);
@@ -141,6 +160,15 @@ async function main() {
   const group = await call("POST", "/conversations/groups", { token: a.token, body: { name: "Admin smoke group", memberIds: [b.id, c.id] } });
   const groupId = group.json?.data?.id;
   check("a group exists", group.status === 201 && !!groupId, group);
+
+  const fromB = await call("POST", `/conversations/${groupId}/messages`, { token: b.token, body: { content: "from b" } });
+  const fromC = await call("POST", `/conversations/${groupId}/messages`, { token: c.token, body: { content: "from c" } });
+  const memberOnMember = await call("DELETE", `/conversations/${groupId}/messages/${fromB.json?.data?.id}`, { token: c.token });
+  check("a group member cannot delete another member's message (403)", memberOnMember.status === 403, memberOnMember);
+  const ownerOnMember = await call("DELETE", `/conversations/${groupId}/messages/${fromB.json?.data?.id}`, { token: a.token });
+  check("the group owner deletes a member's message", ownerOnMember.status === 200, ownerOnMember);
+  const memberOwn = await call("DELETE", `/conversations/${groupId}/messages/${fromC.json?.data?.id}`, { token: c.token });
+  check("a group member deletes their own message", memberOwn.status === 200, memberOwn);
 
   const memberDelete = await call("DELETE", `/conversations/${groupId}`, { token: b.token });
   check("a member who is not the owner cannot delete the group (403)", memberDelete.status === 403, memberDelete);

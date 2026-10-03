@@ -14,6 +14,7 @@ import {
   createGroupSchema,
   createMessageRequestSchema,
   messageRequestsQuerySchema,
+  messageParamSchema,
   messagesQuerySchema,
   requestIdParamSchema,
   sendMessageSchema,
@@ -25,6 +26,7 @@ import {
   type CreateGroupBody,
   type CreateMessageRequestBody,
   type MessageRequestsQuery,
+  type MessageParam,
   type MessagesQuery,
   type RequestIdParam,
   type SendMessageBody,
@@ -36,6 +38,7 @@ import {
   createGroup,
   getConversation,
   deleteConversation,
+  deleteMessage,
   leaveGroup,
   listConversations,
   listMessages,
@@ -138,6 +141,17 @@ conversationRouter.post(
       clientId: body.clientId,
     });
     res.status(201).json({ data: message, clientId: body.clientId ?? null });
+  },
+);
+
+conversationRouter.delete(
+  "/:id/messages/:messageId",
+  messageLimiter,
+  validate({ params: messageParamSchema }),
+  async (req, res) => {
+    const { id, messageId } = validatedParams<MessageParam>(req);
+    await deleteMessage(id, messageId, currentUser(req).id);
+    res.status(200).json({ data: { success: true } });
   },
 );
 

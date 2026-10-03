@@ -16,10 +16,13 @@ const base: Partial<Options> = {
 /** OTP request/verify are the two most abusable routes in an OTP system, so they get their
  *  own buckets keyed by email AND caller IP - one abusive IP cannot lock out an address, and
  *  one address cannot be brute-forced from many IPs. */
-function emailAndIpKey(req: Request): string {
+function requestEmail(req: Request): string {
   const body = req.body as { email?: unknown } | undefined;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "unknown";
-  return `${email}|${ipKeyGenerator(req.ip ?? "")}`;
+  return typeof body?.email === "string" ? body.email.trim().toLowerCase() : "unknown";
+}
+
+function emailAndIpKey(req: Request): string {
+  return `${requestEmail(req)}|${ipKeyGenerator(req.ip ?? "")}`;
 }
 
 export const otpRequestLimiter = rateLimit({
@@ -28,6 +31,25 @@ export const otpRequestLimiter = rateLimit({
   limit: 5,
   keyGenerator: emailAndIpKey,
   handler: rejectWith("Too many verification codes requested. Try again in a few minutes."),
+});
+
+/** One inbox, from any number of IPs: stops a rotating-IP attacker flooding an address (and
+ *  burning the daily email quota). Generous enough for someone who mistypes a few times. */
+export const otpEmailLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => `email:${requestEmail(req)}`,
+  handler: rejectWith("Too many verification codes for this email. Try again in an hour."),
+});
+
+/** One IP, across any number of addresses: stops one caller spraying codes at many inboxes.
+ *  Sized for a campus Wi-Fi NAT, where a whole lecture hall may sign up from one IP. */
+export const otpIpLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  handler: rejectWith("Too many verification codes requested from this network. Try again shortly."),
 });
 
 export const otpVerifyLimiter = rateLimit({
