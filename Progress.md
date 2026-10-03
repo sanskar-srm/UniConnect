@@ -18,7 +18,10 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 3 October 2026 (phase 12: UI redesign on branch `ui-redesign` - design system,
+> Last updated: 4 October 2026 (phase 14: deployed - API on Railway from `main`, OTP email via
+> Brevo, EAS build profiles; manual dark mode, silent background refresh, deleting single messages,
+> stricter OTP rate limits - see phase 14). Previously 3 October 2026 (phase 13: admin role, deleting
+> chats). Before that, 3 October 2026 (phase 12: UI redesign on branch `ui-redesign` - design system,
 > light + dark theme, Inter, FlashList, expo-image, haptics, bottom sheet, toasts, logo; NEEDS A
 > NATIVE REBUILD before this branch runs - see phase 12). Previously 29 September 2026 (phase 11:
 > Home split into UniLife / UniLearn, photo posts on
@@ -1035,6 +1038,97 @@ after the migration; `tsc` clean in both projects; Android bundle builds. Test a
 (`db:clean-test`). **Not verified:** signing in as the admin and removing a post end to end (that is
 the owner's real account - first sign-in will create it), and the UI on a device.
 
+### Phase 14 — Production deploy, OTP email, app polish, deleting messages (4 October 2026)
+
+Branch `ui-redesign`, which is now also `main` on GitHub (`sanskar-srm/UniConnect`).
+
+#### Deployment (Railway + EAS)
+
+- **API on Railway:** `https://uniconnect-production-7bc7.up.railway.app` (API at `/api/v1`, health at
+  `/health`). Railway auto-deploys **`main`**. It had been running the initial commit, which caused
+  `No route matches PUT /api/v1/users/me/profile`. Fixed by pushing `ui-redesign` and fast-forwarding `main` to it.
+- **Railway variables fixed:** `DATABASE_URL` held a copy of the JWT secret instead of a Postgres URL
+  (health showed `database: down`); it now references Railway's Postgres (`${{Postgres.DATABASE_URL}}`).
+  JWT secrets were regenerated (they had been pasted in chat). Also set `NODE_ENV=production` and
+  `TRUST_PROXY=true` (Railway is behind a proxy), and corrected `SEED_UNIVERSITY_NAME`. The pre-deploy
+  command should be `npx prisma migrate deploy`. **Production now uses Railway Postgres, not Supabase**;
+  local development still points at the Supabase dev database.
+- **Mobile → production API:** `SRM_SocialNetwork/.env` sets `EXPO_PUBLIC_API_URL` to the Railway URL
+  (it must include `https://`, otherwise `fetch` treats it as a relative path and chat gets no `wss://`).
+  Comment it out to go back to the auto-detected local API.
+- **EAS:** project `@sanskar0810/UniConnect` (projectId `124e7ef7-7623-467a-87d4-cc2d01cfc6a1`, in
+  `app.json`). New `eas.json`: `preview` (internal APK for testers), `production` (AAB, auto-increment).
+  Both bake in the Railway API URL, because EAS uploads skip the gitignored `.env`.
+  Build a test APK with `npx eas build -p android --profile preview`. Android package
+  `com.sanskar0810.SRM_SocialNetwork` cannot change after the first Play Store upload.
+
+#### OTP email delivery
+
+Railway blocks outbound SMTP (ports 25 / 465 / 587) on Free, Trial and Hobby plans, so every provider
+sends over HTTPS. `EMAIL_PROVIDER` picks one; startup now fails with a clear message if the chosen
+provider's variables are missing (`resend` included, which previously failed only on the first email).
+
+| `EMAIL_PROVIDER` | File | Variables | Status |
+|---|---|---|---|
+| `brevo` | `services/email/brevo.provider.ts` | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (a verified sender in Brevo), `BREVO_SENDER_NAME` | **Live in production**; emails confirmed received. Free tier 300/day. The log line carries Brevo's `messageId` |
+| `gmail` | `services/email/gmail.provider.ts` | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER`, `GMAIL_FROM_NAME` | Built, not in use. Gmail API over HTTPS with an OAuth refresh token (~500/day). The OAuth app must be **published** (In production), or the token dies after 7 days |
+| `resend` | `services/email/resend.provider.ts` | `RESEND_API_KEY`, `EMAIL_FROM` | Needs a verified domain |
+| `console` | `services/email/console.provider.ts` | - | Logs the code (local dev) |
+
+Subject and HTML for all providers live in **`services/email/template.ts`**. Known limitation: without
+our own domain the sender is a `@gmail.com` address relayed by Brevo, which fails DMARC alignment, so
+strict inboxes may junk or quarantine it. The real fix is a domain verified in Brevo.
+
+#### OTP rate limiting (added on top of what existed)
+
+The existing limits (5 requests and 10 verifies per 15 min per **email + IP**, 60 s resend cooldown,
+5 wrong guesses per code) could be bypassed by changing IPs, or by spraying many addresses from one IP.
+This burned the email quota. Two more buckets on `POST /auth/otp/request` (`middleware/rateLimit.ts`):
+- `otpEmailLimiter`: 10 per hour per email, from any IP.
+- `otpIpLimiter`: 40 per 15 min per IP, across any emails (sized for a campus Wi-Fi NAT).
+
+Running every smoke suite back to back from one machine within 15 minutes can hit the IP bucket.
+Restart the API between runs if it does.
+
+#### Deleting single messages (new)
+
+Deleting whole chats already existed (phase 13); deleting individual messages is new.
+- `DELETE /conversations/:id/messages/:messageId` (`deleteMessage` in `chat.service.ts`): the
+  **sender** can delete their own message; a **group owner** can delete anyone's in their group.
+  Other members get 403, non-members 404, and an already-deleted message 404.
+- It is a hard delete, **for everyone**, with no "message deleted" placeholder and no migration.
+- New realtime event `message.deleted` updates open chats live, and `conversation.updated` refreshes
+  the inbox preview.
+- Mobile: **long-press a bubble → Delete** (`useDeleteMessage`, optimistic removal,
+  `removeMessage` in `lib/chatCache.ts`). The long press is only enabled on messages the viewer may
+  delete.
+
+#### App polish
+
+- **Home filter:** it works (server-side, by post type and topic, paged correctly), so it stays.
+  The Topic group now shows only in **UniLearn**: UniLife's photos, meetups and confessions are always
+  `GENERAL`, so a topic filter there could only ever return nothing.
+- **Post count removed** from the Home feed header.
+- **Refresh spinner only on a manual pull:** new `hooks/useManualRefresh.ts`. Background refetches
+  (polling, focus, invalidation) are silent now. Applied to Home (both halves), Chats, Activity,
+  Profile, other users' profiles and Message requests.
+- **Manual dark mode:** Settings → Appearance (System / Light / Dark). The choice is stored under the
+  `theme` preference and restored at launch. `ThemeProvider` exposes `preference` and `setPreference`
+  and drives NativeWind's `setColorScheme`. `tailwind.config.js` switched `darkMode: 'media'` →
+  `'class'`, because the media mode cannot be set by hand on web.
+
+#### Verified
+
+- `smoke:admin-chat` **29/29**, with 8 new message-deletion checks.
+- `smoke:chat` regression **102/102**, against a local API on port 4200 and the dev database.
+  `db:clean-test` was run afterwards.
+- The three OTP buckets were exercised in memory: they block at request 6 (same email + IP), 11 (same
+  email, rotating IPs) and 41 (one IP, many emails).
+- Brevo and Gmail payloads were checked with stubbed HTTP. A real Brevo email was received.
+- `tsc` is clean in both projects, and the Android JS bundle builds (`expo export -p android`).
+- **Not verified on a device:** the Appearance toggle, long-press delete, and the silent refresh.
+  The web build was not run either.
+
 ---
 
 ## 5. Backend file inventory
@@ -1388,7 +1482,9 @@ Names only — never commit real values. `Backend/.env.example` and
 `DATABASE_URL`, `DIRECT_URL`, `DB_POOL_MAX`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`,
 `JWT_ISSUER`, `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `OTP_LENGTH`,
 `OTP_TTL_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN_SECONDS`,
-`OTP_EXPOSE_IN_RESPONSE`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`,
+`OTP_EXPOSE_IN_RESPONSE`, `EMAIL_PROVIDER` (`console` | `resend` | `brevo` | `gmail`), `EMAIL_FROM`,
+`RESEND_API_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `GMAIL_CLIENT_ID`,
+`GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER`, `GMAIL_FROM_NAME`,
 `GOOGLE_AUTH_ENABLED`, `GOOGLE_CLIENT_IDS`, `SEED_UNIVERSITY_NAME`,
 `SEED_UNIVERSITY_SHORTNAME`, `SEED_STUDENT_DOMAINS`, `SEED_FACULTY_DOMAINS`,
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (all three or none),
@@ -1461,6 +1557,14 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+00. **Phase 14 follow-ups.** (a) Install a `preview` APK and check on a phone: Settings → Appearance,
+   long-press delete in a direct chat and a group (as owner and as member), and that background refreshes
+   no longer flash the spinner. (b) Get a domain, verify it in Brevo and send from it; the current
+   `@gmail.com` sender may be junked by strict university inboxes. (c) Confirm Railway's pre-deploy runs
+   `npx prisma migrate deploy`. (d) Rotate the Cloudinary key and the Google OAuth client secret, which
+   were pasted in chat. (e) Commit the pending mobile work: `app.json` projectId, `eas.json`, and the
+   uncommitted keyboard and layout edits from before this session.
 
 0. **Phase 13 check by the owner.** Sign in once as `sanskarbhadani.tuff17@gmail.com` (dev OTP banner),
    complete registration, confirm the golden badge / profile / post look, remove a test post and see
