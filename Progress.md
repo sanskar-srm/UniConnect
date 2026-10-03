@@ -1116,6 +1116,26 @@ Deleting whole chats already existed (phase 13); deleting individual messages is
   `theme` preference and restored at launch. `ThemeProvider` exposes `preference` and `setPreference`
   and drives NativeWind's `setColorScheme`. `tailwind.config.js` switched `darkMode: 'media'` →
   `'class'`, because the media mode cannot be set by hand on web.
+- **Smoother theme switch:** switching used to flip every colour at once. Now a full-screen veil in
+  the destination background fades in (150 ms), the scheme swaps underneath it, and the veil fades
+  out (280 ms). With "reduce motion" on, the switch is instant. This lives in `ThemeProvider`.
+
+#### Fix: the Home filter sheet never opened
+
+Reproduced on web: tapping the filter button did nothing, and later taps were ignored too, because
+`visible` stayed true. `Sheet` (`components/ui/sheet.tsx`) wrapped `@gorhom/bottom-sheet`'s
+`BottomSheetModal`. `present()` ran, but the modal never mounted its content (no `onChange`, no
+`onDismiss`) with Reanimated 4.5 / worklets 0.10.
+- **The fix:** `Sheet` is now built on `Modal` + Reanimated + `PanResponder`, the same pattern as
+  `SideDrawer`. It has the same props, so callers did not change. It slides up over the `scrim`,
+  sizes to its content up to 85% of the screen, and closes on a swipe down from the handle, a
+  backdrop tap, or Back.
+- **Colours inside a Modal:** on web a `Modal` is portalled outside the themed root view, so
+  Tailwind colour classes lost their CSS variables (buttons and chips had no fill). `schemeVariables`
+  is now exported from `theme/` and applied again inside the sheet. **Any future surface rendered
+  in a `Modal` must do the same.**
+- `@gorhom/bottom-sheet` is now only referenced by `BottomSheetModalProvider` in `app/_layout.tsx`.
+  Both can be removed.
 
 #### Verified
 
@@ -1126,8 +1146,13 @@ Deleting whole chats already existed (phase 13); deleting individual messages is
   email, rotating IPs) and 41 (one IP, many emails).
 - Brevo and Gmail payloads were checked with stubbed HTTP. A real Brevo email was received.
 - `tsc` is clean in both projects, and the Android JS bundle builds (`expo export -p android`).
-- **Not verified on a device:** the Appearance toggle, long-press delete, and the silent refresh.
-  The web build was not run either.
+- Filter sheet fix, on web against a local API with a `smoke.*` test account (removed afterwards):
+  the sheet opens, choosing Polls → Show results leaves only the poll, and Clear filter and the active
+  filter button show. The Appearance toggle switches light ↔ dark on web, and the veil removes itself
+  afterwards. The veil timing was **not** observed, because the browser pane was hidden and
+  animation frames were throttled.
+- **Not verified on a device:** the Appearance toggle and its fade, long-press delete, the silent
+  refresh, and the new sheet's swipe-to-close.
 
 ---
 
@@ -1558,7 +1583,8 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 
 ## 12. Next steps, in priority order
 
-00. **Phase 14 follow-ups.** (a) Install a `preview` APK and check on a phone: Settings → Appearance,
+00. **Phase 14 follow-ups.** (a) Install a `preview` APK and check on a phone: the Home filter sheet (open, swipe down,
+   Back), Settings → Appearance and its fade,
    long-press delete in a direct chat and a group (as owner and as member), and that background refreshes
    no longer flash the spinner. (b) Get a domain, verify it in Brevo and send from it; the current
    `@gmail.com` sender may be junked by strict university inboxes. (c) Confirm Railway's pre-deploy runs
