@@ -29,6 +29,8 @@ export const brevoEmailProvider: EmailProvider = {
       throw new Error(`Brevo API error ${response.status}`);
     }
 
-    logger.info("OTP email dispatched via Brevo", { to });
+    // Brevo answers 201 with the id its own logs are searchable by.
+    const { messageId } = (await response.json().catch(() => ({}))) as { messageId?: string };
+    logger.info("OTP email dispatched via Brevo", { to, messageId });
   },
 };
