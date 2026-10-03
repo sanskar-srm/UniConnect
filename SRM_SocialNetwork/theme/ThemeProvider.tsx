@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useColorScheme, vars } from 'nativewind';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { preferenceStorage } from '../lib/storage';
 import { palettes, type ColorScheme, type Palette } from './tokens';
 
@@ -9,6 +10,12 @@ import { palettes, type ColorScheme, type Palette } from './tokens';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const PREFERENCE_KEY = 'theme';
+
+/** Switching scheme: fade a veil in, swap every colour underneath it, fade it out. */
+const VEIL_IN_MS = 150;
+const VEIL_OUT_MS = 280;
+/** Lets the re-render in the new scheme commit before the veil lifts. */
+const SWAP_SETTLE_MS = 40;
 
 function isPreference(value: string | null): value is ThemePreference {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -31,8 +38,12 @@ function toVariables(palette: Palette) {
   );
 }
 
-/** Built once: the variables for each scheme never change at runtime. */
-const schemeVariables: Record<ColorScheme, ReturnType<typeof vars>> = {
+/**
+ * Built once: the variables for each scheme never change at runtime. Exported for surfaces
+ * rendered outside the root view (a Modal on web is portalled to <body>), which must set them
+ * again for Tailwind colour classes to resolve.
+ */
+export const schemeVariables: Record<ColorScheme, ReturnType<typeof vars>> = {
   light: toVariables(palettes.light),
   dark: toVariables(palettes.dark),
 };
@@ -65,17 +76,53 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { colorScheme, setColorScheme } = useColorScheme();
   const scheme: ColorScheme = colorScheme === 'dark' ? 'dark' : 'light';
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const reduceMotion = useReducedMotion();
+
+  // Every colour in the app flips at once on a scheme change, which reads as a hard flash. A
+  // full-screen veil in the destination background covers the swap instead: it fades in, the
+  // scheme changes underneath, and it fades out over the re-coloured app.
+  const veil = useSharedValue(0);
+  const [veilColor, setVeilColor] = useState<string | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  }, []);
+
+  const swapScheme = useCallback(
+    (next: ThemePreference) => {
+      setColorScheme(next);
+      settleTimer.current = setTimeout(() => {
+        veil.value = withTiming(0, { duration: VEIL_OUT_MS, easing: Easing.out(Easing.quad) }, (finished) => {
+          if (finished) runOnJS(setVeilColor)(null);
+        });
+      }, SWAP_SETTLE_MS);
+    },
+    [setColorScheme, veil],
+  );
 
   // NativeWind owns the active scheme (it drives every `dark:` class); this only tells it
   // which one, and remembers the choice.
   const setPreference = useCallback(
     (next: ThemePreference) => {
       setPreferenceState(next);
-      setColorScheme(next);
       void preferenceStorage.write(PREFERENCE_KEY, next);
+
+      // 'system' resolves to whatever the phone says; the current background is a fine veil then.
+      const target: ColorScheme = next === 'system' ? scheme : next;
+      if (reduceMotion || (next !== 'system' && target === scheme)) {
+        setColorScheme(next);
+        return;
+      }
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      setVeilColor(palettes[target].background);
+      veil.value = withTiming(1, { duration: VEIL_IN_MS, easing: Easing.in(Easing.quad) }, (finished) => {
+        if (finished) runOnJS(swapScheme)(next);
+      });
     },
-    [setColorScheme],
+    [setColorScheme, scheme, reduceMotion, veil, swapScheme],
   );
+
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +163,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       <NavigationThemeProvider value={navigationTheme}>
         <View style={[styles.root, { backgroundColor: palettes[scheme].background }, schemeVariables[scheme]]}>
           {children}
+          {veilColor ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: veilColor }, veilStyle]}
+            />
+          ) : null}
         </View>
       </NavigationThemeProvider>
     </ThemeContext.Provider>
