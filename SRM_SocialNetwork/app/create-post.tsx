@@ -533,7 +533,7 @@ export default function CreatePostScreen() {
         </Button>
       </View>
 
-      <KeyboardAvoidingWrapper>
+      <KeyboardAvoidingWrapper isModal>
         {/* contentContainerStyle, not contentContainerClassName: this is a custom wrapper, not a
             NativeWind-native ScrollView, so a *ClassName prop breaks its CSS interop (which surfaces
             as the misleading "Couldn't find a navigation context" crash). */}

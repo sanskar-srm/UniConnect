@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { RealtimeProvider } from '../context/RealtimeContext';
 import { useReactQueryAppState } from '../hooks/useReactQueryNative';
 import { queryClient } from '../lib/queryClient';
+import { RootKeyboardAvoidingView } from '../components/KeyboardAvoidingWrapper';
 import { fontFamily, ThemeProvider, typography, useTheme } from '../theme';
 
 configureReanimatedLogger({
@@ -123,10 +124,12 @@ export default function RootLayout() {
                     provider must not pad for the system bars itself. */}
                 <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
                   <BottomSheetModalProvider>
-                    <RootNavigator />
-                    {/* Dialogs and popovers from components/ui render here, above every screen. */}
-                    <PortalHost />
-                    <AppToaster />
+                    <RootKeyboardAvoidingView>
+                      <RootNavigator />
+                      {/* Dialogs and popovers from components/ui render here, above every screen. */}
+                      <PortalHost />
+                      <AppToaster />
+                    </RootKeyboardAvoidingView>
                   </BottomSheetModalProvider>
                 </KeyboardProvider>
               </ThemeProvider>

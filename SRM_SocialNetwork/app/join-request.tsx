@@ -109,7 +109,7 @@ export default function JoinRequestScreen() {
         }
       />
 
-      <KeyboardAvoidingWrapper>
+      <KeyboardAvoidingWrapper isModal>
         {postQuery.isLoading ? (
           <View className="p-4">
             <PostCardSkeleton kind="team" />

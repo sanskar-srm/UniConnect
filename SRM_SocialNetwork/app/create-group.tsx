@@ -106,7 +106,7 @@ export default function CreateGroupScreen() {
         }
       />
 
-      <KeyboardAvoidingWrapper>
+      <KeyboardAvoidingWrapper isModal>
         <View className="px-4 pt-3.5">
           {!addMode && (
             <Input
