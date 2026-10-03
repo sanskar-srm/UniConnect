@@ -513,6 +513,7 @@ export type CreateRequestResult =
 /** Frames pushed by the server over the realtime socket. */
 export type RealtimeEvent =
   | { type: 'message.created'; conversationId: string; message: ChatMessage; clientId?: string }
+  | { type: 'message.deleted'; conversationId: string; messageId: string }
   | { type: 'conversation.updated'; conversationId: string }
   | { type: 'conversation.removed'; conversationId: string }
   | { type: 'request.created'; request: MessageRequest }

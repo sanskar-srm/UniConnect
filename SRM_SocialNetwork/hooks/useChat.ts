@@ -9,7 +9,7 @@ import * as Crypto from 'expo-crypto';
 import { useCallback, useMemo } from 'react';
 import { useRealtimeConnected } from '../context/RealtimeContext';
 import { api } from '../lib/api';
-import { outbox, upsertMessage, type MessagePages } from '../lib/chatCache';
+import { outbox, removeMessage, upsertMessage, type MessagePages } from '../lib/chatCache';
 import { LIVE_REFRESH_INTERVAL_MS } from '../lib/config';
 import { queryKeys } from '../lib/queryClient';
 import type { ChatMessage, ConversationSummary, Paginated } from '../types';
@@ -189,6 +189,29 @@ export function useAddGroupMembers(conversationId: string) {
  * members' apps drop it through the realtime `conversation.removed` event; this does the same
  * locally without waiting for the echo.
  */
+/**
+ * Deletes a message for everyone. It leaves the screen at once; if the server refuses, the
+ * history is refetched so it comes back.
+ */
+export function useDeleteMessage(conversationId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (messageId: string) => api.deleteMessage(conversationId, messageId),
+    onMutate: (messageId) => {
+      queryClient.setQueryData<MessagePages>(queryKeys.messages(conversationId), (data) =>
+        removeMessage(data, messageId),
+      );
+    },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(conversationId) });
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+    },
+  });
+}
+
 export function useDeleteConversation() {
   const queryClient = useQueryClient();
 

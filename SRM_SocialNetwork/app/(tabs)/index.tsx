@@ -216,7 +216,7 @@ export default function HomeScreen() {
         visible={filterOpen}
         value={filters[section]}
         types={postTypes ?? []}
-        categories={categories ?? []}
+        categories={section === 'UNILEARN' ? (categories ?? []) : []}
         onApply={(next) => {
           setFilters((current) => ({ ...current, [section]: next }));
           setFilterOpen(false);

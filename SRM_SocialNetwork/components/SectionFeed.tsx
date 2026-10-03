@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
-import { haptics } from '../lib/haptics';
+import { useManualRefresh } from '../hooks/useManualRefresh';
 import { toast } from '../lib/toast';
 import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
@@ -85,6 +85,7 @@ export const SectionFeed = memo(function SectionFeed({
     live: active,
   });
   const { posts } = feed;
+  const pullToRefresh = useManualRefresh(feed.refetch);
   const filtered = isFiltered(filter);
 
   const openPost = useCallback(
@@ -178,12 +179,6 @@ export const SectionFeed = memo(function SectionFeed({
             </Pressable>
           ) : null}
         </View>
-        {posts.length > 0 ? (
-          <Text className="text-muted-foreground text-xs font-medium">
-            {posts.length}
-            {feed.hasNextPage ? '+' : ''} posts
-          </Text>
-        ) : null}
       </View>
     </View>
   );
@@ -202,11 +197,8 @@ export const SectionFeed = memo(function SectionFeed({
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
-          refreshing={feed.isRefetching && !feed.isFetchingNextPage && !feed.isLoading}
-          onRefresh={() => {
-            haptics.light();
-            void feed.refetch();
-          }}
+          refreshing={pullToRefresh.refreshing}
+          onRefresh={pullToRefresh.onRefresh}
           tintColor={sectionMeta.accent}
           colors={[sectionMeta.accent]}
         />

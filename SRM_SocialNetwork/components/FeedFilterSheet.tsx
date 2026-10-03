@@ -32,6 +32,7 @@ interface FeedFilterSheetProps {
   value: FeedFilter;
   /** From GET /meta/post-types, so a new post type appears here without an app change. */
   types: PostType[];
+  /** Empty hides the Topic group (UniLife posts carry no topic). */
   categories: PostCategory[];
   onApply: (filter: FeedFilter) => void;
   onClose: () => void;
@@ -87,22 +88,26 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
         ))}
       </View>
 
-      <Text className="text-muted-foreground mb-2.5 mt-5 text-[11px] font-bold uppercase tracking-[0.8px]">Topic</Text>
-      <View className="flex-row flex-wrap gap-y-2">
-        <FilterChip
-          label="All topics"
-          isActive={draft.category === null}
-          onPress={() => setDraft({ ...draft, category: null })}
-        />
-        {categories.map((category) => (
-          <FilterChip
-            key={category}
-            label={categoryLabel(category)}
-            isActive={draft.category === category}
-            onPress={() => setDraft({ ...draft, category })}
-          />
-        ))}
-      </View>
+      {categories.length > 0 ? (
+        <>
+          <Text className="text-muted-foreground mb-2.5 mt-5 text-[11px] font-bold uppercase tracking-[0.8px]">Topic</Text>
+          <View className="flex-row flex-wrap gap-y-2">
+            <FilterChip
+              label="All topics"
+              isActive={draft.category === null}
+              onPress={() => setDraft({ ...draft, category: null })}
+            />
+            {categories.map((category) => (
+              <FilterChip
+                key={category}
+                label={categoryLabel(category)}
+                isActive={draft.category === category}
+                onPress={() => setDraft({ ...draft, category })}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <View className="mt-6 flex-row gap-2.5">
         <Button

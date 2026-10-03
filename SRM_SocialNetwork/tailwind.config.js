@@ -10,7 +10,9 @@ const color = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   // Follow the system setting (the kit's few `dark:` classes then match the palette).
-  darkMode: 'media',
+  // 'class' lets Settings override the system scheme on web too ('media' cannot be set by hand);
+  // native follows the same choice through Appearance.
+  darkMode: 'class',
   content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {

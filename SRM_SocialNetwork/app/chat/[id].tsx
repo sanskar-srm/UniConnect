@@ -18,11 +18,13 @@ import { useAuth } from '../../context/AuthContext';
 import {
   useConversation,
   useDeleteConversation,
+  useDeleteMessage,
   useMarkConversationRead,
   useMessages,
   useSendMessage,
 } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
+import { haptics } from '../../lib/haptics';
 import { useOutbox } from '../../lib/chatCache';
 import { toast } from '../../lib/toast';
 import { AdminBadge } from '../../components/AdminBadge';
@@ -174,7 +176,36 @@ export default function ChatScreen() {
     }
   };
 
+  const deleteMessageMutate = useDeleteMessage(conversationId).mutate;
+  const handleLongPress = useCallback(
+    (row: Row) => {
+      if (row.pending) return;
+      haptics.warning();
+      const mine = row.senderId === user?.id;
+      Alert.alert(
+        'Delete message?',
+        mine
+          ? `It will be deleted for everyone in this chat. This cannot be undone.`
+          : `Delete ${firstName(row.senderName)}'s message for everyone in the group? This cannot be undone.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: () =>
+              deleteMessageMutate(row.key, {
+                onError: (error) =>
+                  toast.error('Could not delete the message', error instanceof ApiError ? error.message : undefined),
+              }),
+          },
+        ],
+      );
+    },
+    [deleteMessageMutate, user?.id],
+  );
+
   const myId = user?.id;
+  const isOwner = conversation?.myRole === 'OWNER';
   const renderRow = useCallback(
     ({ item, index }: { item: Row; index: number }) => {
       const mine = item.senderId === myId;
@@ -194,10 +225,12 @@ export default function ChatScreen() {
           showSender={showSender}
           tail={tail}
           onFailedPress={handleFailedPress}
+          // Your own messages; in a group, the owner may remove anyone's.
+          onLongPress={!item.pending && (mine || (isGroup && isOwner)) ? handleLongPress : undefined}
         />
       );
     },
-    [rows, myId, isGroup, handleFailedPress],
+    [rows, myId, isGroup, isOwner, handleFailedPress, handleLongPress],
   );
 
   const title = isGroup ? (conversation?.name ?? 'Group') : (conversation?.otherUser?.fullName ?? '');
@@ -369,6 +402,7 @@ const MessageRow = memo(function MessageRow({
   showSender,
   tail,
   onFailedPress,
+  onLongPress,
 }: {
   item: Row;
   mine: boolean;
@@ -378,6 +412,8 @@ const MessageRow = memo(function MessageRow({
   /** Last bubble of a run from one sender: it keeps the pointed corner and the wider gap. */
   tail: boolean;
   onFailedPress: (row: Row) => void;
+  /** Set only when this message may be deleted by the viewer. */
+  onLongPress?: (row: Row) => void;
 }) {
   const failed = item.pending?.status === 'failed';
   // Only genuinely new bubbles animate in: our own while sending, and others' that just arrived.
@@ -411,11 +447,13 @@ const MessageRow = memo(function MessageRow({
           )}
 
           <Pressable
-            disabled={!failed}
+            disabled={!failed && !onLongPress}
             onPress={() => onFailedPress(item)}
+            onLongPress={onLongPress ? () => onLongPress(item) : undefined}
+            accessibilityHint={onLongPress ? 'Long press to delete' : undefined}
             className={cn(
               // `active:` stays unconditional: adding a pseudo-class after mount makes css-interop
-              // remount the bubble (and crash in dev). It only shows while pressable, i.e. failed.
+              // remount the bubble (and crash in dev). It only shows while pressable (failed, or deletable).
               'max-w-[78%] rounded-[20px] px-3.5 pb-1.5 pt-2 active:opacity-70',
               mine ? 'bg-primary' : 'bg-card border-border border',
               tail && (mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),

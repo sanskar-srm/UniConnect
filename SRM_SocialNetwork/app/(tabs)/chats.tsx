@@ -18,6 +18,7 @@ import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useConversations, useDeleteConversation, useMessageRequests } from '../../hooks/useChat';
+import { useManualRefresh } from '../../hooks/useManualRefresh';
 import { ApiError } from '../../lib/api';
 import { toast } from '../../lib/toast';
 import { confirmDeleteChat } from '../../components/confirmDeleteChat';
@@ -146,12 +147,12 @@ export default function ChatsScreen() {
     isError,
     error,
     refetch,
-    isRefetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useConversations();
   const incoming = useMessageRequests('incoming');
+  const pullToRefresh = useManualRefresh(() => Promise.all([refetch(), incoming.refetch()]));
   const requestCount = incoming.data?.length ?? 0;
 
   // The search box narrows the inbox already loaded; finding new people is the "+" button.
@@ -320,11 +321,8 @@ export default function ChatsScreen() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching && !isFetchingNextPage}
-              onRefresh={() => {
-                void refetch();
-                void incoming.refetch();
-              }}
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={pullToRefresh.onRefresh}
               tintColor={colors.brand}
               colors={[colors.brand]}
             />

@@ -505,6 +505,11 @@ export const api = {
     return res.data;
   },
 
+  /** Deletes one message for everyone (your own; a group owner: any in the group). */
+  async deleteMessage(conversationId: string, messageId: string): Promise<void> {
+    await request(`/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' });
+  },
+
   /** Deletes the chat for everyone (a group: owner only). */
   async deleteConversation(conversationId: string): Promise<void> {
     await request(`/conversations/${conversationId}`, { method: 'DELETE' });

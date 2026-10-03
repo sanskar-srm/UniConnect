@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
-import { outbox, upsertMessage, type MessagePages } from '../lib/chatCache';
+import { outbox, removeMessage, upsertMessage, type MessagePages } from '../lib/chatCache';
 import { queryKeys } from '../lib/queryClient';
 import { realtime } from '../lib/realtime';
 import type { RealtimeEvent } from '../types';
@@ -65,6 +65,12 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           // Our own message echoed back from another path: it is confirmed now.
           if (event.clientId) outbox.remove(event.conversationId, event.clientId);
           void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+          break;
+
+        case 'message.deleted':
+          queryClient.setQueryData<MessagePages>(queryKeys.messages(event.conversationId), (data) =>
+            removeMessage(data, event.messageId),
+          );
           break;
 
         case 'conversation.updated':

@@ -28,6 +28,7 @@ import {
 } from '../../hooks/useChat';
 import { useFeed } from '../../hooks/useFeed';
 import { useUserProfile } from '../../hooks/useUsers';
+import { useManualRefresh } from '../../hooks/useManualRefresh';
 import { ApiError } from '../../lib/api';
 import {
   designationLabel,
@@ -57,6 +58,7 @@ export default function UserProfileScreen() {
   }, [isSelf, router]);
 
   const postsQuery = useFeed({ authorId: id ?? null, section: 'ALL', live: false });
+  const pullToRefresh = useManualRefresh(() => Promise.all([profileQuery.refetch(), postsQuery.refetch()]));
   const openPost = useCallback(
     (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
     [router],
@@ -93,11 +95,8 @@ export default function UserProfileScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
-                refreshing={profileQuery.isRefetching}
-                onRefresh={() => {
-                  void profileQuery.refetch();
-                  void postsQuery.refetch();
-                }}
+                refreshing={pullToRefresh.refreshing}
+                onRefresh={pullToRefresh.onRefresh}
                 tintColor={colors.brand}
                 colors={[colors.brand]}
               />

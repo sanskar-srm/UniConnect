@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
+import { useManualRefresh } from '../../hooks/useManualRefresh';
 import {
   designationLabel,
   displayName,
@@ -51,11 +52,11 @@ export default function ProfileScreen() {
     isError,
     error,
     refetch,
-    isRefetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useFeed({ authorId: user?.id ?? null, section: 'ALL', live: false });
+  const pullToRefresh = useManualRefresh(() => Promise.all([refetch(), refreshUser()]));
 
   const openPost = useCallback(
     (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
@@ -110,11 +111,8 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching && !isFetchingNextPage}
-              onRefresh={() => {
-                void refetch();
-                void refreshUser();
-              }}
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={pullToRefresh.onRefresh}
               tintColor={colors.brand}
               colors={[colors.brand]}
             />

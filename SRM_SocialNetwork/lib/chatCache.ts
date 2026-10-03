@@ -19,6 +19,16 @@ export function upsertMessage(data: MessagePages | undefined, message: ChatMessa
   return { ...data, pages: [{ ...first, data: [message, ...first.data] }, ...rest] };
 }
 
+/** Drops a deleted message from a conversation's cached history, if it is loaded. */
+export function removeMessage(data: MessagePages | undefined, messageId: string): MessagePages | undefined {
+  if (!data) return data;
+  if (!data.pages.some((page) => page.data.some((message) => message.id === messageId))) return data;
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({ ...page, data: page.data.filter((message) => message.id !== messageId) })),
+  };
+}
+
 // ----------------------------------------------------------------------------- outbox
 
 export interface OutboxItem {

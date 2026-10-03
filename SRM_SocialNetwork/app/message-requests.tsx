@@ -13,6 +13,7 @@ import { RequestCardsSkeleton } from '../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../components/StateViews';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useAcceptMessageRequest, useMessageRequests, useRejectMessageRequest } from '../hooks/useChat';
+import { useManualRefresh } from '../hooks/useManualRefresh';
 import { ApiError } from '../lib/api';
 import { roleLabel, timeAgo } from '../lib/format';
 import type { MessageRequest } from '../types';
@@ -27,6 +28,7 @@ export default function MessageRequestsScreen() {
   const router = useRouter();
   const incoming = useMessageRequests('incoming');
   const outgoing = useMessageRequests('outgoing');
+  const pullToRefresh = useManualRefresh(() => Promise.all([incoming.refetch(), outgoing.refetch()]));
   const accept = useAcceptMessageRequest();
   const reject = useRejectMessageRequest();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -150,11 +152,8 @@ export default function MessageRequestsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={incoming.isRefetching || outgoing.isRefetching}
-            onRefresh={() => {
-              void incoming.refetch();
-              void outgoing.refetch();
-            }}
+            refreshing={pullToRefresh.refreshing}
+            onRefresh={pullToRefresh.onRefresh}
             tintColor={colors.brand}
             colors={[colors.brand]}
           />

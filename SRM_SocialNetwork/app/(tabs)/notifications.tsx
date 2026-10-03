@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useFeed } from '../../hooks/useFeed';
 import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from '../../hooks/useNotifications';
+import { useManualRefresh } from '../../hooks/useManualRefresh';
 import { audienceLabel, displayName, timeAgo } from '../../lib/format';
 import type { ActivityNotification } from '../../types';
 import { useTheme } from '../../theme';
@@ -66,6 +67,7 @@ export default function ActivityScreen() {
     live: false,
   });
   const discussed = posts.filter((post) => post.commentCount > 0);
+  const pullToRefresh = useManualRefresh(() => Promise.all([notificationsQuery.refetch(), refetchReplies()]));
 
   const unreadCount = unread.data ?? 0;
   const markReadNow = markRead.mutate;
@@ -210,11 +212,8 @@ export default function ActivityScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              refreshing={notificationsQuery.isRefetching && !notificationsQuery.isFetchingNextPage}
-              onRefresh={() => {
-                void notificationsQuery.refetch();
-                void refetchReplies();
-              }}
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={pullToRefresh.onRefresh}
               tintColor={colors.brand}
               colors={[colors.brand]}
             />

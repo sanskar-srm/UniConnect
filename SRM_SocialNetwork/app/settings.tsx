@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, GraduationCap, Lock, LogOut, Shield } from 'lucide-react-native';
+import { Bell, ChevronRight, GraduationCap, Lock, LogOut, Moon, Shield, Smartphone, Sun } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { useAuth } from '../context/AuthContext';
 import { verificationLabel } from '../lib/format';
 import { haptics } from '../lib/haptics';
-import { useTheme } from '../theme';
+import { useTheme, type ThemePreference } from '../theme';
 
 function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -60,6 +60,47 @@ function ToggleRow({
       </View>
       <Switch checked={value} onCheckedChange={onChange} accessibilityLabel={label} />
     </Pressable>
+  );
+}
+
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
+  { value: 'system', label: 'System', Icon: Smartphone },
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+];
+
+/** Light / Dark / System, as one segmented control. */
+function AppearancePicker() {
+  const { colors, preference, setPreference } = useTheme();
+  return (
+    <View className="bg-secondary flex-row rounded-xl p-1" accessibilityRole="radiogroup" accessibilityLabel="Appearance">
+      {APPEARANCE_OPTIONS.map(({ value, label, Icon }) => {
+        const selected = preference === value;
+        return (
+          <Pressable
+            key={value}
+            className={cn(
+              'min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] active:opacity-80',
+              selected && 'bg-card',
+            )}
+            onPress={() => {
+              haptics.selection();
+              setPreference(value);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={`${label} appearance`}
+          >
+            <Icon size={15} color={selected ? colors.brand : colors.mutedForeground} />
+            <Text
+              className={cn('text-[13px] font-semibold', selected ? 'text-foreground' : 'text-muted-foreground')}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -111,6 +152,14 @@ export default function SettingsScreen() {
                 </View>
               </View>
             </View>
+          </Card>
+
+          <SectionTitle>APPEARANCE</SectionTitle>
+          <Card className="gap-0 rounded-2xl p-3.5">
+            <AppearancePicker />
+            <Text className="text-muted-foreground mt-2.5 px-1 text-[11px]">
+              System follows your phone's light / dark setting.
+            </Text>
           </Card>
 
           {/* Preferences Section */}

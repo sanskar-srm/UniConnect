@@ -1,8 +1,18 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { useColorScheme, vars } from 'nativewind';
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { preferenceStorage } from '../lib/storage';
 import { palettes, type ColorScheme, type Palette } from './tokens';
+
+/** What the user picked in Settings. 'system' follows the phone's light / dark setting. */
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+const PREFERENCE_KEY = 'theme';
+
+function isPreference(value: string | null): value is ThemePreference {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
 
 /** `#RRGGBB` -> `"R G B"`, the channel form Tailwind's `<alpha-value>` needs (`bg-brand/10`). */
 function channels(hex: string): string {
@@ -32,23 +42,56 @@ interface ThemeValue {
   isDark: boolean;
   /** The active palette, for values Tailwind classes cannot reach (icon colours, inline styles). */
   colors: Palette;
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
 }
 
-const ThemeContext = createContext<ThemeValue>({ scheme: 'light', isDark: false, colors: palettes.light });
+const ThemeContext = createContext<ThemeValue>({
+  scheme: 'light',
+  isDark: false,
+  colors: palettes.light,
+  preference: 'system',
+  setPreference: () => {},
+});
 
 /**
- * Follows the phone's light / dark setting. The palette's CSS variables are set on one root
+ * Follows the phone's light / dark setting unless the user picked one in Settings (remembered
+ * across launches). The palette's CSS variables are set on one root
  * view (present from the first render, so NativeWind never has to remount it), which is what
  * makes every `bg-*` / `text-*` class switch scheme. React Navigation gets matching colours so
  * screen transitions never flash the wrong background.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { colorScheme } = useColorScheme();
+  const { colorScheme, setColorScheme } = useColorScheme();
   const scheme: ColorScheme = colorScheme === 'dark' ? 'dark' : 'light';
+  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+
+  // NativeWind owns the active scheme (it drives every `dark:` class); this only tells it
+  // which one, and remembers the choice.
+  const setPreference = useCallback(
+    (next: ThemePreference) => {
+      setPreferenceState(next);
+      setColorScheme(next);
+      void preferenceStorage.write(PREFERENCE_KEY, next);
+    },
+    [setColorScheme],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void preferenceStorage.read(PREFERENCE_KEY).then((saved) => {
+      if (cancelled || !isPreference(saved) || saved === 'system') return;
+      setPreferenceState(saved);
+      setColorScheme(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [setColorScheme]);
 
   const value = useMemo<ThemeValue>(
-    () => ({ scheme, isDark: scheme === 'dark', colors: palettes[scheme] }),
-    [scheme],
+    () => ({ scheme, isDark: scheme === 'dark', colors: palettes[scheme], preference, setPreference }),
+    [scheme, preference, setPreference],
   );
 
   const navigationTheme = useMemo(() => {
