@@ -1,11 +1,15 @@
 import { env } from "../../config/env";
+import { brevoEmailProvider } from "./brevo.provider";
 import { consoleEmailProvider } from "./console.provider";
+import { gmailEmailProvider } from "./gmail.provider";
 import { resendEmailProvider } from "./resend.provider";
 import type { EmailProvider, OtpEmail } from "./types";
 
 const providers: Record<string, EmailProvider> = {
   console: consoleEmailProvider,
   resend: resendEmailProvider,
+  brevo: brevoEmailProvider,
+  gmail: gmailEmailProvider,
 };
 
 export function getEmailProvider(): EmailProvider {

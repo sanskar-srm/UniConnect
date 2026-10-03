@@ -30,9 +30,19 @@ const envSchema = z.object({
     .default("true")
     .transform((v) => v === "true"),
 
-  EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
+  EMAIL_PROVIDER: z.enum(["console", "resend", "brevo", "gmail"]).default("console"),
   EMAIL_FROM: z.string().default("UniConnect <onboarding@resend.dev>"),
   RESEND_API_KEY: z.string().optional(),
+  /** Brevo transactional API. BREVO_SENDER_EMAIL must be a verified sender in Brevo. */
+  BREVO_API_KEY: z.string().trim().default(""),
+  BREVO_SENDER_EMAIL: z.string().trim().default(""),
+  BREVO_SENDER_NAME: z.string().trim().default("UniConnect"),
+  /** Gmail API (OAuth2) sender. GMAIL_SENDER is the Gmail address the refresh token belongs to. */
+  GMAIL_CLIENT_ID: z.string().trim().default(""),
+  GMAIL_CLIENT_SECRET: z.string().trim().default(""),
+  GMAIL_REFRESH_TOKEN: z.string().trim().default(""),
+  GMAIL_SENDER: z.string().trim().default(""),
+  GMAIL_FROM_NAME: z.string().trim().default("UniConnect"),
 
   GOOGLE_AUTH_ENABLED: z
     .string()
@@ -81,6 +91,24 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+
+// Each real email provider fails at startup if its credentials are missing, rather than on the
+// first OTP request, far from the cause.
+const requiredEmailKeys = {
+  console: [],
+  resend: ["RESEND_API_KEY"],
+  brevo: ["BREVO_API_KEY", "BREVO_SENDER_EMAIL"],
+  gmail: ["GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "GMAIL_SENDER"],
+} as const satisfies Record<typeof raw.EMAIL_PROVIDER, readonly (keyof typeof raw)[]>;
+
+const missingEmailKeys = requiredEmailKeys[raw.EMAIL_PROVIDER].filter((key) => !raw[key]);
+if (missingEmailKeys.length > 0) {
+  // eslint-disable-next-line no-console
+  console.error(
+    `Invalid environment configuration:\n  - EMAIL_PROVIDER=${raw.EMAIL_PROVIDER} requires ${missingEmailKeys.join(", ")}.`,
+  );
+  process.exit(1);
+}
 
 const cloudinaryKeys = [raw.CLOUDINARY_CLOUD_NAME, raw.CLOUDINARY_API_KEY, raw.CLOUDINARY_API_SECRET];
 const cloudinarySet = cloudinaryKeys.filter(Boolean).length;
