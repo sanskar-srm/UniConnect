@@ -18,7 +18,9 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 4 October 2026 (phase 14: deployed - API on Railway from `main`, OTP email via
+> Last updated: 5 October 2026 (phase 15, branch `jitter-fixed`: Home scroll jitter fixed (FlatList
+> plus controls floating over the feed), smoother filter sheet, bento post-type tiles, a real splash
+> screen - see phase 15). Previously 4 October 2026 (phase 14: deployed - API on Railway from `main`, OTP email via
 > Brevo, EAS build profiles; manual dark mode, silent background refresh, deleting single messages,
 > stricter OTP rate limits - see phase 14). Previously 3 October 2026 (phase 13: admin role, deleting
 > chats). Before that, 3 October 2026 (phase 12: UI redesign on branch `ui-redesign` - design system,
@@ -1156,6 +1158,81 @@ Reproduced on web: tapping the filter button did nothing, and later taps were ig
 
 ---
 
+### Phase 15 - Home scroll jitter, smoother filter sheet, bento post types, splash screen (5 October 2026)
+
+Branch `jitter-fixed` (from `ui-redesign`). Mobile only; no backend or database changes.
+
+#### Fix: the Home feed jittered while scrolling
+
+There were two causes, and only fixing both stopped it.
+- **FlashList re-measured recycled cells.** Posts vary a lot in height (photos, polls, quizzes), so
+  content shifted as cells were reused. `SectionFeed.tsx` now uses `FlatList` (window 11, batches of
+  6, `removeClippedSubviews` on Android only), which measures each card once. A side effect fixed: a
+  recycled photo card could keep "This photo could not be loaded" from another post. Chats,
+  Activity and the Profile tab still use FlashList.
+- **The controls above the feed resized it mid-scroll.** The switcher slimmed down (its height
+  animated every frame) and the search bar was unmounted while scrolling. Each step changed the
+  list's height, so the content under the finger jumped by up to ~60 px. In `app/(tabs)/index.tsx`
+  the switcher, search bar and the "unverified" notice now **float over** the feed (absolute, `z-[2]`)
+  instead of sitting above it. The feed and the people-search results are padded by `topInset`: the
+  controls' **largest** measured height plus the notice height. Taking the largest means the
+  switcher's own animation never changes the padding. Android's pull-to-refresh spinner gets
+  `progressViewOffset={topInset}`.
+- **Collapse rule:** collapsing now needs 40 px of travel in one direction (it was 8 px per scroll
+  event). Reversing direction restarts the count, overscroll bounce is ignored, and switching sections
+  resets it.
+
+#### Smoother filter sheet (`components/ui/sheet.tsx`, `FeedFilterSheet.tsx`)
+
+- **Opening:** the slide used to start in the same frame the `Modal` mounted, and slid the full
+  screen height. Now it waits for the sheet's first layout and slides exactly the sheet's height
+  (340 ms, curve `bezier(0.32, 0.72, 0, 1)`). The height is measured again on every open (UniLearn's
+  sheet is taller).
+- **Closing on "Show results":** the filter is now applied **after** the sheet has slid away, through
+  the new `onClosed` prop. Applying it in the same commit as the close re-rendered the feed and
+  stuttered the animation. Results therefore land about 240 ms later.
+- **Drag to close** now uses react-native-gesture-handler on the UI thread instead of PanResponder.
+  The sheet's content is wrapped in its own `GestureHandlerRootView`, because a `Modal` sits outside
+  the app's. The backdrop fades as you drag.
+
+#### Post type picker as bento tiles (`app/create-post.tsx`)
+
+The chips are replaced by `TypePicker` / `TypeTile`: a tall tile for Post, the next two stacked beside
+it, and the rest sharing the bottom row (each section offers 4 or 5 types). `TYPE_META` gained a
+`blurb` (one line under the label) and a `tone` (palette keys). Post takes the section's colour.
+Unselected tiles sit on their soft tint; the selected tile fills with its colour and shows a check.
+Tiles use `PressableScale` with a selection haptic and are announced as radios. Only `style` changes
+on selection (the css-interop rule below).
+
+#### Splash screen
+
+- **Native:** `assets/images/splash-icon.png` was still the Expo template placeholder. It is now the
+  logo cropped to its round badge, generated from `UniConnectIcon.png`. It is 640 px on a transparent
+  1024 canvas, so it fits Android 12's round splash-icon safe zone. `app.json`: background `#FAF7F2`,
+  `dark.backgroundColor` `#0F0B09`, `imageWidth` 200. **Needs a native rebuild** to take effect.
+- **Animated (`components/AnimatedSplash.tsx`):** this replaces the old spinner `SplashGate`. It calls
+  `preventAutoHideAsync` at import and starts with the logo at the native splash's size (125 pt), so
+  the hand-over is not visible. Then the logo lifts, the wordmark and "VERIFIED ACADEMIC NETWORK"
+  rise in, and a halo pulses while the session loads. It exits only once the session is restored
+  **and** the intro has played. The exit has two steps: the logo and words fade out (the logo
+  swelling slightly), then the background fades. A plain cross-fade showed the splash logo and the
+  welcome screen's logo overlapping. With "reduce motion" on, it only fades.
+- **Root layout:** in `app/_layout.tsx` the splash keeps one fixed slot in the tree for both the
+  loading and loaded states, so it is not remounted (which would replay the intro) when loading
+  finishes.
+
+#### Verified
+
+- `tsc` is clean for every changed file.
+- Splash, on web: the first frame is correct (cream background, logo centred) and the app goes on to
+  `/welcome`. The animation was **not** observed: the browser pane was hidden, so animation frames
+  were throttled.
+- **Not verified on a device:** the Home scroll (both sections), the filter sheet's open, close and
+  drag, the bento tiles (they need a signed-in account; not seen on web either), and the native
+  splash (needs a rebuild).
+
+---
+
 ## 5. Backend file inventory
 
 `C:\Projects\AppDev\oxiq\Backend\` — ~3,078 lines excluding generated code.
@@ -1329,7 +1406,7 @@ dedicated offline message), `GoogleSignInButton.tsx` (split gate/button),
 draws the blue faculty ring from its `role` prop. Phase 10: `KeyboardAvoidingWrapper.tsx`
 (measured keyboard overlap), `KeyboardAwareScrollView.tsx` (keeps the focused input visible),
 `PostChoices.tsx` (poll + quiz blocks), `FeedFilterSheet.tsx`; `PostCard.tsx` exports
-`useOpenProfile`.
+`useOpenProfile`. Phase 15: `AnimatedSplash.tsx` (launch screen over the app, replaces the spinner gate).
 
 ### Deleted (recoverable from mobile commit `2854177`)
 
@@ -1583,6 +1660,14 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 
 ## 12. Next steps, in priority order
 
+000. **Phase 15 on a device** (needs a native rebuild for the splash). Scroll both Home sections fast and
+   slow and check the controls collapse without the content jumping. Pull to refresh on iOS: the spinner
+   may be hidden under the floating controls, because `progressViewOffset` is Android-only. Check the
+   filter sheet's open, close and drag, the bento tiles in both sections and in dark mode, and the
+   native → animated splash hand-over in light and dark. If the app's theme differs from the system's,
+   the background colour changes during the hand-over. If Chats, Activity or Profile jitter, move them
+   to FlatList as well.
+
 00. **Phase 14 follow-ups.** (a) Install a `preview` APK and check on a phone: the Home filter sheet (open, swipe down,
    Back), Settings → Appearance and its fade,
    long-press delete in a direct chat and a group (as owner and as member), and that background refreshes
@@ -1704,5 +1789,9 @@ login (this app is OTP + Google only — there is no password field anywhere, by
   state** - keep them in the base classes and toggle plain colours (or use an inline style).
 - **Mobile: Reanimated's `Animated.View` does not take `className`** - put layout classes on an
   inner `View`.
+- **Mobile: nothing above a scrolling list may change height while it scrolls.** Float collapsing
+  controls over the list and pad the list instead (see Home, phase 15).
+- **Mobile: `Sheet` callers act after the close.** Use `onClosed` for work that re-renders a lot (such as
+  applying a filter); doing it with `onClose` stutters the animation.
 - **Mobile: in FlashList cells, key per-post stateful children by post id** (recycling reuses
   components across items).
