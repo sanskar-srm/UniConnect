@@ -4,8 +4,8 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import React, { useEffect } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { StatusBar, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
@@ -15,8 +15,9 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { RealtimeProvider } from '../context/RealtimeContext';
 import { useReactQueryAppState } from '../hooks/useReactQueryNative';
 import { queryClient } from '../lib/queryClient';
+import { AnimatedSplash } from '../components/AnimatedSplash';
 import { RootKeyboardAvoidingView } from '../components/KeyboardAvoidingWrapper';
-import { fontFamily, ThemeProvider, typography, useTheme } from '../theme';
+import { fontFamily, ThemeProvider, useTheme } from '../theme';
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -31,16 +32,6 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-function SplashGate() {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.splash, { backgroundColor: colors.background }]}>
-      <ActivityIndicator size="large" color={colors.brand} />
-      <Text style={[styles.splashText, { color: colors.foreground }]}>UniConnect</Text>
-    </View>
-  );
-}
-
 /**
  * Single source of navigation truth: the auth state decides which route group is allowed,
  * so no screen has to defend itself against a missing session.
@@ -51,6 +42,9 @@ function RootNavigator() {
   const segments = useSegments();
   const router = useRouter();
   const profileComplete = user?.profileComplete ?? false;
+  // The animated splash stays over the app until the session is restored, then fades out.
+  const [splashDone, setSplashDone] = useState(false);
+  const hideSplash = useCallback(() => setSplashDone(true), []);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -69,43 +63,59 @@ function RootNavigator() {
     }
   }, [status, profileComplete, segments, router]);
 
-  if (status === 'loading') return <SplashGate />;
-
+  // The splash keeps the same slot in the tree whether or not the app is loaded, so it is not
+  // remounted (and its intro replayed) when loading finishes.
   return (
     <>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="comments" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen
-        name="create-post"
-        options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
-      />
-      <Stack.Screen name="settings" options={{ animation: 'slide_from_left' }} />
-      <Stack.Screen name="about" options={{ animation: 'slide_from_left' }} />
-      <Stack.Screen name="profile-setup" options={{ animation: 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="user/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="group-info/[id]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="search-users" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="message-requests" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen
-        name="join-request"
-        options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
-      />
-      <Stack.Screen name="join-requests/[postId]" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen
-        name="create-group"
-        options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
-      />
-    </Stack>
+      {status === 'loading' ? (
+        <View style={[styles.root, { backgroundColor: colors.background }]} />
+      ) : (
+        <>
+          <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="comments" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen
+              name="create-post"
+              options={{
+                animation: 'slide_from_bottom',
+                presentation: 'modal',
+              }}
+            />
+            <Stack.Screen name="settings" options={{ animation: 'slide_from_left' }} />
+            <Stack.Screen name="about" options={{ animation: 'slide_from_left' }} />
+            <Stack.Screen name="profile-setup" options={{ animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="user/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="group-info/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="search-users" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="message-requests" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen
+              name="join-request"
+              options={{
+                animation: 'slide_from_bottom',
+                presentation: 'modal',
+              }}
+            />
+            <Stack.Screen name="join-requests/[postId]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen
+              name="create-group"
+              options={{
+                animation: 'slide_from_bottom',
+                presentation: 'modal',
+              }}
+            />
+          </Stack>
+        </>
+      )}
+      {splashDone ? null : <AnimatedSplash ready={status !== 'loading'} onDone={hideSplash} />}
     </>
   );
 }
@@ -152,7 +162,11 @@ function AppToaster() {
       duration={2600}
       swipeToDismissDirection="left"
       toastOptions={{
-        style: { backgroundColor: colors.elevated, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+        style: {
+          backgroundColor: colors.elevated,
+          borderColor: colors.border,
+          borderWidth: StyleSheet.hairlineWidth,
+        },
         titleStyle: { color: colors.foreground, fontFamily, fontWeight: '600' },
         descriptionStyle: { color: colors.mutedForeground, fontFamily },
       }}
@@ -162,15 +176,4 @@ function AppToaster() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  splash: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  splashText: {
-    ...typography.bodyStrong,
-    marginTop: 14,
-    fontFamily,
-    letterSpacing: 0.5,
-  },
 });

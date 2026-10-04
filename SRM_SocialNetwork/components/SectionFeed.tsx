@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { Building2, Sparkles } from 'lucide-react-native';
-import React, { memo, useCallback } from 'react';
-import { FlashList } from '@shopify/flash-list';
+import React, { memo, useCallback, useMemo } from 'react';
 import {
+  FlatList,
+  Platform,
   RefreshControl,
   Pressable,
   ScrollView,
@@ -35,10 +36,14 @@ interface SectionFeedProps {
   onDepartmentChange: (department: DepartmentFilter) => void;
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   canPost: boolean;
+  /** Height of the controls floating over the top of the list. */
+  topInset: number;
 }
 
 /** Room for the floating tab bar at the bottom. */
 const FEED_PADDING = { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 110 };
+
+const keyExtractor = (item: Post) => item.id;
 
 const EMPTY_COPY: Record<PostSection, { title: string; subtitle: string }> = {
   UNILIFE: {
@@ -65,6 +70,7 @@ export const SectionFeed = memo(function SectionFeed({
   onDepartmentChange,
   onScroll,
   canPost,
+  topInset,
 }: SectionFeedProps) {
   const { colors } = useTheme();
   const router = useRouter();
@@ -86,6 +92,10 @@ export const SectionFeed = memo(function SectionFeed({
   });
   const { posts } = feed;
   const pullToRefresh = useManualRefresh(feed.refetch);
+  const contentStyle = useMemo(
+    () => ({ ...FEED_PADDING, paddingTop: FEED_PADDING.paddingTop + topInset }),
+    [topInset],
+  );
   const filtered = isFiltered(filter);
 
   const openPost = useCallback(
@@ -184,16 +194,21 @@ export const SectionFeed = memo(function SectionFeed({
   );
 
   return (
-    <FlashList
+    <FlatList
       nativeID={sectionPanelId(section)}
       data={posts}
-      keyExtractor={(item) => item.id}
+      keyExtractor={keyExtractor}
       renderItem={renderPost}
-      // Cells are recycled only between posts of the same kind (a photo cell for a photo).
-      getItemType={(item) => item.type}
+      // Cards vary a lot in height (photos, polls, quizzes). FlatList measures each one once
+      // and keeps it, instead of re-measuring recycled cells mid-scroll, which made it jump.
+      initialNumToRender={6}
+      maxToRenderPerBatch={6}
+      updateCellsBatchingPeriod={40}
+      windowSize={11}
+      removeClippedSubviews={Platform.OS === 'android'}
       onScroll={onScroll}
       scrollEventThrottle={16}
-      contentContainerStyle={FEED_PADDING}
+      contentContainerStyle={contentStyle}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -201,6 +216,8 @@ export const SectionFeed = memo(function SectionFeed({
           onRefresh={pullToRefresh.onRefresh}
           tintColor={sectionMeta.accent}
           colors={[sectionMeta.accent]}
+          // Android draws the spinner at the top edge, which is under the floating controls.
+          progressViewOffset={topInset}
         />
       }
       onEndReachedThreshold={0.4}

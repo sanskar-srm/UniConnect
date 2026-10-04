@@ -1,5 +1,5 @@
 import { X } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -34,6 +34,7 @@ interface FeedFilterSheetProps {
   types: PostType[];
   /** Empty hides the Topic group (UniLife posts carry no topic). */
   categories: PostCategory[];
+  /** Called once the sheet has closed. */
   onApply: (filter: FeedFilter) => void;
   onClose: () => void;
 }
@@ -53,13 +54,25 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
 }) => {
   const { colors } = useTheme();
   const [draft, setDraft] = useState<FeedFilter>(value);
+  // "Show results" applies after the sheet has slid away: reloading the feed in the same
+  // frame as the close made the animation stutter.
+  const pending = useRef<FeedFilter | null>(null);
 
   useEffect(() => {
     if (visible) setDraft(value);
   }, [visible, value]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} accessibilityLabel="Filter feed">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      onClosed={() => {
+        const next = pending.current;
+        pending.current = null;
+        if (next) onApply(next);
+      }}
+      accessibilityLabel="Filter feed"
+    >
       <View className="mb-1 flex-row items-center justify-between">
         <Text accessibilityRole="header" className="text-lg font-bold tracking-tight">
           Filter feed
@@ -122,7 +135,10 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
         <Button
           size="lg"
           className="h-12 flex-[2] rounded-2xl"
-          onPress={() => onApply(draft)}
+          onPress={() => {
+            pending.current = draft;
+            onClose();
+          }}
           accessibilityLabel="Show results"
         >
           <Text className="font-bold">Show results</Text>

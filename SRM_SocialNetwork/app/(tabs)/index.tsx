@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -41,9 +42,9 @@ const IDENTITY: Record<PostSection, { greeting: string; search: string }> = {
   UNILEARN: { greeting: 'Learn, build and team up', search: 'Search classmates, seniors, faculty...' },
 };
 
-/** Scroll this far before the switcher slims down; any upward scroll brings it back. */
+/** Scroll this far before the switcher slims down; a short scroll up (DIRECTION_THRESHOLD px) brings it back. */
 const COLLAPSE_AFTER_Y = 80;
-const DIRECTION_THRESHOLD = 8;
+const DIRECTION_THRESHOLD = 40;
 
 /**
  * Home, split into UniLife (campus life - every post at the university) and UniLearn
@@ -69,6 +70,7 @@ export default function HomeScreen() {
   // A half is mounted the first time it is opened and then kept, with its scroll position.
   const [opened, setOpened] = useState<Record<PostSection, boolean>>({ UNILIFE: false, UNILEARN: false });
   const lastY = useRef<Record<PostSection, number>>({ UNILIFE: 0, UNILEARN: 0 });
+  const travel = useRef(0);
 
   const { data: categories } = useCategories();
   const { data: postTypes } = usePostTypes(section);
@@ -87,6 +89,7 @@ export default function HomeScreen() {
     if (urlSection !== section) router.setParams({ section: sectionParam(section) });
     setOpened((current) => (current[section] ? current : { ...current, [section]: true }));
     setCompact(false);
+    travel.current = 0;
   }, [section, urlSection, router]);
 
   const choose = useCallback((next: PostSection) => setHomeSection(next), []);
@@ -103,12 +106,24 @@ export default function HomeScreen() {
   const scrollHandlers = useMemo(() => {
     const make = (from: PostSection) => (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       onScrollHandler(event);
-      const y = event.nativeEvent.contentOffset.y;
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const y = contentOffset.y;
       const delta = y - lastY.current[from];
       lastY.current[from] = y;
       if (from !== sectionRef.current) return;
-      if (delta > DIRECTION_THRESHOLD && y > COLLAPSE_AFTER_Y) setCompact(true);
-      else if (delta < -DIRECTION_THRESHOLD || y <= COLLAPSE_AFTER_Y) setCompact(false);
+      // Ignore the overscroll bounce at either end: it reverses direction on its own.
+      const maxY = Math.max(0, contentSize.height - layoutMeasurement.height);
+      if (y < 0 || y > maxY) return;
+      if (y <= COLLAPSE_AFTER_Y) {
+        travel.current = 0;
+        setCompact(false);
+        return;
+      }
+      // Count distance in one direction; a reversal starts over. The switcher resizing shifts
+      // the list a little, so a per-event threshold flipped it back and forth (the jitter).
+      travel.current = Math.sign(delta) === Math.sign(travel.current) ? travel.current + delta : delta;
+      if (travel.current > DIRECTION_THRESHOLD) setCompact(true);
+      else if (travel.current < -DIRECTION_THRESHOLD) setCompact(false);
     };
     return { UNILIFE: make('UNILIFE'), UNILEARN: make('UNILEARN') };
   }, [onScrollHandler]);
@@ -117,6 +132,17 @@ export default function HomeScreen() {
     const make = (from: PostSection) => () => setFilters((current) => ({ ...current, [from]: NO_FILTER }));
     return { UNILIFE: make('UNILIFE'), UNILEARN: make('UNILEARN') };
   }, []);
+
+  // The expanded controls' height. Kept at its largest so the switcher animating to compact
+  // (which fires onLayout every frame) never changes the list's padding.
+  const [controlsHeight, setControlsHeight] = useState(0);
+  const [noticeHeight, setNoticeHeight] = useState(0);
+  const onControlsLayout = useCallback((event: LayoutChangeEvent) => {
+    const height = Math.ceil(event.nativeEvent.layout.height);
+    setControlsHeight((current) => Math.max(current, height));
+  }, []);
+  const showNotice = !!user && !canPost && !searching;
+  const topInset = controlsHeight + (showNotice ? noticeHeight : 0);
 
   const identity = IDENTITY[section];
   const meta = useSectionMeta(section);
@@ -156,32 +182,58 @@ export default function HomeScreen() {
           </Button>
         </View>
 
-        <View className="bg-background z-[2] px-4 pb-1 pt-3">
-          <SectionSwitcher value={section} onChange={choose} compact={compact} />
-          {!compact ? (
-            <View className="pt-2.5">
-              <SearchBar
-                value={peopleQuery}
-                onChangeText={setPeopleQuery}
-                placeholder={identity.search}
-                onFilterPress={() => setFilterOpen(true)}
-                isFilterActive={isFiltered(filters[section])}
-              />
-            </View>
-          ) : null}
-        </View>
+        <View className="flex-1">
+          {searching ? (
+            <UserSearchResults
+              query={peopleQuery}
+              onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
+              contentContainerStyle={{ padding: 16, paddingTop: 16 + topInset, paddingBottom: 110 }}
+              onScroll={onScrollHandler}
+            />
+          ) : (
+            SECTIONS.map((item) =>
+              opened[item] ? (
+                <SectionPanel key={item} visible={item === section} reduceMotion={reduceMotion} direction={item === 'UNILIFE' ? -1 : 1}>
+                  <SectionFeed
+                    section={item}
+                    active={item === section}
+                    filter={filters[item]}
+                    onClearFilter={clearFilter[item]}
+                    department={department}
+                    onDepartmentChange={setDepartmentFilter}
+                    onScroll={scrollHandlers[item]}
+                    canPost={canPost}
+                    topInset={topInset}
+                  />
+                </SectionPanel>
+              ) : null,
+            )
+          )}
 
-        {searching ? (
-          <UserSearchResults
-            query={peopleQuery}
-            onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
-            contentContainerStyle={{ padding: 16, paddingBottom: 110 }}
-            onScroll={onScrollHandler}
-          />
-        ) : (
-          <>
-            {user && !canPost ? (
-              <View className="flex-row items-center border-b border-notice-border bg-notice px-4 py-2.5">
+          {/* Floats over the list instead of sitting above it: slimming the switcher or hiding
+              the search bar mid-scroll must not resize the list, or its content jumps under the
+              finger. The list is padded by the expanded height and scrolls underneath. */}
+          <View className="bg-background absolute left-0 right-0 top-0 z-[2]">
+            <View className="px-4 pb-1 pt-3" onLayout={onControlsLayout}>
+              <SectionSwitcher value={section} onChange={choose} compact={compact} />
+              {!compact ? (
+                <View className="pt-2.5">
+                  <SearchBar
+                    value={peopleQuery}
+                    onChangeText={setPeopleQuery}
+                    placeholder={identity.search}
+                    onFilterPress={() => setFilterOpen(true)}
+                    isFilterActive={isFiltered(filters[section])}
+                  />
+                </View>
+              ) : null}
+            </View>
+
+            {showNotice ? (
+              <View
+                className="flex-row items-center border-b border-notice-border bg-notice px-4 py-2.5"
+                onLayout={(event) => setNoticeHeight(Math.ceil(event.nativeEvent.layout.height))}
+              >
                 <ShieldAlert size={16} color={colors.noticeForeground} />
                 <Text className="ml-2 flex-1 text-[11.5px] leading-4 text-notice-foreground">
                   {verificationLabel(user.verificationStatus)} - you can read the feed, but posting needs a verified
@@ -189,27 +241,8 @@ export default function HomeScreen() {
                 </Text>
               </View>
             ) : null}
-
-            <View className="flex-1">
-              {SECTIONS.map((item) =>
-                opened[item] ? (
-                  <SectionPanel key={item} visible={item === section} reduceMotion={reduceMotion} direction={item === 'UNILIFE' ? -1 : 1}>
-                    <SectionFeed
-                      section={item}
-                      active={item === section}
-                      filter={filters[item]}
-                      onClearFilter={clearFilter[item]}
-                      department={department}
-                      onDepartmentChange={setDepartmentFilter}
-                      onScroll={scrollHandlers[item]}
-                      canPost={canPost}
-                    />
-                  </SectionPanel>
-                ) : null,
-              )}
-            </View>
-          </>
-        )}
+          </View>
+        </View>
       </KeyboardAvoidingWrapper>
 
       <FeedFilterSheet

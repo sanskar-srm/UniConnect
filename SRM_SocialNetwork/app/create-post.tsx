@@ -20,6 +20,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Progress } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
@@ -48,7 +49,7 @@ import type {
   PostSection,
   PostType,
 } from '../types';
-import { useTheme } from '../theme';
+import { useTheme, type Palette } from '../theme';
 
 const MAX_CONTENT = 5000;
 const MAX_QUESTION = 500;
@@ -68,26 +69,140 @@ interface OptionDraft {
 
 type Icon = React.ComponentType<{ size: number; color: string }>;
 
-const TYPE_META: Record<PostType, { label: string; icon: Icon }> = {
-  POST: { label: 'Post', icon: FileText },
-  POLL: { label: 'Poll', icon: ChartNoAxesColumn },
-  QUIZ: { label: 'MCQ Quiz', icon: ListChecks },
-  ANNOUNCEMENT: { label: 'Announcement', icon: Megaphone },
-  IMAGE: { label: 'Photo', icon: ImagePlus },
-  MEETUP: { label: 'Anyone up for?', icon: Hand },
-  CONFESSION: { label: 'Confession', icon: VenetianMask },
-  TEAM: { label: 'Find teammates', icon: UsersRound },
-  HACKATHON: { label: 'Hackathon team', icon: Trophy },
+type Tone = { ink: keyof Palette; soft: keyof Palette };
+
+/** `tone` tints the type's tile; a plain post takes the section's own colour instead. */
+const TYPE_META: Record<PostType, { label: string; blurb: string; icon: Icon; tone: Tone | null }> = {
+  POST: { label: 'Post', blurb: 'Share a thought, a doubt or an update', icon: FileText, tone: null },
+  POLL: { label: 'Poll', blurb: 'Let people vote', icon: ChartNoAxesColumn, tone: { ink: 'faculty', soft: 'facultySoft' } },
+  QUIZ: { label: 'MCQ Quiz', blurb: 'One right answer', icon: ListChecks, tone: { ink: 'success', soft: 'successSoft' } },
+  ANNOUNCEMENT: { label: 'Announcement', blurb: 'For students or a department', icon: Megaphone, tone: { ink: 'faculty', soft: 'facultySoft' } },
+  IMAGE: { label: 'Photo', blurb: 'A picture with a caption', icon: ImagePlus, tone: { ink: 'like', soft: 'likeSoft' } },
+  MEETUP: { label: 'Anyone up for?', blurb: 'Find company for a plan', icon: Hand, tone: { ink: 'success', soft: 'successSoft' } },
+  CONFESSION: { label: 'Confession', blurb: 'Fully anonymous', icon: VenetianMask, tone: { ink: 'confession', soft: 'confessionSoft' } },
+  TEAM: { label: 'Find teammates', blurb: 'Skills you need', icon: UsersRound, tone: { ink: 'brand', soft: 'brandSoft' } },
+  HACKATHON: { label: 'Hackathon team', blurb: 'Team up to compete', icon: Trophy, tone: { ink: 'like', soft: 'likeSoft' } },
 };
 
-/** Inline equivalent of `shadow-sm shadow-black/10` for the selected type chip (see the chip's className). */
+/** Inline equivalent of `shadow-sm shadow-black/10` for the selected tile (see TypeTile). */
 const SELECTED_SHADOW = {
   shadowColor: '#000',
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.1,
-  shadowRadius: 2,
-  elevation: 1,
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.12,
+  shadowRadius: 6,
+  elevation: 2,
 } as const;
+
+/**
+ * One tile of the type picker. Unselected it sits on its own soft tint; selected it fills with
+ * its colour and shows a check. Only `style` changes with selection - the className stays fixed
+ * (see the css-interop note on the picker).
+ */
+function TypeTile({
+  type,
+  ink,
+  soft,
+  selected,
+  hero = false,
+  onPress,
+}: {
+  type: PostType;
+  ink: string;
+  soft: string;
+  selected: boolean;
+  hero?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { label, blurb, icon: TypeIcon } = TYPE_META[type];
+  const fg = selected ? colors.onAccent : colors.foreground;
+  return (
+    <PressableScale
+      haptic="selection"
+      scaleTo={0.97}
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={`${label}. ${blurb}`}
+      className={cn('flex-1 rounded-2xl border-[1.5px] p-3', hero ? 'justify-between' : 'flex-row items-center gap-2.5')}
+      style={
+        selected
+          ? { backgroundColor: ink, borderColor: ink, ...SELECTED_SHADOW }
+          : { backgroundColor: soft, borderColor: soft }
+      }
+    >
+      <View
+        className={cn('items-center justify-center rounded-full', hero ? 'h-11 w-11' : 'h-9 w-9')}
+        style={{ backgroundColor: selected ? 'rgba(255,255,255,0.22)' : colors.card }}
+      >
+        <TypeIcon size={hero ? 22 : 18} color={selected ? colors.onAccent : ink} />
+      </View>
+      <View className={hero ? 'mt-6' : 'flex-1'}>
+        <Text className={cn('font-bold', hero ? 'text-[17px]' : 'text-[13.5px]')} style={{ color: fg }} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text
+          className={cn('mt-0.5 leading-4', hero ? 'text-[12px]' : 'text-[11px]')}
+          style={{ color: selected ? colors.onAccent : colors.mutedForeground, opacity: selected ? 0.85 : 1 }}
+          numberOfLines={hero ? 2 : 1}
+        >
+          {blurb}
+        </Text>
+      </View>
+      {selected ? (
+        <View className="absolute right-2.5 top-2.5">
+          <CircleCheck size={16} color={colors.onAccent} />
+        </View>
+      ) : null}
+    </PressableScale>
+  );
+}
+
+/**
+ * The type picker as bento tiles: a tall tile for a plain post, the next two stacked beside it,
+ * and the rest sharing the bottom row (each half of Home offers 4 or 5 types).
+ */
+function TypePicker({
+  types,
+  value,
+  accent,
+  accentSoft,
+  onChange,
+}: {
+  types: PostType[];
+  value: PostType;
+  accent: string;
+  accentSoft: string;
+  onChange: (type: PostType) => void;
+}) {
+  const { colors } = useTheme();
+  const tile = (item: PostType, hero = false) => {
+    const tone = TYPE_META[item].tone;
+    return (
+      <TypeTile
+        key={item}
+        type={item}
+        ink={tone ? colors[tone.ink] : accent}
+        soft={tone ? colors[tone.soft] : accentSoft}
+        selected={value === item}
+        hero={hero}
+        onPress={() => onChange(item)}
+      />
+    );
+  };
+  const [first, ...others] = types;
+  const stacked = others.slice(0, 2);
+  const bottom = others.slice(2);
+  return (
+    <View className="gap-2.5" accessibilityRole="radiogroup" accessibilityLabel="Post type">
+      <View className="flex-row gap-2.5">
+        {first ? tile(first, true) : null}
+        <View className="flex-1 gap-2.5">{stacked.map((item) => tile(item))}</View>
+      </View>
+      {bottom.length > 0 ? <View className="flex-row gap-2.5">{bottom.map((item) => tile(item))}</View> : null}
+    </View>
+  );
+}
 
 /** What each half of Home can post. The server enforces the same split. */
 function typesFor(section: PostSection, canAnnounce: boolean): PostType[] {
@@ -539,33 +654,16 @@ export default function CreatePostScreen() {
             as the misleading "Couldn't find a navigation context" crash). */}
         <KeyboardAwareScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <FieldLabel>Type</FieldLabel>
-          <View className="flex-row flex-wrap gap-2">
-            {types.map((item) => {
-              const TypeIcon = TYPE_META[item].icon;
-              const active = type === item;
-              const activeColor = item === 'ANNOUNCEMENT' ? colors.faculty : sectionMeta.accent;
-              return (
-                <Pressable
-                  key={item}
-                  className={cn(
-                    // Only toggle plain styles here. Conditional `shadow-*` (which sets CSS variables) or
-                    // pseudo-classes make css-interop "upgrade" the mounted component, and its dev warning
-                    // crashes with "Couldn't find a navigation context". The selected shadow is inline instead.
-                    'flex-row items-center gap-1.5 rounded-xl border px-3 py-[9px] bg-card border-border active:bg-secondary',
-                  )}
-                  style={active ? { backgroundColor: activeColor, borderColor: activeColor, ...SELECTED_SHADOW } : undefined}
-                  onPress={() => switchType(item)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                >
-                  <TypeIcon size={16} color={active ? colors.onAccent : colors.primary} />
-                  <Text className={cn('text-[12.5px] font-bold', active ? 'text-on-accent' : 'text-primary')}>
-                    {TYPE_META[item].label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          {/* Only `style` toggles on the tiles. Conditional `shadow-*` (which sets CSS variables) or
+              pseudo-classes make css-interop "upgrade" the mounted component, and its dev warning
+              crashes with "Couldn't find a navigation context". The selected shadow is inline instead. */}
+          <TypePicker
+            types={types}
+            value={type}
+            accent={sectionMeta.accent}
+            accentSoft={sectionMeta.soft}
+            onChange={switchType}
+          />
 
           {type === 'CONFESSION' ? (
             <View className="mt-3.5 flex-row gap-2 rounded-xl bg-confession-soft p-3" accessibilityRole="text">
