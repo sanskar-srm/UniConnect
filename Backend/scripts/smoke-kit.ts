@@ -86,7 +86,8 @@ export async function register(
     departmentId: department?.id ?? null,
     ...(faculty
       ? { namePrefix: "DR", designation: "ASSISTANT_PROFESSOR" }
-      : { branchId: department?.branches[0]?.id ?? null }),
+      : // Date of birth is required for students since 6 Oct 2026.
+        { branchId: department?.branches[0]?.id ?? null, dateOfBirth: "2004-05-01" }),
     ...overrides,
   };
 

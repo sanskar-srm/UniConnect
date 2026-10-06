@@ -59,7 +59,6 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
           {affiliation ? ` • ${affiliation}` : ''}
           {user.branch ? ` • ${user.branch.name}` : ''}
           {user.designation ? ` • ${designationLabel(user.designation)}` : ''}
-          {user.graduationYear ? ` • ${user.graduationYear}` : ''}
         </Text>
       </View>
 

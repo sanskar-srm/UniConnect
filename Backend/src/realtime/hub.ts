@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
 import type { serializeMessage, serializeMessageRequest } from "../lib/serializers";
-import type { MessageRequestStatus, NotificationType } from "../generated/prisma/enums";
+import type { MessageRequestStatus, NotificationType, PostSection } from "../generated/prisma/enums";
 
 /**
  * Everything the server pushes to clients. Events carry just enough for the client to
@@ -24,7 +24,15 @@ export type RealtimeEvent =
       status: MessageRequestStatus;
       conversationId: string | null;
     }
-  | { type: "notification.created"; notificationType: NotificationType; postId: string };
+  /** postId is null for notifications about a connection rather than a post. */
+  | { type: "notification.created"; notificationType: NotificationType; postId: string | null }
+  /** The pair's connection changed (requested, answered, cancelled, removed); userId is the other member. */
+  | { type: "connection.updated"; userId: string }
+  /**
+   * A connection of the recipient just posted. The app pins it at the top of its feed until the
+   * next manual refresh. Never sent for confessions (that would unmask their author).
+   */
+  | { type: "post.created"; postId: string; section: PostSection; authorId: string };
 
 /** userId -> that user's open sockets (one per signed-in device). */
 const socketsByUser = new Map<string, Set<WebSocket>>();

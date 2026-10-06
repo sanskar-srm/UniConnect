@@ -24,7 +24,6 @@ export interface RequestOtpInput {
   email: string;
   fullName?: string | undefined;
   departmentId?: string | undefined;
-  graduationYear?: number | undefined;
 }
 
 export interface RequestOtpResult {
@@ -105,7 +104,6 @@ export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResu
         verificationStatus: VerificationStatus.PENDING_OTP,
         universityId: outcome.university.id,
         departmentId,
-        graduationYear: input.graduationYear ?? null,
         authProviders: [AuthProvider.EMAIL],
       },
     });

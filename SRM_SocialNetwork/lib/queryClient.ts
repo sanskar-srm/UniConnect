@@ -36,8 +36,18 @@ export const queryKeys = {
     sort: 'ranked' | 'latest' = 'ranked',
     section: string | null = null,
     department: string | null = null,
+    from: string | null = null,
   ) =>
-    ['feed', category ?? 'ALL', authorId ?? 'ANY', type ?? 'ANY_TYPE', sort, section ?? 'LEGACY', department ?? 'ANY_DEPT'] as const,
+    [
+      'feed',
+      category ?? 'ALL',
+      authorId ?? 'ANY',
+      type ?? 'ANY_TYPE',
+      sort,
+      section ?? 'LEGACY',
+      department ?? 'ANY_DEPT',
+      from ?? 'everyone',
+    ] as const,
   post: (id: string) => ['post', id] as const,
   comments: (postId: string) => ['comments', postId] as const,
   joinRequests: (postId: string) => ['join-requests', postId] as const,
@@ -55,4 +65,9 @@ export const queryKeys = {
   allNotifications: ['notifications'] as const,
   notifications: ['notifications', 'list'] as const,
   unreadNotifications: ['notifications', 'unread'] as const,
+  /** Prefix for everything about the viewer's own connections (requests, summary). */
+  connections: ['connections'] as const,
+  connectionRequests: ['connections', 'requests'] as const,
+  connectionSummary: ['connections', 'summary'] as const,
+  mutualConnections: (userId: string) => ['connections', 'mutual', userId] as const,
 };

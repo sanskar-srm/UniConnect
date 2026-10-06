@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { BadgeCheck, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
+import { BadgeCheck, CalendarDays, ChevronRight, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback } from 'react';
@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../../components/Avatar';
 import { AdminBadge } from '../../components/AdminBadge';
+import { ConnectionStats } from '../../components/ConnectionUI';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { ProfileCardSkeleton } from '../../components/ListSkeletons';
@@ -21,6 +22,7 @@ import { LoadMoreSkeleton, PostCardSkeleton } from '../../components/PostSkeleto
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
+import { useConnectionSummary } from '../../hooks/useConnections';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
 import { useManualRefresh } from '../../hooks/useManualRefresh';
 import {
@@ -56,7 +58,8 @@ export default function ProfileScreen() {
     hasNextPage,
     isFetchingNextPage,
   } = useFeed({ authorId: user?.id ?? null, section: 'ALL', live: false });
-  const pullToRefresh = useManualRefresh(() => Promise.all([refetch(), refreshUser()]));
+  const summary = useConnectionSummary(!!user);
+  const pullToRefresh = useManualRefresh(() => Promise.all([refetch(), refreshUser(), summary.refetch()]));
 
   const openPost = useCallback(
     (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
@@ -180,6 +183,27 @@ export default function ProfileScreen() {
 
                   {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
+                  {summary.data ? <ConnectionStats count={summary.data.connectionCount} /> : null}
+
+                  {user.needsDateOfBirth ? (
+                    // Date of birth became required for students after this account registered.
+                    <Button
+                      variant="secondary"
+                      className="mt-3.5 h-auto justify-start rounded-2xl border border-notice-border bg-notice px-3.5 py-3"
+                      onPress={() => router.push('/edit-profile')}
+                      accessibilityLabel="Add your date of birth"
+                    >
+                      <CalendarDays size={16} color={colors.noticeForeground} />
+                      <View className="flex-1">
+                        <Text className="text-[13px] font-bold text-notice-foreground">Add your date of birth</Text>
+                        <Text className="mt-0.5 text-[11.5px] font-normal text-notice-foreground">
+                          It is now required for student profiles. It stays private to you.
+                        </Text>
+                      </View>
+                      <ChevronRight size={16} color={colors.noticeForeground} />
+                    </Button>
+                  ) : null}
+
                   <Separator className="bg-border/60 my-4" />
 
                   <View className="flex-row flex-wrap">
@@ -196,7 +220,6 @@ export default function ProfileScreen() {
                     )}
                     <MetaItem label="Date of birth" value={user.dateOfBirth ? formatDateOnly(user.dateOfBirth) : 'Not set'} />
                     <MetaItem label="Gender" value={user.gender ? genderLabel(user.gender) : 'Not set'} />
-                    <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
                     <MetaItem
                       label="Signed in with"
                       value={user.authProviders.map((p) => p.toLowerCase()).join(', ') || '-'}

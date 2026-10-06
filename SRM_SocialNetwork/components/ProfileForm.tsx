@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig, useDepartments } from '../hooks/useMeta';
@@ -21,6 +22,7 @@ import {
 } from '../lib/format';
 import { PhotoError, pickProfilePhoto, uploadProfilePhoto, type PickedPhoto } from '../lib/photoUpload';
 import {
+  BIO_MAX_LENGTH,
   EARLIEST_BIRTH_YEAR,
   hasErrors,
   latestBirthDate,
@@ -58,10 +60,11 @@ interface ProfileFormProps {
  * (@stu... -> Student, faculty domain -> Faculty) - so there is nothing here to pick, and the
  * server rejects faculty fields on a student account and vice versa.
  *
- *   Student: Name, Department, Branch (only for a department that has branches), Gender
+ *   Student: Name, Date of birth, Department, Branch (only for a department that has branches), Gender
  *   Faculty: Name, Prefix, Department, Designation, Gender
+ *   Both: an optional bio
  *
- * Edit Profile adds an optional date of birth and shows the role read-only.
+ * Edit Profile shows the role read-only and lets faculty add an optional date of birth.
  */
 export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
   const { colors } = useTheme();
@@ -76,6 +79,7 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
   const [values, setValues] = useState<ProfileFormValues>({
     fullName: user.fullName === UNREGISTERED_NAME ? '' : user.fullName,
     dateOfBirth: user.dateOfBirth ?? '',
+    bio: user.bio ?? '',
     departmentId: user.department?.id ?? null,
     branchId: user.branch?.id ?? null,
     namePrefix: user.namePrefix,
@@ -177,8 +181,9 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         ...(role === 'FACULTY'
           ? { namePrefix: values.namePrefix, designation: values.designation }
           : { branchId: branches.length > 0 ? values.branchId : null }),
-        // Date of birth is part of Edit Profile only; registration leaves it untouched.
-        ...(registering ? {} : { dateOfBirth: values.dateOfBirth || null }),
+        // Required for students (registration and edits); optional for faculty, in Edit Profile.
+        ...(role === 'STUDENT' || !registering ? { dateOfBirth: values.dateOfBirth || null } : {}),
+        bio: values.bio.trim(),
         ...(photoPublicId ? { photoPublicId } : {}),
       });
 
@@ -368,10 +373,10 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
           </Chips>
         </Field>
 
-        {!registering ? (
+        {role === 'STUDENT' || !registering ? (
           <View>
             <DateField
-              label="Date of birth (optional)"
+              label={role === 'STUDENT' ? 'Date of birth' : 'Date of birth (optional)'}
               value={values.dateOfBirth}
               onChange={(date) => update('dateOfBirth', date)}
               minDate={MIN_DATE}
@@ -380,13 +385,33 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
               error={errors.dateOfBirth}
               className=""
             />
-            {values.dateOfBirth ? (
+            {role === 'STUDENT' ? (
+              <Text className="text-muted-foreground mt-1 text-[11px]">Private - only you can see it.</Text>
+            ) : values.dateOfBirth ? (
               <Pressable onPress={() => update('dateOfBirth', '')} accessibilityRole="button" className="mt-1 self-start">
                 <Text className="text-brand text-xs font-semibold">Remove date of birth</Text>
               </Pressable>
             ) : null}
           </View>
         ) : null}
+        <Field label="Bio (optional)" error={errors.bio}>
+          <Textarea
+            className={cn(
+              'min-h-[84px] rounded-2xl bg-background px-3.5 py-3 text-sm leading-5',
+              errors.bio && 'border-destructive/50',
+            )}
+            value={values.bio}
+            onChangeText={(text) => update('bio', text)}
+            placeholder="A line about you - what you study, build or are into"
+            placeholderTextColor={colors.mutedForeground}
+            maxLength={BIO_MAX_LENGTH}
+            editable={!busy}
+            accessibilityLabel="Bio"
+          />
+          <Text className="text-muted-foreground mt-1 text-right text-[11px]">
+            {values.bio.length} / {BIO_MAX_LENGTH}
+          </Text>
+        </Field>
       </Card>
 
       {formError ? (

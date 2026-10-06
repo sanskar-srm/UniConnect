@@ -5,6 +5,7 @@ import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
+import { toast } from '../lib/toast';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -62,6 +63,16 @@ function RootNavigator() {
       router.replace('/(tabs)');
     }
   }, [status, profileComplete, segments, router]);
+
+  // Students registered before date of birth became required are asked once per launch, after
+  // the splash - never blocked. The Profile tab keeps a button for it until it is added.
+  const needsDateOfBirth = status === 'signedIn' && profileComplete && user?.needsDateOfBirth === true;
+  const [askedForDob, setAskedForDob] = useState(false);
+  useEffect(() => {
+    if (!needsDateOfBirth || askedForDob || !splashDone) return;
+    setAskedForDob(true);
+    toast.info('Add your date of birth', 'It is now required for student profiles. Add it from Profile → Edit profile.');
+  }, [needsDateOfBirth, askedForDob, splashDone]);
 
   // The splash keeps the same slot in the tree whether or not the app is loaded, so it is not
   // remounted (and its intro replayed) when loading finishes.

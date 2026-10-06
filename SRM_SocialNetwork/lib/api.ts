@@ -6,6 +6,9 @@ import type {
   AuthSession,
   ChatMessage,
   Comment,
+  ConnectionState,
+  ConnectionSummary,
+  ConnectOutcome,
   ConversationDetail,
   ConversationSummary,
   CreatePostInput,
@@ -13,7 +16,9 @@ import type {
   CurrentUser,
   DepartmentFilter,
   DepartmentRef,
+  FeedFrom,
   ImageAspect,
+  IncomingConnectionRequest,
   JoinRequest,
   MessageRequest,
   OtpRequestResult,
@@ -263,6 +268,8 @@ export const api = {
     section?: PostSection | 'ALL' | null;
     /** UniLearn only: 'mine', 'all' or a department id. */
     department?: DepartmentFilter | null;
+    /** 'connections': only posts by the viewer's connections. */
+    from?: FeedFrom | null;
   } = {}): Promise<Paginated<Post>> {
     const search = new URLSearchParams();
     if (params.limit) search.set('limit', String(params.limit));
@@ -273,6 +280,7 @@ export const api = {
     if (params.sort) search.set('sort', params.sort);
     if (params.section) search.set('section', params.section);
     if (params.department) search.set('department', params.department);
+    if (params.from && params.from !== 'everyone') search.set('from', params.from);
 
     const qs = search.toString();
     return request<Paginated<Post>>(`/posts${qs ? `?${qs}` : ''}`);
@@ -373,15 +381,15 @@ export const api = {
   async listNotifications(params: { cursor?: string | null; limit?: number } = {}): Promise<
     Paginated<ActivityNotification>
   > {
-    const search = new URLSearchParams();
+    // scope=all: this build understands every kind of row, including connection rows (no post).
+    const search = new URLSearchParams({ scope: 'all' });
     if (params.limit) search.set('limit', String(params.limit));
     if (params.cursor) search.set('cursor', params.cursor);
-    const qs = search.toString();
-    return request<Paginated<ActivityNotification>>(`/notifications${qs ? `?${qs}` : ''}`);
+    return request<Paginated<ActivityNotification>>(`/notifications?${search.toString()}`);
   },
 
   async unreadNotificationCount(): Promise<number> {
-    const res = await request<Envelope<{ count: number }>>('/notifications/unread-count');
+    const res = await request<Envelope<{ count: number }>>('/notifications/unread-count?scope=all');
     return res.data.count;
   },
 
@@ -446,6 +454,53 @@ export const api = {
 
   async getUserProfile(id: string): Promise<UserProfileResponse> {
     const res = await request<Envelope<UserProfileResponse>>(`/users/${id}`);
+    return res.data;
+  },
+
+  // ----------------------------------------------------------- connections
+  /** Connect: sends a request, or accepts theirs if they asked first. */
+  async connect(userId: string): Promise<{ outcome: ConnectOutcome; connection: ConnectionState }> {
+    const res = await request<Envelope<{ outcome: ConnectOutcome; connection: ConnectionState }>>('/connections', {
+      method: 'POST',
+      body: { userId },
+    });
+    return res.data;
+  },
+
+  async acceptConnection(connectionId: string): Promise<{ connection: ConnectionState }> {
+    const res = await request<Envelope<{ connection: ConnectionState }>>(`/connections/${connectionId}/accept`, {
+      method: 'POST',
+    });
+    return res.data;
+  },
+
+  async rejectConnection(connectionId: string): Promise<{ connection: ConnectionState }> {
+    const res = await request<Envelope<{ connection: ConnectionState }>>(`/connections/${connectionId}/reject`, {
+      method: 'POST',
+    });
+    return res.data;
+  },
+
+  /** Cancels your pending request, or removes a connection. */
+  async deleteConnection(connectionId: string): Promise<void> {
+    await request(`/connections/${connectionId}`, { method: 'DELETE' });
+  },
+
+  async listConnectionRequests(): Promise<IncomingConnectionRequest[]> {
+    const res = await request<Envelope<IncomingConnectionRequest[]>>('/connections/requests');
+    return res.data;
+  },
+
+  async connectionSummary(): Promise<ConnectionSummary> {
+    const res = await request<Envelope<ConnectionSummary>>('/connections/summary');
+    return res.data;
+  },
+
+  /** Only the people both of you are connected to. */
+  async mutualConnections(userId: string, limit = 50): Promise<{ count: number; users: UserCard[] }> {
+    const res = await request<Envelope<{ count: number; users: UserCard[] }>>(
+      `/users/${userId}/mutual-connections?limit=${limit}`,
+    );
     return res.data;
   },
 

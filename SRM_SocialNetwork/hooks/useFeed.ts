@@ -13,6 +13,7 @@ import { queryKeys } from '../lib/queryClient';
 import type {
   CreatePostInput,
   DepartmentFilter,
+  FeedFrom,
   Paginated,
   Post,
   PostCategory,
@@ -35,6 +36,8 @@ export interface FeedFilters {
   section?: PostSection | 'ALL' | null;
   /** UniLearn only. */
   department?: DepartmentFilter | null;
+  /** 'connections': only posts by the viewer's connections. */
+  from?: FeedFrom | null;
   /** Disable polling on screens that are not the live feed. */
   live?: boolean;
   /** Disable the query entirely (e.g. a home tab that has not been opened yet). */
@@ -53,13 +56,14 @@ export function useFeed({
   sort,
   section = null,
   department = null,
+  from = null,
   live = true,
   enabled = true,
 }: FeedFilters = {}) {
   const order = sort ?? (authorId ? 'latest' : 'ranked');
   const dept = section === 'UNILEARN' ? department : null;
   const query = useInfiniteQuery({
-    queryKey: queryKeys.feed(category, authorId, type, order, section, dept),
+    queryKey: queryKeys.feed(category, authorId, type, order, section, dept, from),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       api.listPosts({
@@ -71,6 +75,7 @@ export function useFeed({
         sort: order,
         section,
         department: dept,
+        from,
       }),
     getNextPageParam: (lastPage) => lastPage.pagination.nextCursor,
     refetchInterval: live && enabled ? LIVE_REFRESH_INTERVAL_MS : false,
@@ -275,7 +280,7 @@ function usePostMutation<TVariables>(mutationFn: (variables: TVariables) => Prom
   });
 }
 
-/** Meetup "I'm in" / leave. */
+/** Meetup "I'm in" / leave; on a team or hackathon post, `joined: false` leaves the team. */
 export function useParticipation() {
   return usePostMutation(
     ({ postId, joined }: { postId: string; joined: boolean }) => api.setParticipation(postId, joined),

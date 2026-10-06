@@ -6,6 +6,7 @@ import {
   aspectFromLabel,
   isAnonymousType,
   isExpired,
+  isVotingClosed,
   JOINABLE_TYPES,
   REQUEST_TYPES,
   serializeComment,
@@ -28,6 +29,8 @@ import {
   type PostCategory,
 } from "../generated/prisma/enums";
 import type { Prisma } from "../generated/prisma/client";
+import { meetupSchedule, pollSchedule } from "../config/expiry";
+import { connectedAmong, connectedUserIds } from "./connection.service";
 import {
   LEGACY_POST_TYPES,
   SECTION_OF_TYPE,
@@ -42,6 +45,13 @@ const PARTICIPANT_PREVIEW = 5;
 
 /** Confessions per author per rolling 24 hours (deleted ones count, so delete-and-repost does not reset it). */
 export const CONFESSIONS_PER_DAY = 5;
+
+/**
+ * Interactive transactions default to a 5 s budget. Against a remote pooler (the Supabase dev
+ * database is ~0.5 s per round trip from a laptop) a multi-statement write can exceed it and
+ * fail after doing nothing wrong; the same budget the message-request accept uses.
+ */
+const TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
 
 /** Everything a feed card needs, loaded per page with one query per relation - never per post. */
 function postInclude(viewerId: string) {
@@ -104,8 +114,13 @@ function visibleTo(viewer: Viewer): Prisma.PostWhereInput {
  * of (wrote it, or already answered) - so a key is never even read for anyone else.
  */
 async function hydrate(rows: PostRow[], viewer: Viewer) {
+  // A closed quiz shows its final results - answer included - to everyone.
   const revealable = rows
-    .filter((row) => row.type === PostType.QUIZ && (row.authorId === viewer.id || row.quizAttempts.length > 0))
+    .filter(
+      (row) =>
+        row.type === PostType.QUIZ &&
+        (row.authorId === viewer.id || row.quizAttempts.length > 0 || isVotingClosed(row)),
+    )
     .map((row) => row.id);
 
   const keys =
@@ -122,7 +137,10 @@ async function hydrate(rows: PostRow[], viewer: Viewer) {
     .filter((row) => REQUEST_TYPES.includes(row.type) && row.authorId === viewer.id)
     .map((row) => row.id);
 
-  const [joined, myRequests, pending] = await Promise.all([
+  // The "connection" badge: which of this page's (named) authors the viewer is connected to.
+  const namedAuthorIds = rows.filter((row) => !isAnonymousType(row.type)).map((row) => row.authorId);
+
+  const [joined, myRequests, pending, connected] = await Promise.all([
     joinableIds.length > 0
       ? prisma.postParticipant.findMany({
           where: { postId: { in: joinableIds }, userId: viewer.id },
@@ -142,6 +160,7 @@ async function hydrate(rows: PostRow[], viewer: Viewer) {
           _count: { _all: true },
         })
       : Promise.resolve([]),
+    connectedAmong(viewer.id, namedAuthorIds),
   ]);
   const joinedIds = new Set(joined.map((row) => row.postId));
   const requestByPost = new Map(myRequests.map((row) => [row.postId, { id: row.id, status: row.status }]));
@@ -158,6 +177,7 @@ async function hydrate(rows: PostRow[], viewer: Viewer) {
       joined: joinedIds.has(row.id),
       myJoinRequest: requestByPost.get(row.id) ?? null,
       pendingJoinRequests: pendingByPost.get(row.id) ?? 0,
+      authorIsConnection: !isAnonymousType(row.type) && connected.has(row.authorId),
     };
     return serializePost(row, state);
   });
@@ -172,6 +192,8 @@ export interface FeedQuery {
   /** UniLearn only: "mine", "all" or a department id. */
   department?: string | undefined;
   sort: "ranked" | "latest";
+  /** "connections": only posts by the viewer's accepted connections. */
+  from?: "everyone" | "connections" | undefined;
   limit: number;
   cursor?: string | undefined;
 }
@@ -213,11 +235,21 @@ export async function listFeed(query: FeedQuery): Promise<Page<Awaited<ReturnTyp
   const cursor = query.cursor ? decodeCursor(query.cursor) : null;
   const key = query.sort === "ranked" ? "rankedAt" : "createdAt";
 
+  // Connections only: their named posts. Confessions are excluded - filtering them by author
+  // would tell the viewer that a connection wrote them.
+  let connectionFilter: Prisma.PostWhereInput = {};
+  if (query.from === "connections") {
+    const ids = await connectedUserIds(query.viewer.id);
+    if (ids.length === 0) return { items: [], nextCursor: null, hasMore: false };
+    connectionFilter = { authorId: { in: ids }, type: { not: PostType.CONFESSION } };
+  }
+
   const rows = await prisma.post.findMany({
     where: {
       AND: [
         visibleTo(query.viewer),
         sectionFilter(query),
+        connectionFilter,
         {
           ...(query.category ? { category: query.category } : {}),
           ...(query.type ? { type: query.type } : {}),
@@ -274,17 +306,31 @@ function typedColumns(body: CreatePostBody, image: ConfirmedPostImage | null) {
         imageAspect: aspectFromLabel(body.image.aspect),
         imageFormat: image!.format,
       };
-    case PostType.MEETUP:
+    case PostType.MEETUP: {
+      // A meetup with a start time removes itself 30 minutes after it (warning at the start).
+      const eventAt = body.eventAt ? new Date(body.eventAt) : null;
       return {
         section,
         details: { meetupCategory: body.meetupCategory, location: body.location?.trim() || null },
-        eventAt: body.eventAt ? new Date(body.eventAt) : null,
+        eventAt,
         spotsTotal: body.spots ?? null,
+        ...(eventAt ? meetupSchedule(eventAt) : {}),
       };
+    }
+    case PostType.POLL:
+    case PostType.QUIZ: {
+      // Closes for voting at the author's chosen time, shows final results, then is removed.
+      const expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
+      return { section, expiresAt, ...(expiresAt ? pollSchedule(expiresAt) : {}) };
+    }
     case PostType.TEAM:
       return {
         section,
-        details: { skills: body.skills },
+        details: {
+          skills: body.skills,
+          ...(body.purpose ? { purpose: body.purpose } : {}),
+          ...(body.purpose === "OTHER" && body.purposeOther ? { purposeOther: body.purposeOther.trim() } : {}),
+        },
         eventAt: body.eventAt ? new Date(body.eventAt) : null,
         spotsTotal: body.spots,
       };
@@ -404,13 +450,41 @@ async function insertPost(viewer: Viewer, body: CreatePostBody, image: Confirmed
     }
 
     return { postId: post.id, recipients: recipientIds };
-  });
+  }, TX_OPTIONS);
 
   if (recipients.length > 0) {
     publish(recipients, { type: "notification.created", notificationType: NotificationType.ANNOUNCEMENT, postId });
   }
 
+  void announceToConnections(viewer, { id: postId, type: body.type, section: base.section, audienceDepartmentId });
+
   return getPost(postId, viewer);
+}
+
+/**
+ * Tells the author's connections that a new post exists, so their feeds pin it at the top until
+ * they next refresh. Best effort, after the commit. Never for confessions - that would unmask
+ * the author - and a department announcement only reaches connections who can see it.
+ */
+async function announceToConnections(
+  viewer: Viewer,
+  post: { id: string; type: PostType; section: PostSection; audienceDepartmentId: string | null },
+) {
+  if (isAnonymousType(post.type)) return;
+  try {
+    let recipients = await connectedUserIds(viewer.id);
+    if (recipients.length === 0) return;
+    if (post.audienceDepartmentId) {
+      const inDepartment = await prisma.user.findMany({
+        where: { id: { in: recipients }, departmentId: post.audienceDepartmentId },
+        select: { id: true },
+      });
+      recipients = inDepartment.map((user) => user.id);
+    }
+    publish(recipients, { type: "post.created", postId: post.id, section: post.section, authorId: viewer.id });
+  } catch (error) {
+    logger.warn("Could not announce a new post to connections", { postId: post.id, error: (error as Error).message });
+  }
 }
 
 async function loadPost(postId: string, viewer: Viewer): Promise<PostRow> {
@@ -467,6 +541,7 @@ async function assertPostVisible(postId: string, viewer: Viewer) {
       spotsTotal: true,
       participantCount: true,
       removedByAdminAt: true,
+      expiresAt: true,
     },
   });
   if (!post) throw ApiError.notFound("Post not found");
@@ -509,16 +584,26 @@ function asTriggerConflict(error: unknown): ApiError | null {
 // tables. The primary key (postId, userId) makes a duplicate row impossible.
 
 export async function setLike(postId: string, viewer: Viewer, liked: boolean) {
-  await assertPostWritable(postId, viewer);
+  const post = await assertPostWritable(postId, viewer);
 
   if (liked) {
-    await prisma.postLike.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+    const created = await prisma.postLike.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+    // Only a new like is news: the author's "liked your post" row names the latest liker.
+    if (created.count > 0 && post.authorId !== viewer.id) {
+      await upsertNotification(prisma, {
+        recipientId: post.authorId,
+        actorId: viewer.id,
+        type: NotificationType.POST_LIKED,
+        postId,
+      });
+      publish([post.authorId], { type: "notification.created", notificationType: NotificationType.POST_LIKED, postId });
+    }
   } else {
     await prisma.postLike.deleteMany({ where: { postId, userId: viewer.id } });
   }
 
-  const post = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { likeCount: true } });
-  return { postId, liked, likeCount: post.likeCount };
+  const updated = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { likeCount: true } });
+  return { postId, liked, likeCount: updated.likeCount };
 }
 
 export async function setUprank(postId: string, viewer: Viewer, upranked: boolean) {
@@ -553,6 +638,7 @@ async function assertOptionOf(postId: string, optionId: string) {
 export async function votePoll(postId: string, viewer: Viewer, optionId: string) {
   const post = await assertPostWritable(postId, viewer);
   if (post.type !== PostType.POLL) throw ApiError.badRequest("This post is not a poll");
+  if (isVotingClosed(post)) throw ApiError.conflict("This poll has ended");
   await assertOptionOf(postId, optionId);
 
   try {
@@ -573,6 +659,7 @@ export async function votePoll(postId: string, viewer: Viewer, optionId: string)
 export async function answerQuiz(postId: string, viewer: Viewer, optionId: string) {
   const post = await assertPostWritable(postId, viewer);
   if (post.type !== PostType.QUIZ) throw ApiError.badRequest("This post is not a quiz");
+  if (isVotingClosed(post)) throw ApiError.conflict("This quiz has ended");
   if (post.authorId === viewer.id) throw ApiError.forbidden("You cannot answer your own quiz");
   await assertOptionOf(postId, optionId);
 
@@ -692,6 +779,7 @@ export async function deleteComment(commentId: string, requesterId: string) {
  */
 export async function setParticipation(postId: string, viewer: Viewer, joined: boolean) {
   const post = await assertPostWritable(postId, viewer);
+  if (!joined && REQUEST_TYPES.includes(post.type)) return leaveTeam(postId, viewer);
   if (post.type !== PostType.MEETUP) {
     throw ApiError.badRequest(
       REQUEST_TYPES.includes(post.type) ? "Send a request to join this team" : "This post cannot be joined",
@@ -722,6 +810,24 @@ export async function setParticipation(postId: string, viewer: Viewer, joined: b
   return getPost(postId, viewer);
 }
 
+/**
+ * An accepted member leaves a team / hackathon post: their request becomes WITHDRAWN (so they
+ * can ask again) and their place frees up. If the team was full, the participants trigger
+ * reopens it and cancels its pending automatic removal. Idempotent.
+ */
+async function leaveTeam(postId: string, viewer: Viewer) {
+  await prisma.$transaction(async (tx) => {
+    const left = await tx.postParticipant.deleteMany({ where: { postId, userId: viewer.id } });
+    if (left.count > 0) {
+      await tx.joinRequest.updateMany({
+        where: { postId, applicantId: viewer.id, status: JoinRequestStatus.ACCEPTED },
+        data: { status: JoinRequestStatus.WITHDRAWN },
+      });
+    }
+  }, TX_OPTIONS);
+  return getPost(postId, viewer);
+}
+
 /** The author closes a meetup, team call or hackathon team. Closing twice is harmless. */
 export async function closePost(postId: string, viewer: Viewer) {
   const post = await assertPostWritable(postId, viewer);
@@ -739,9 +845,9 @@ export async function closePost(postId: string, viewer: Viewer) {
  * post - refreshes that row (new actor, unread again, moved to the top) instead of being lost
  * to the unique key.
  */
-async function upsertNotification(
-  tx: Prisma.TransactionClient,
-  input: { recipientId: string; actorId: string; type: NotificationType; postId: string },
+export async function upsertNotification(
+  tx: Pick<Prisma.TransactionClient, "$executeRaw">,
+  input: { recipientId: string; actorId: string | null; type: NotificationType; postId: string },
 ) {
   await tx.$executeRaw`
     INSERT INTO "notifications" ("id", "recipientId", "actorId", "type", "postId", "createdAt")
@@ -798,7 +904,7 @@ export async function requestToJoin(postId: string, viewer: Viewer, body: JoinRe
         type: NotificationType.JOIN_REQUEST,
         postId,
       });
-    });
+    }, TX_OPTIONS);
   } catch (error) {
     if (isUniqueViolation(error)) throw ApiError.conflict("You have already asked to join");
     throw error;
@@ -847,6 +953,7 @@ export async function respondToJoinRequest(requestId: string, viewer: Viewer, ac
   if (request.status !== JoinRequestStatus.PENDING) throw ApiError.conflict("This request has already been answered");
   if (accept && post.status !== PostStatus.OPEN) throw ApiError.conflict("This post is closed");
 
+  let becameFull = false;
   try {
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.joinRequest.updateMany({
@@ -866,8 +973,20 @@ export async function respondToJoinRequest(requestId: string, viewer: Viewer, ac
           type: NotificationType.JOIN_ACCEPTED,
           postId: request.postId,
         });
+        // That was the last place: the trigger closed the post and started its one-hour removal
+        // timer. Tell the author (the newest member is the actor - never the author themselves).
+        const after = await tx.post.findUniqueOrThrow({ where: { id: request.postId }, select: { fullAt: true } });
+        if (after.fullAt) {
+          await upsertNotification(tx, {
+            recipientId: viewer.id,
+            actorId: request.applicantId,
+            type: NotificationType.TEAM_FULL,
+            postId: request.postId,
+          });
+          becameFull = true;
+        }
       }
-    });
+    }, TX_OPTIONS);
   } catch (error) {
     throw asTriggerConflict(error) ?? error;
   }
@@ -878,6 +997,9 @@ export async function respondToJoinRequest(requestId: string, viewer: Viewer, ac
       notificationType: NotificationType.JOIN_ACCEPTED,
       postId: request.postId,
     });
+  }
+  if (becameFull) {
+    publish([viewer.id], { type: "notification.created", notificationType: NotificationType.TEAM_FULL, postId: request.postId });
   }
   logger.info("Join request answered", { requestId, accepted: accept });
 

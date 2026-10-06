@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleX } from 'lucide-react-native';
+import { Check, CircleCheck, CircleX, Timer } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { useAnswerQuiz, useVotePoll } from '../hooks/useFeed';
 import { ApiError } from '../lib/api';
+import { clockTime, timeUntil } from '../lib/format';
 import type { Post, PostOption } from '../types';
 import { useTheme } from '../theme';
 
@@ -65,6 +66,31 @@ function ResultRow({
   );
 }
 
+/**
+ * When voting closes, or that it has: "Closes in 3h", then "Ended • final results • removed
+ * at 7:30 pm". The server decides all of it; this only reads the post.
+ */
+function ExpiryLine({ post, closed, noun }: { post: Post; closed: boolean; noun: 'Poll' | 'Quiz' }) {
+  const { colors } = useTheme();
+  if (!post.expiresAt) return null;
+  return (
+    <View
+      className={cn(
+        'mb-2 flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1',
+        closed ? 'bg-secondary' : 'bg-notice',
+      )}
+      accessibilityRole="text"
+    >
+      <Timer size={12} color={closed ? colors.mutedForeground : colors.noticeForeground} />
+      <Text className={cn('text-[11.5px] font-bold', closed ? 'text-muted-foreground' : 'text-notice-foreground')}>
+        {closed
+          ? `${noun} ended • final results${post.autoDeleteAt ? ` • removed at ${clockTime(post.autoDeleteAt)}` : ''}`
+          : `Closes ${timeUntil(post.expiresAt)}`}
+      </Text>
+    </View>
+  );
+}
+
 const CHOICE = 'mb-2 flex-row items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3 py-[11px]';
 
 /**
@@ -87,8 +113,10 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
     );
   };
 
+  const closed = poll.closed === true;
   return (
     <View className="mb-1 mt-0.5">
+      <ExpiryLine post={post} closed={closed} noun="Poll" />
       {poll.resultsVisible
         ? poll.options.map((option) => (
             <ResultRow
@@ -125,7 +153,11 @@ export function PollBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
         {poll.resultsVisible
           ? poll.myVoteOptionId
             ? ' • you voted'
-            : ' • your poll'
+            : post.viewer.isAuthor
+              ? ' • your poll'
+              : closed
+                ? ' • voting has closed'
+                : ''
           : canAnswer
             ? ' • vote to see results'
             : ' • voting needs a verified university email'}
@@ -154,10 +186,13 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
     );
   };
 
+  const closed = quiz.closed === true;
+
   if (quiz.resultsVisible) {
     const mine = quiz.myAnswer;
     return (
       <View className="mb-1 mt-0.5">
+        <ExpiryLine post={post} closed={closed} noun="Quiz" />
         {mine ? (
           <View
             className={cn(
@@ -175,7 +210,9 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
             </Text>
           </View>
         ) : (
-          <Text className="text-muted-foreground mb-2 text-xs">Your quiz - the correct answer is marked.</Text>
+          <Text className="text-muted-foreground mb-2 text-xs">
+            {post.viewer.isAuthor ? 'Your quiz' : 'This quiz has ended'} - the correct answer is marked.
+          </Text>
         )}
 
         {quiz.options.map((option) => {
@@ -204,6 +241,7 @@ export function QuizBlock({ post, canAnswer }: { post: Post; canAnswer: boolean 
 
   return (
     <View className="mb-1 mt-0.5">
+      <ExpiryLine post={post} closed={closed} noun="Quiz" />
       {quiz.options.map((option, index) => {
         const isSelected = selected === option.id;
         return (

@@ -171,6 +171,7 @@ export const PostCard: React.FC<PostCardProps> = ({
           createdAt={post.createdAt}
           badgeLabel={categoryLabel(post.category)}
           badgeColor={categoryColor(post.category)}
+          isConnection={post.viewer.isConnection === true}
           {...(authorLink ? { onPress: () => openProfile(post.author!.id) } : {})}
         />
       ) : (

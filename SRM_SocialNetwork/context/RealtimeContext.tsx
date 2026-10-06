@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { outbox, removeMessage, upsertMessage, type MessagePages } from '../lib/chatCache';
+import { pinnedPosts } from '../lib/pinnedPosts';
 import { queryKeys } from '../lib/queryClient';
 import { realtime } from '../lib/realtime';
 import type { RealtimeEvent } from '../types';
@@ -16,7 +17,8 @@ const RealtimeContext = createContext<{ connected: boolean }>({ connected: false
  * just read queries and never subscribe to the socket themselves.
  */
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const viewerId = user?.id ?? null;
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(realtime.isConnected);
 
@@ -24,6 +26,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     if (status !== 'signedIn') {
       realtime.stop();
       outbox.clear();
+      pinnedPosts.clearAll();
       return;
     }
 
@@ -41,6 +44,12 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [status]);
 
+  // Read inside the socket handler without re-subscribing whenever the user object changes.
+  const viewerIdRef = useRef(viewerId);
+  useEffect(() => {
+    viewerIdRef.current = viewerId;
+  }, [viewerId]);
+
   useEffect(() => {
     let wasConnected = realtime.isConnected;
 
@@ -52,6 +61,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: ['messages'] });
         void queryClient.invalidateQueries({ queryKey: queryKeys.allMessageRequests });
         void queryClient.invalidateQueries({ queryKey: queryKeys.allNotifications });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.connections });
       }
       wasConnected = isConnected;
     });
@@ -94,9 +104,27 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           break;
 
         case 'notification.created':
-          // A new announcement: Activity has a new row and the feed has a new post.
           void queryClient.invalidateQueries({ queryKey: queryKeys.allNotifications });
-          void queryClient.invalidateQueries({ queryKey: ['feed'] });
+          // A new announcement is also a new post; a removed (expired) post leaves the feeds.
+          // Likes, connection requests and the rest change nothing the feed shows.
+          if (event.notificationType === 'ANNOUNCEMENT' || event.notificationType === 'POST_EXPIRED') {
+            void queryClient.invalidateQueries({ queryKey: ['feed'] });
+          }
+          if (event.notificationType === 'TEAM_FULL' && event.postId) {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.post(event.postId) });
+          }
+          break;
+
+        case 'connection.updated':
+          // Requested, answered, cancelled or removed - by either member, on any device.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.connections });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile(event.userId) });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.allNotifications });
+          break;
+
+        case 'post.created':
+          // A connection posted: pin it at the top of that half until the next manual refresh.
+          if (event.authorId !== viewerIdRef.current) pinnedPosts.add(event.section, event.postId);
           break;
       }
     });

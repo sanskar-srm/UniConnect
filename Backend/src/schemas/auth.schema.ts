@@ -12,7 +12,6 @@ export const requestOtpSchema = z.object({
   email: emailSchema,
   fullName: z.string().trim().min(2).max(120).optional(),
   departmentId: z.uuid().optional(),
-  graduationYear: z.coerce.number().int().min(1950).max(2100).optional(),
 });
 
 export const verifyOtpSchema = z.object({

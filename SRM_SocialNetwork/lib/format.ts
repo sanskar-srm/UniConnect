@@ -8,6 +8,7 @@ import type {
   PostCategory,
   PostSection,
   PostType,
+  TeamPurpose,
   UserRole,
   VerificationStatus,
 } from '../types';
@@ -295,3 +296,55 @@ export function cloudinaryImageUrl(url: string, widthPx: number): string {
   const width = Math.min(1080, Math.max(200, Math.ceil(widthPx / 100) * 100));
   return `${url.slice(0, at + marker.length)}f_auto,q_auto,c_limit,w_${width}/${url.slice(at + marker.length)}`;
 }
+
+/** "68 Connections", "1 Connection", "100+ Connections" - the server never sends past 100. */
+export function connectionCountLabel(count: { count: number; capped: boolean }): string {
+  if (count.capped) return '100+ Connections';
+  return `${count.count} ${count.count === 1 ? 'Connection' : 'Connections'}`;
+}
+
+/** "in 45m", "in 3h", "in 2d" - how far away a future time is; "now" once it has passed. */
+export function timeUntil(iso: string): string {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (Number.isNaN(ms) || ms <= 0) return 'now';
+  const minutes = Math.ceil(ms / 60_000);
+  if (minutes < 60) return `in ${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `in ${hours}h`;
+  return `in ${Math.round(hours / 24)}d`;
+}
+
+/** "7:30 pm" today, otherwise "Sat, 4 Oct, 7:30 pm". */
+export function clockTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    : formatEventTime(iso);
+}
+
+const TEAM_PURPOSE_LABELS: Record<TeamPurpose, string> = {
+  RESEARCH: 'Research',
+  GROUP_PROJECT: 'Group Project',
+  HACKATHON: 'Hackathon',
+  COMPETITION: 'Competition',
+  STARTUP: 'Startup',
+  OTHER: 'Other',
+};
+
+export const TEAM_PURPOSE_OPTIONS = Object.keys(TEAM_PURPOSE_LABELS) as TeamPurpose[];
+
+export function teamPurposeLabel(purpose: TeamPurpose, other?: string | null): string {
+  return purpose === 'OTHER' && other ? other : TEAM_PURPOSE_LABELS[purpose];
+}
+
+/** The feed topic a team post is filed under, from what the teammate is for. */
+export const TEAM_PURPOSE_CATEGORY: Record<TeamPurpose, PostCategory> = {
+  RESEARCH: 'RESEARCH',
+  GROUP_PROJECT: 'PROJECTS',
+  HACKATHON: 'HACKATHONS',
+  COMPETITION: 'EVENTS',
+  STARTUP: 'PROJECTS',
+  OTHER: 'GENERAL',
+};

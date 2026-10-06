@@ -72,6 +72,13 @@ const envSchema = z.object({
   CLOUDINARY_API_BASE_URL: z.string().url().default("https://api.cloudinary.com/v1_1"),
   PROFILE_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
 
+  /**
+   * How often the post-expiry sweeper runs (services/expiry.service.ts). 0 switches it off on
+   * this instance - every instance may run it safely (claims are row-locked), so this is only
+   * for a deliberately passive instance.
+   */
+  EXPIRY_SWEEP_INTERVAL_MS: z.coerce.number().int().min(0).default(60_000),
+
   CORS_ORIGINS: z.string().default("*"),
   TRUST_PROXY: z
     .string()

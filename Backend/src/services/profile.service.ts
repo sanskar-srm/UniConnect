@@ -101,8 +101,20 @@ function roleFields(user: User, body: SaveProfileBody, department: ResolvedDepar
  * that succeeds is the previous photo deleted. If the row update fails, the new upload
  * is deleted instead and the old photo stays.
  */
+/**
+ * Date of birth is required for students (since 6 Oct 2026): a save must send one, or keep one
+ * already stored. Students registered before then are not locked out - the app prompts them
+ * (`needsDateOfBirth` on /auth/me) - but their next profile save has to include it.
+ */
+function assertDateOfBirth(user: User, body: SaveProfileBody) {
+  if (user.role !== UserRole.STUDENT) return;
+  const after = body.dateOfBirth === undefined ? user.dateOfBirth : body.dateOfBirth;
+  if (!after) throw ApiError.badRequest("Add your date of birth", [{ field: "dateOfBirth", message: "Add your date of birth" }]);
+}
+
 export async function saveProfile(user: User, body: SaveProfileBody) {
   assertRoleChoice(user, body.role);
+  assertDateOfBirth(user, body);
   const department = await resolveDepartment(user.universityId, body.departmentId);
   const fields = roleFields(user, body, department);
 
@@ -122,6 +134,7 @@ export async function saveProfile(user: User, body: SaveProfileBody) {
         ...(body.dateOfBirth !== undefined
           ? { dateOfBirth: body.dateOfBirth ? new Date(`${body.dateOfBirth}T00:00:00Z`) : null }
           : {}),
+        ...(body.bio !== undefined ? { bio: body.bio?.trim() || null } : {}),
         gender: body.gender,
         departmentId: department?.id ?? null,
         ...fields,

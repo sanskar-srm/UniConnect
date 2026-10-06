@@ -67,6 +67,7 @@ export const ModelName = {
   PollVote: 'PollVote',
   QuizAttempt: 'QuizAttempt',
   Notification: 'Notification',
+  Connection: 'Connection',
   Comment: 'Comment',
   Conversation: 'Conversation',
   ConversationMember: 'ConversationMember',
@@ -142,7 +143,6 @@ export const UserScalarFieldEnum = {
   verificationStatus: 'verificationStatus',
   universityId: 'universityId',
   departmentId: 'departmentId',
-  graduationYear: 'graduationYear',
   dateOfBirth: 'dateOfBirth',
   gender: 'gender',
   branchId: 'branchId',
@@ -221,6 +221,12 @@ export const PostScalarFieldEnum = {
   imageFormat: 'imageFormat',
   isDeleted: 'isDeleted',
   removedByAdminAt: 'removedByAdminAt',
+  expiresAt: 'expiresAt',
+  fullAt: 'fullAt',
+  autoDeleteAt: 'autoDeleteAt',
+  autoDeleteWarnAt: 'autoDeleteWarnAt',
+  autoDeleteWarnedAt: 'autoDeleteWarnedAt',
+  autoDeletedAt: 'autoDeletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -317,11 +323,27 @@ export const NotificationScalarFieldEnum = {
   actorId: 'actorId',
   type: 'type',
   postId: 'postId',
+  connectionId: 'connectionId',
   readAt: 'readAt',
   createdAt: 'createdAt'
 } as const
 
 export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const ConnectionScalarFieldEnum = {
+  id: 'id',
+  requesterId: 'requesterId',
+  receiverId: 'receiverId',
+  pairKey: 'pairKey',
+  status: 'status',
+  respondedAt: 'respondedAt',
+  cooldownUntil: 'cooldownUntil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConnectionScalarFieldEnum = (typeof ConnectionScalarFieldEnum)[keyof typeof ConnectionScalarFieldEnum]
 
 
 export const CommentScalarFieldEnum = {

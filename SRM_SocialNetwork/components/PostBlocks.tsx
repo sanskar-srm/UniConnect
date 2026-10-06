@@ -6,6 +6,8 @@ import {
   Lock,
   MapPin,
   MessageCircle,
+  Target,
+  Timer,
   UserPlus,
   Users,
   VenetianMask,
@@ -21,9 +23,11 @@ import { useClosePost, useParticipation, useWithdrawJoinRequest } from '../hooks
 import { ApiError } from '../lib/api';
 import {
   ASPECT_RATIO,
+  clockTime,
   cloudinaryImageUrl,
   formatEventTime,
   meetupCategoryLabel,
+  teamPurposeLabel,
   timeAgo,
 } from '../lib/format';
 import type { Participation, Post } from '../types';
@@ -140,6 +144,17 @@ function StatusPill({ label, tone }: { label: string; tone: 'closed' | 'open' })
   );
 }
 
+/** "This post will be removed at 7:30 pm" - the server's own schedule, shown as-is. */
+function RemovalNotice({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View className="mt-2.5 flex-row items-start gap-1.5 rounded-xl bg-notice px-3 py-2" accessibilityRole="text">
+      <Timer size={14} color={colors.noticeForeground} />
+      <Text className="flex-1 text-[12px] leading-[17px] text-notice-foreground">{text}</Text>
+    </View>
+  );
+}
+
 /** Shared sizing for the full-width actions under meetups and team posts. */
 const ACTION = 'h-[42px] rounded-xl px-3.5 sm:h-[42px]';
 
@@ -169,7 +184,11 @@ export function MeetupBlock({ post, canInteract }: { post: Post; canInteract: bo
             <Text className="text-unilife text-[11px] font-bold">{meetupCategoryLabel(post.details.meetupCategory)}</Text>
           </Badge>
         ) : null}
-        {ended ? <StatusPill label="Happened" tone="closed" /> : closed ? <StatusPill label="Closed" tone="closed" /> : null}
+        {ended ? (
+          <StatusPill label="Event has started" tone="closed" />
+        ) : closed ? (
+          <StatusPill label="Closed" tone="closed" />
+        ) : null}
       </View>
       {post.eventAt ? (
         <InfoLine icon={<CalendarClock size={14} color={colors.unilife} />} text={formatEventTime(post.eventAt)} />
@@ -178,6 +197,9 @@ export function MeetupBlock({ post, canInteract }: { post: Post; canInteract: bo
       {spots ? <InfoLine icon={<Users size={14} color={colors.unilife} />} text={spots} /> : null}
 
       <ParticipantRow participation={participation} noun={participation.count === 1 ? 'is in' : 'are in'} />
+      {ended && post.autoDeleteAt ? (
+        <RemovalNotice text={`This event has started. The post will be removed at ${clockTime(post.autoDeleteAt)}.`} />
+      ) : null}
 
       {post.viewer.isAuthor ? (
         !closed && !ended ? (
@@ -244,6 +266,7 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
   const router = useRouter();
   const withdraw = useWithdrawJoinRequest();
   const close = useClosePost();
+  const leave = useParticipation();
   const participation = post.participation;
   const requests = post.joinRequests;
   if (!participation || !requests) return null;
@@ -271,6 +294,13 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
         <StatusPill label={closed ? 'Closed' : 'Open'} tone={closed ? 'closed' : 'open'} />
       </View>
 
+      {!hackathon && details.purpose ? (
+        <InfoLine
+          icon={<Target size={14} color={colors.unilearn} />}
+          text={`For: ${teamPurposeLabel(details.purpose, details.purposeOther)}`}
+        />
+      ) : null}
+
       {post.eventAt ? (
         <InfoLine
           icon={<CalendarClock size={14} color={colors.unilearn} />}
@@ -292,6 +322,16 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
 
       <ParticipantRow participation={participation} noun="joined" />
 
+      {post.autoDeleteAt && closed ? (
+        <RemovalNotice
+          text={
+            post.viewer.isAuthor
+              ? `Your team is full, so the form is closed. This post will be removed at ${clockTime(post.autoDeleteAt)} unless someone leaves.`
+              : `This team is full. The post will be removed at ${clockTime(post.autoDeleteAt)} unless someone leaves.`
+          }
+        />
+      ) : null}
+
       {post.viewer.isAuthor ? (
         <View className="mt-3 flex-row items-center gap-2">
           <Button variant="unilearn" className={cn(ACTION, 'flex-1')} onPress={openInbox}>
@@ -312,11 +352,19 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
             <Text className="text-success text-[13px] font-bold">You&apos;re on the team</Text>
           </View>
           {post.author ? (
-            <Button variant="outline" className={ACTION} onPress={messageAuthor}>
+            <Button variant="outline" className={ACTION} onPress={messageAuthor} accessibilityLabel="Message the author">
               <MessageCircle size={14} color={colors.primary} />
-              <Text className="text-primary text-[13px] font-bold">Message</Text>
             </Button>
           ) : null}
+          <Button
+            variant="outline"
+            className={ACTION}
+            onPress={() => leave.mutate({ postId: post.id, joined: false })}
+            loading={leave.isPending}
+            accessibilityLabel="Leave this team"
+          >
+            <Text className="text-primary text-[13px] font-bold">Leave</Text>
+          </Button>
         </View>
       ) : mine?.status === 'PENDING' ? (
         <View className="mt-3 flex-row items-center gap-2">
@@ -335,8 +383,8 @@ export function TeamBlock({ post, canInteract }: { post: Post; canInteract: bool
           <Text className="text-[13.5px] font-bold">{hackathon ? 'Request to join' : 'I have these skills'}</Text>
         </Button>
       ) : null}
-      {errorText(withdraw.error ?? close.error) ? (
-        <Text className="text-destructive mt-2 text-xs">{errorText(withdraw.error ?? close.error)}</Text>
+      {errorText(withdraw.error ?? close.error ?? leave.error) ? (
+        <Text className="text-destructive mt-2 text-xs">{errorText(withdraw.error ?? close.error ?? leave.error)}</Text>
       ) : null}
     </View>
   );

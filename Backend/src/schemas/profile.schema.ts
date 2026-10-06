@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { FacultyDesignation, Gender, NamePrefix } from "../generated/prisma/enums";
 
+/** Bio length limit (also CHECK users_bio_check). */
+export const BIO_MAX_LENGTH = 200;
+
 /** Youngest age accepted on a profile; university members are older than this. */
 export const MIN_PROFILE_AGE_YEARS = 15;
 export const EARLIEST_BIRTH_DATE = "1900-01-01";
@@ -32,14 +35,25 @@ export const dateOfBirthSchema = z
  * the email domain) - never from this body. `role` may be sent as a confirmation; a value
  * that disagrees is rejected (see profile.service.ts).
  *
- *   Student: fullName, departmentId, branchId (when the department has branches), gender
+ *   Student: fullName, dateOfBirth, departmentId, branchId (when the department has branches), gender
  *   Faculty: fullName, namePrefix, departmentId, designation, gender
+ *   Both: an optional bio
  */
 export const saveProfileSchema = z.object({
   role: z.enum(["STUDENT", "FACULTY"]).optional(),
   fullName: z.string().trim().min(2, "Enter your full name").max(120),
-  /** Optional; kept for Edit Profile. Omit to leave unchanged, null to clear. */
+  /**
+   * Required for students (checked in profile.service.ts against the account's role): omit to
+   * keep the stored one, which must then exist. Optional for faculty; null clears it.
+   */
   dateOfBirth: dateOfBirthSchema.nullable().optional(),
+  /** Optional, up to 200 characters. Omit to leave unchanged; "" or null clears it. */
+  bio: z
+    .string()
+    .trim()
+    .max(BIO_MAX_LENGTH, `Keep your bio under ${BIO_MAX_LENGTH} characters`)
+    .nullable()
+    .optional(),
   departmentId: z.uuid().nullable().optional(),
   branchId: z.uuid().nullable().optional(),
   namePrefix: z.enum(Object.values(NamePrefix) as [NamePrefix, ...NamePrefix[]]).nullable().optional(),

@@ -74,6 +74,12 @@ export type PostMinAggregateOutputType = {
   imageFormat: string | null
   isDeleted: boolean | null
   removedByAdminAt: Date | null
+  expiresAt: Date | null
+  fullAt: Date | null
+  autoDeleteAt: Date | null
+  autoDeleteWarnAt: Date | null
+  autoDeleteWarnedAt: Date | null
+  autoDeletedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -106,6 +112,12 @@ export type PostMaxAggregateOutputType = {
   imageFormat: string | null
   isDeleted: boolean | null
   removedByAdminAt: Date | null
+  expiresAt: Date | null
+  fullAt: Date | null
+  autoDeleteAt: Date | null
+  autoDeleteWarnAt: Date | null
+  autoDeleteWarnedAt: Date | null
+  autoDeletedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -140,6 +152,12 @@ export type PostCountAggregateOutputType = {
   imageFormat: number
   isDeleted: number
   removedByAdminAt: number
+  expiresAt: number
+  fullAt: number
+  autoDeleteAt: number
+  autoDeleteWarnAt: number
+  autoDeleteWarnedAt: number
+  autoDeletedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -194,6 +212,12 @@ export type PostMinAggregateInputType = {
   imageFormat?: true
   isDeleted?: true
   removedByAdminAt?: true
+  expiresAt?: true
+  fullAt?: true
+  autoDeleteAt?: true
+  autoDeleteWarnAt?: true
+  autoDeleteWarnedAt?: true
+  autoDeletedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -226,6 +250,12 @@ export type PostMaxAggregateInputType = {
   imageFormat?: true
   isDeleted?: true
   removedByAdminAt?: true
+  expiresAt?: true
+  fullAt?: true
+  autoDeleteAt?: true
+  autoDeleteWarnAt?: true
+  autoDeleteWarnedAt?: true
+  autoDeletedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -260,6 +290,12 @@ export type PostCountAggregateInputType = {
   imageFormat?: true
   isDeleted?: true
   removedByAdminAt?: true
+  expiresAt?: true
+  fullAt?: true
+  autoDeleteAt?: true
+  autoDeleteWarnAt?: true
+  autoDeleteWarnedAt?: true
+  autoDeletedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -381,6 +417,12 @@ export type PostGroupByOutputType = {
   imageFormat: string | null
   isDeleted: boolean
   removedByAdminAt: Date | null
+  expiresAt: Date | null
+  fullAt: Date | null
+  autoDeleteAt: Date | null
+  autoDeleteWarnAt: Date | null
+  autoDeleteWarnedAt: Date | null
+  autoDeletedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: PostCountAggregateOutputType | null
@@ -438,6 +480,12 @@ export type PostWhereInput = {
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  fullAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -486,6 +534,12 @@ export type PostOrderByWithRelationInput = {
   imageFormat?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   removedByAdminAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  fullAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteWarnAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteWarnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   author?: Prisma.UserOrderByWithRelationInput
@@ -537,6 +591,12 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  fullAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   author?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -585,6 +645,12 @@ export type PostOrderByWithAggregationInput = {
   imageFormat?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   removedByAdminAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  fullAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteWarnAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeleteWarnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  autoDeletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PostCountOrderByAggregateInput
@@ -627,6 +693,12 @@ export type PostScalarWhereWithAggregatesInput = {
   imageFormat?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolWithAggregatesFilter<"Post"> | boolean
   removedByAdminAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  fullAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  autoDeleteAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  autoDeleteWarnAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  autoDeleteWarnedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  autoDeletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
 }
@@ -657,6 +729,12 @@ export type PostCreateInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -705,6 +783,12 @@ export type PostUncheckedCreateInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -745,6 +829,12 @@ export type PostUpdateInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -793,6 +883,12 @@ export type PostUncheckedUpdateInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -837,6 +933,12 @@ export type PostCreateManyInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -867,6 +969,12 @@ export type PostUpdateManyMutationInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -901,6 +1009,12 @@ export type PostUncheckedUpdateManyInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -945,6 +1059,12 @@ export type PostCountOrderByAggregateInput = {
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   removedByAdminAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  fullAt?: Prisma.SortOrder
+  autoDeleteAt?: Prisma.SortOrder
+  autoDeleteWarnAt?: Prisma.SortOrder
+  autoDeleteWarnedAt?: Prisma.SortOrder
+  autoDeletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -987,6 +1107,12 @@ export type PostMaxOrderByAggregateInput = {
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   removedByAdminAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  fullAt?: Prisma.SortOrder
+  autoDeleteAt?: Prisma.SortOrder
+  autoDeleteWarnAt?: Prisma.SortOrder
+  autoDeleteWarnedAt?: Prisma.SortOrder
+  autoDeletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1019,6 +1145,12 @@ export type PostMinOrderByAggregateInput = {
   imageFormat?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   removedByAdminAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  fullAt?: Prisma.SortOrder
+  autoDeleteAt?: Prisma.SortOrder
+  autoDeleteWarnAt?: Prisma.SortOrder
+  autoDeleteWarnedAt?: Prisma.SortOrder
+  autoDeletedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1036,6 +1168,11 @@ export type PostSumOrderByAggregateInput = {
 export type PostScalarRelationFilter = {
   is?: Prisma.PostWhereInput
   isNot?: Prisma.PostWhereInput
+}
+
+export type PostNullableScalarRelationFilter = {
+  is?: Prisma.PostWhereInput | null
+  isNot?: Prisma.PostWhereInput | null
 }
 
 export type PostCreateNestedManyWithoutUniversityInput = {
@@ -1235,6 +1372,14 @@ export type EnumPostStatusFieldUpdateOperationsInput = {
   set?: $Enums.PostStatus
 }
 
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type NullableEnumImageAspectFieldUpdateOperationsInput = {
   set?: $Enums.ImageAspect | null
 }
@@ -1357,10 +1502,12 @@ export type PostCreateNestedOneWithoutNotificationsInput = {
   connect?: Prisma.PostWhereUniqueInput
 }
 
-export type PostUpdateOneRequiredWithoutNotificationsNestedInput = {
+export type PostUpdateOneWithoutNotificationsNestedInput = {
   create?: Prisma.XOR<Prisma.PostCreateWithoutNotificationsInput, Prisma.PostUncheckedCreateWithoutNotificationsInput>
   connectOrCreate?: Prisma.PostCreateOrConnectWithoutNotificationsInput
   upsert?: Prisma.PostUpsertWithoutNotificationsInput
+  disconnect?: Prisma.PostWhereInput | boolean
+  delete?: Prisma.PostWhereInput | boolean
   connect?: Prisma.PostWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutNotificationsInput, Prisma.PostUpdateWithoutNotificationsInput>, Prisma.PostUncheckedUpdateWithoutNotificationsInput>
 }
@@ -1405,6 +1552,12 @@ export type PostCreateWithoutUniversityInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1451,6 +1604,12 @@ export type PostUncheckedCreateWithoutUniversityInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1524,6 +1683,12 @@ export type PostScalarWhereInput = {
   imageFormat?: Prisma.StringNullableFilter<"Post"> | string | null
   isDeleted?: Prisma.BoolFilter<"Post"> | boolean
   removedByAdminAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  fullAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeleteWarnedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  autoDeletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
 }
@@ -1554,6 +1719,12 @@ export type PostCreateWithoutAudienceDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1600,6 +1771,12 @@ export type PostUncheckedCreateWithoutAudienceDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1650,6 +1827,12 @@ export type PostCreateWithoutDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1696,6 +1879,12 @@ export type PostUncheckedCreateWithoutDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1778,6 +1967,12 @@ export type PostCreateWithoutAuthorInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   university: Prisma.UniversityCreateNestedOneWithoutPostsInput
@@ -1824,6 +2019,12 @@ export type PostUncheckedCreateWithoutAuthorInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1890,6 +2091,12 @@ export type PostCreateWithoutLikesInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -1937,6 +2144,12 @@ export type PostUncheckedCreateWithoutLikesInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -1992,6 +2205,12 @@ export type PostUpdateWithoutLikesInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2039,6 +2258,12 @@ export type PostUncheckedUpdateWithoutLikesInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2078,6 +2303,12 @@ export type PostCreateWithoutUpranksInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2125,6 +2356,12 @@ export type PostUncheckedCreateWithoutUpranksInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2180,6 +2417,12 @@ export type PostUpdateWithoutUpranksInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2227,6 +2470,12 @@ export type PostUncheckedUpdateWithoutUpranksInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2266,6 +2515,12 @@ export type PostCreateWithoutOptionsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2313,6 +2568,12 @@ export type PostUncheckedCreateWithoutOptionsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2368,6 +2629,12 @@ export type PostUpdateWithoutOptionsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2415,6 +2682,12 @@ export type PostUncheckedUpdateWithoutOptionsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2454,6 +2727,12 @@ export type PostCreateWithoutQuizKeyInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2501,6 +2780,12 @@ export type PostUncheckedCreateWithoutQuizKeyInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2556,6 +2841,12 @@ export type PostUpdateWithoutQuizKeyInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2603,6 +2894,12 @@ export type PostUncheckedUpdateWithoutQuizKeyInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2642,6 +2939,12 @@ export type PostCreateWithoutParticipantsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2689,6 +2992,12 @@ export type PostUncheckedCreateWithoutParticipantsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2744,6 +3053,12 @@ export type PostUpdateWithoutParticipantsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2791,6 +3106,12 @@ export type PostUncheckedUpdateWithoutParticipantsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -2830,6 +3151,12 @@ export type PostCreateWithoutJoinRequestsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -2877,6 +3204,12 @@ export type PostUncheckedCreateWithoutJoinRequestsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -2932,6 +3265,12 @@ export type PostUpdateWithoutJoinRequestsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -2979,6 +3318,12 @@ export type PostUncheckedUpdateWithoutJoinRequestsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3018,6 +3363,12 @@ export type PostCreateWithoutPollVotesInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3065,6 +3416,12 @@ export type PostUncheckedCreateWithoutPollVotesInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3120,6 +3477,12 @@ export type PostUpdateWithoutPollVotesInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3167,6 +3530,12 @@ export type PostUncheckedUpdateWithoutPollVotesInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3206,6 +3575,12 @@ export type PostCreateWithoutQuizAttemptsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3253,6 +3628,12 @@ export type PostUncheckedCreateWithoutQuizAttemptsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3308,6 +3689,12 @@ export type PostUpdateWithoutQuizAttemptsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3355,6 +3742,12 @@ export type PostUncheckedUpdateWithoutQuizAttemptsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3394,6 +3787,12 @@ export type PostCreateWithoutNotificationsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3441,6 +3840,12 @@ export type PostUncheckedCreateWithoutNotificationsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   comments?: Prisma.CommentUncheckedCreateNestedManyWithoutPostInput
@@ -3496,6 +3901,12 @@ export type PostUpdateWithoutNotificationsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3543,6 +3954,12 @@ export type PostUncheckedUpdateWithoutNotificationsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3582,6 +3999,12 @@ export type PostCreateWithoutCommentsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutPostsInput
@@ -3629,6 +4052,12 @@ export type PostUncheckedCreateWithoutCommentsInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   participants?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutPostInput
@@ -3684,6 +4113,12 @@ export type PostUpdateWithoutCommentsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3731,6 +4166,12 @@ export type PostUncheckedUpdateWithoutCommentsInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participants?: Prisma.PostParticipantUncheckedUpdateManyWithoutPostNestedInput
@@ -3773,6 +4214,12 @@ export type PostCreateManyUniversityInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3803,6 +4250,12 @@ export type PostUpdateWithoutUniversityInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -3849,6 +4302,12 @@ export type PostUncheckedUpdateWithoutUniversityInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -3892,6 +4351,12 @@ export type PostUncheckedUpdateManyWithoutUniversityInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -3925,6 +4390,12 @@ export type PostCreateManyAudienceDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3958,6 +4429,12 @@ export type PostCreateManyDepartmentInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3988,6 +4465,12 @@ export type PostUpdateWithoutAudienceDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -4034,6 +4517,12 @@ export type PostUncheckedUpdateWithoutAudienceDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -4077,6 +4566,12 @@ export type PostUncheckedUpdateManyWithoutAudienceDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4107,6 +4602,12 @@ export type PostUpdateWithoutDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutPostsNestedInput
@@ -4153,6 +4654,12 @@ export type PostUncheckedUpdateWithoutDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -4196,6 +4703,12 @@ export type PostUncheckedUpdateManyWithoutDepartmentInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4229,6 +4742,12 @@ export type PostCreateManyAuthorInput = {
   imageFormat?: string | null
   isDeleted?: boolean
   removedByAdminAt?: Date | string | null
+  expiresAt?: Date | string | null
+  fullAt?: Date | string | null
+  autoDeleteAt?: Date | string | null
+  autoDeleteWarnAt?: Date | string | null
+  autoDeleteWarnedAt?: Date | string | null
+  autoDeletedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -4259,6 +4778,12 @@ export type PostUpdateWithoutAuthorInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   university?: Prisma.UniversityUpdateOneRequiredWithoutPostsNestedInput
@@ -4305,6 +4830,12 @@ export type PostUncheckedUpdateWithoutAuthorInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   comments?: Prisma.CommentUncheckedUpdateManyWithoutPostNestedInput
@@ -4348,6 +4879,12 @@ export type PostUncheckedUpdateManyWithoutAuthorInput = {
   imageFormat?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   removedByAdminAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fullAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeleteWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  autoDeletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -4485,6 +5022,12 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   imageFormat?: boolean
   isDeleted?: boolean
   removedByAdminAt?: boolean
+  expiresAt?: boolean
+  fullAt?: boolean
+  autoDeleteAt?: boolean
+  autoDeleteWarnAt?: boolean
+  autoDeleteWarnedAt?: boolean
+  autoDeletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4534,6 +5077,12 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   imageFormat?: boolean
   isDeleted?: boolean
   removedByAdminAt?: boolean
+  expiresAt?: boolean
+  fullAt?: boolean
+  autoDeleteAt?: boolean
+  autoDeleteWarnAt?: boolean
+  autoDeleteWarnedAt?: boolean
+  autoDeletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4572,6 +5121,12 @@ export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   imageFormat?: boolean
   isDeleted?: boolean
   removedByAdminAt?: boolean
+  expiresAt?: boolean
+  fullAt?: boolean
+  autoDeleteAt?: boolean
+  autoDeleteWarnAt?: boolean
+  autoDeleteWarnedAt?: boolean
+  autoDeletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -4610,11 +5165,17 @@ export type PostSelectScalar = {
   imageFormat?: boolean
   isDeleted?: boolean
   removedByAdminAt?: boolean
+  expiresAt?: boolean
+  fullAt?: boolean
+  autoDeleteAt?: boolean
+  autoDeleteWarnAt?: boolean
+  autoDeleteWarnedAt?: boolean
+  autoDeletedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "type" | "category" | "title" | "content" | "tags" | "likeCount" | "uprankCount" | "commentCount" | "audience" | "audienceDepartmentId" | "rankedAt" | "section" | "departmentId" | "status" | "details" | "eventAt" | "spotsTotal" | "participantCount" | "imageUrl" | "imagePublicId" | "imageWidth" | "imageHeight" | "imageAspect" | "imageFormat" | "isDeleted" | "removedByAdminAt" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "authorId" | "universityId" | "type" | "category" | "title" | "content" | "tags" | "likeCount" | "uprankCount" | "commentCount" | "audience" | "audienceDepartmentId" | "rankedAt" | "section" | "departmentId" | "status" | "details" | "eventAt" | "spotsTotal" | "participantCount" | "imageUrl" | "imagePublicId" | "imageWidth" | "imageHeight" | "imageAspect" | "imageFormat" | "isDeleted" | "removedByAdminAt" | "expiresAt" | "fullAt" | "autoDeleteAt" | "autoDeleteWarnAt" | "autoDeleteWarnedAt" | "autoDeletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
@@ -4735,6 +5296,23 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * tombstone with its content withheld, and accepts no further interaction.
      */
     removedByAdminAt: Date | null
+    /**
+     * Polls and quizzes: when voting closes (chosen by the author). Null = never (older posts).
+     */
+    expiresAt: Date | null
+    /**
+     * Team / hackathon: when the last place was taken (set and cleared by the participants trigger).
+     */
+    fullAt: Date | null
+    /**
+     * Automatic removal (see services/expiry.service.ts). A sweeper soft-deletes the post at
+     * autoDeleteAt, after warning the author once at autoDeleteWarnAt. All four are null for posts
+     * that never expire; a team that stops being full has them cleared by the trigger.
+     */
+    autoDeleteAt: Date | null
+    autoDeleteWarnAt: Date | null
+    autoDeleteWarnedAt: Date | null
+    autoDeletedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["post"]>
@@ -5203,6 +5781,12 @@ export interface PostFieldRefs {
   readonly imageFormat: Prisma.FieldRef<"Post", 'String'>
   readonly isDeleted: Prisma.FieldRef<"Post", 'Boolean'>
   readonly removedByAdminAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly expiresAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly fullAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly autoDeleteAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly autoDeleteWarnAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly autoDeleteWarnedAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly autoDeletedAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Post", 'DateTime'>
 }

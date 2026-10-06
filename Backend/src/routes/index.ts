@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authRouter } from "./auth.routes";
 import { conversationRouter, messageRequestRouter, userRouter } from "./chat.routes";
+import { connectionRouter } from "./connection.routes";
 import { notificationRouter } from "./notification.routes";
 import { commentRouter, joinRequestRouter, postRouter } from "./post.routes";
 import { profileRouter } from "./profile.routes";
@@ -20,3 +21,4 @@ apiRouter.use("/users", userRouter);
 apiRouter.use("/conversations", conversationRouter);
 apiRouter.use("/message-requests", messageRequestRouter);
 apiRouter.use("/notifications", notificationRouter);
+apiRouter.use("/connections", connectionRouter);

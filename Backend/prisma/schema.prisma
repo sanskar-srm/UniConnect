@@ -127,6 +127,25 @@ enum NotificationType {
   JOIN_REQUEST
   /// To an applicant: the author accepted them.
   JOIN_ACCEPTED
+  /// To the receiver of a connection request (connectionId set, no post).
+  CONNECTION_REQUEST
+  /// To the requester: the receiver accepted (connectionId set, no post).
+  CONNECTION_ACCEPTED
+  /// To a post's author: someone liked it. One row per post, refreshed by the latest like.
+  POST_LIKED
+  /// To a team / hackathon post's author: the last place was taken - close the form.
+  TEAM_FULL
+  /// To a post's author: it will be removed automatically soon (event started, poll ended...).
+  POST_EXPIRING
+  /// To a post's author: it was removed automatically.
+  POST_EXPIRED
+}
+
+/// A connection between two members. One row per unordered pair (pairKey), like message requests.
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 enum PostCategory {
@@ -211,14 +230,16 @@ model User {
   email              String              @unique
   fullName           String
   avatarUrl          String?
+  /// Optional, up to 200 characters (CHECK users_bio_check); edited from Edit Profile.
   bio                String?
   role               UserRole            @default(STUDENT)
   verificationStatus VerificationStatus  @default(PENDING_OTP)
   universityId       String              @db.Uuid
   departmentId       String?             @db.Uuid
-  graduationYear     Int?
   /// Profile fields collected at setup. Nullable because accounts created before profile
   /// setup existed have none of them; profileCompletedAt marks when setup was finished.
+  /// Date of birth is required for students on every save since 6 Oct 2026; older student
+  /// accounts without one are prompted to add it (never locked out).
   dateOfBirth        DateTime?           @db.Date
   gender             Gender?
   /// Students only; must belong to departmentId (composite foreign key).
@@ -258,6 +279,8 @@ model User {
   messages                Message[]
   sentMessageRequests     MessageRequest[]     @relation("MessageRequestSender")
   receivedMessageRequests MessageRequest[]     @relation("MessageRequestReceiver")
+  sentConnections         Connection[]         @relation("ConnectionRequester")
+  receivedConnections     Connection[]         @relation("ConnectionReceiver")
 
   @@index([universityId])
   @@index([departmentId])
@@ -350,6 +373,17 @@ model Post {
   /// Set when an admin (config/admin.ts) removed the post: it stays listed as a "Deleted by Admin"
   /// tombstone with its content withheld, and accepts no further interaction.
   removedByAdminAt     DateTime?             @db.Timestamptz(6)
+  /// Polls and quizzes: when voting closes (chosen by the author). Null = never (older posts).
+  expiresAt            DateTime?             @db.Timestamptz(6)
+  /// Team / hackathon: when the last place was taken (set and cleared by the participants trigger).
+  fullAt               DateTime?             @db.Timestamptz(6)
+  /// Automatic removal (see services/expiry.service.ts). A sweeper soft-deletes the post at
+  /// autoDeleteAt, after warning the author once at autoDeleteWarnAt. All four are null for posts
+  /// that never expire; a team that stops being full has them cleared by the trigger.
+  autoDeleteAt         DateTime?             @db.Timestamptz(6)
+  autoDeleteWarnAt     DateTime?             @db.Timestamptz(6)
+  autoDeleteWarnedAt   DateTime?             @db.Timestamptz(6)
+  autoDeletedAt        DateTime?             @db.Timestamptz(6)
   createdAt            DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime              @updatedAt @db.Timestamptz(6)
 
@@ -377,6 +411,9 @@ model Post {
   @@index([category, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId])
   @@index([audienceDepartmentId])
+  // The expiry sweeper's two scans.
+  @@index([isDeleted, autoDeleteAt])
+  @@index([isDeleted, autoDeleteWarnAt])
   @@map("posts")
 }
 
@@ -517,26 +554,57 @@ model QuizAttempt {
   @@map("quiz_attempts")
 }
 
-/// Activity-tab notifications. The unique key makes a second notification for the same
-/// recipient, type and post impossible.
+/// Activity-tab notifications. Each is about a post or (since connections) a connection -
+/// CHECK notifications_subject_check requires one of the two. The unique keys make a second
+/// notification for the same recipient, type and subject impossible.
 model Notification {
-  id          String           @id @default(uuid()) @db.Uuid
-  recipientId String           @db.Uuid
-  actorId     String?          @db.Uuid
-  type        NotificationType
-  postId      String           @db.Uuid
-  readAt      DateTime?        @db.Timestamptz(6)
-  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  id           String           @id @default(uuid()) @db.Uuid
+  recipientId  String           @db.Uuid
+  actorId      String?          @db.Uuid
+  type         NotificationType
+  postId       String?          @db.Uuid
+  connectionId String?          @db.Uuid
+  readAt       DateTime?        @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(6)
 
-  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
-  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
-  post      Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  recipient  User        @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor      User?       @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  post       Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// A cancelled request or a removed connection takes its notifications with it.
+  connection Connection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
 
   @@unique([recipientId, type, postId])
+  @@unique([recipientId, type, connectionId])
   @@index([recipientId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([postId])
+  @@index([connectionId])
   @@index([actorId])
   @@map("notifications")
+}
+
+/// A connection between two members: one row per unordered pair (pairKey = the two ids sorted
+/// and joined with ":", UNIQUE), so a duplicate request in either direction cannot exist. A
+/// rejected row is kept with a cooldown for its requester, then reused if either side asks again.
+/// Cancelling a pending request or removing a connection deletes the row.
+model Connection {
+  id            String           @id @default(uuid()) @db.Uuid
+  requesterId   String           @db.Uuid
+  receiverId    String           @db.Uuid
+  pairKey       String           @unique
+  status        ConnectionStatus @default(PENDING)
+  respondedAt   DateTime?        @db.Timestamptz(6)
+  /// Rejected only: the requester cannot ask the same person again before this.
+  cooldownUntil DateTime?        @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(6)
+
+  requester     User           @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver      User           @relation("ConnectionReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([requesterId, status])
+  @@index([receiverId, status, createdAt(sort: Desc)])
+  @@map("connections")
 }
 
 model Comment {

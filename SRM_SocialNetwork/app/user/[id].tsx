@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar } from '../../components/Avatar';
 import { AdminBadge } from '../../components/AdminBadge';
+import { ConnectButton, ConnectionNote, ConnectionStats, PROFILE_ACTION } from '../../components/ConnectionUI';
 import { FacultyBadge } from '../../components/FacultyBadge';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
@@ -108,7 +109,7 @@ export default function UserProfileScreen() {
             ListHeaderComponent={
               <View>
                 <ProfileCard profile={profile} />
-                <MessageAction profile={profile} autoCompose={compose === '1'} />
+                <ProfileActions profile={profile} autoCompose={compose === '1'} />
                 <Text className="mb-3 text-[15px] font-bold">Posts</Text>
               </View>
             }
@@ -172,6 +173,10 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
 
         {user.bio ? <Text className="mt-2.5 text-[13px] leading-[19px] text-subtle">{user.bio}</Text> : null}
 
+        {profile.connectionCount ? (
+          <ConnectionStats count={profile.connectionCount} mutual={profile.mutualConnections} userId={user.id} />
+        ) : null}
+
         <Separator className="bg-border/60 my-4" />
 
         <View className="flex-row flex-wrap">
@@ -183,7 +188,6 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
           ) : (
             <MetaItem label="Branch" value={user.branch?.name ?? 'None'} />
           )}
-          <MetaItem label="Graduation" value={user.graduationYear ? String(user.graduationYear) : 'Not set'} />
           <MetaItem
             label="Member since"
             value={new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
@@ -219,14 +223,63 @@ function StateCard({ icon, title, children }: { icon: React.ReactNode; title: st
 }
 
 /**
- * The Message action, driven entirely by the server's view of the relationship:
- *   conversation      -> open it
- *   none              -> write a first message, sent as a message request
+ * Connect and Message, side by side. They are independent: being connected does not open a
+ * chat - a first message still goes through a message request, exactly as before.
+ */
+function ProfileActions({ profile, autoCompose }: { profile: UserProfileResponse; autoCompose: boolean }) {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { relationship, user, canMessage } = profile;
+  const [composing, setComposing] = useState(autoCompose);
+  // Servers from before connections send no connection state: Message only, as it was.
+  const connection = profile.connection ?? null;
+  const canConnect = profile.canConnect ?? false;
+
+  const onMessage =
+    relationship.status === 'conversation'
+      ? () => router.push({ pathname: '/chat/[id]', params: { id: relationship.conversationId } })
+      : relationship.status === 'none' && canMessage
+        ? () => setComposing(true)
+        : null;
+
+  return (
+    <View>
+      <View className="mb-5 flex-row gap-2.5">
+        {connection ? <ConnectButton user={user} state={connection} canConnect={canConnect} /> : null}
+        <Button
+          variant={connection ? 'secondary' : 'default'}
+          className={cn(PROFILE_ACTION, connection && 'border-border border')}
+          onPress={onMessage ?? undefined}
+          disabled={!onMessage}
+          accessibilityLabel="Message"
+        >
+          <MessageCircle size={16} color={connection ? colors.primary : colors.primaryForeground} />
+          <Text className={cn('font-bold', connection && 'text-primary')}>Message</Text>
+        </Button>
+      </View>
+      {connection ? <ConnectionNote user={user} state={connection} canConnect={canConnect} /> : null}
+      <MessageAction profile={profile} composing={composing} setComposing={setComposing} />
+    </View>
+  );
+}
+
+/**
+ * What the Message button cannot say on its own, driven by the server's view of the relationship:
+ *   conversation      -> nothing (the button opens it)
+ *   none              -> the first-message composer, sent as a message request
  *   request_sent      -> "Request sent", nothing to create
  *   request_received  -> their message, with Accept / Reject
  *   request_declined  -> when they can try again
  */
-function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse; autoCompose: boolean }) {
+function MessageAction({
+  profile,
+  composing,
+  setComposing,
+}: {
+  profile: UserProfileResponse;
+  composing: boolean;
+  setComposing: (composing: boolean) => void;
+}) {
   const { colors } = useTheme();
   const router = useRouter();
   const { relationship, user, canMessage } = profile;
@@ -236,23 +289,13 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
   const accept = useAcceptMessageRequest();
   const reject = useRejectMessageRequest();
 
-  const [composing, setComposing] = useState(autoCompose);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const openChat = (conversationId: string) =>
     router.push({ pathname: '/chat/[id]', params: { id: conversationId } });
 
-  const messageButton = (onPress: () => void) => (
-    <Button size="lg" className="mb-5 h-12 rounded-2xl" onPress={onPress}>
-      <MessageCircle size={16} color={colors.primaryForeground} />
-      <Text className="font-bold">Message</Text>
-    </Button>
-  );
-
-  if (relationship.status === 'conversation') {
-    return messageButton(() => openChat(relationship.conversationId));
-  }
+  if (relationship.status === 'conversation') return null;
 
   if (relationship.status === 'request_sent') {
     return (
@@ -335,7 +378,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
     );
   }
 
-  if (!composing) return messageButton(() => setComposing(true));
+  if (!composing) return null;
 
   const sendRequest = () => {
     const message = draft.trim();
@@ -368,7 +411,7 @@ function MessageAction({ profile, autoCompose }: { profile: UserProfileResponse;
         value={draft}
         onChangeText={setDraft}
         maxLength={1000}
-        autoFocus={autoCompose}
+        autoFocus
       />
       {error && <Text className="text-destructive mt-2 text-xs">{error}</Text>}
       <View className="mt-3 flex-row justify-end gap-2.5">

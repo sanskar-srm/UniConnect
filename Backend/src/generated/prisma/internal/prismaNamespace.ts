@@ -413,6 +413,7 @@ export const ModelName = {
   PollVote: 'PollVote',
   QuizAttempt: 'QuizAttempt',
   Notification: 'Notification',
+  Connection: 'Connection',
   Comment: 'Comment',
   Conversation: 'Conversation',
   ConversationMember: 'ConversationMember',
@@ -433,7 +434,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "postParticipant" | "joinRequest" | "pollVote" | "quizAttempt" | "notification" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest"
+    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "postParticipant" | "joinRequest" | "pollVote" | "quizAttempt" | "notification" | "connection" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1621,6 +1622,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Connection: {
+      payload: Prisma.$ConnectionPayload<ExtArgs>
+      fields: Prisma.ConnectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ConnectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ConnectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        findFirst: {
+          args: Prisma.ConnectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ConnectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        findMany: {
+          args: Prisma.ConnectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>[]
+        }
+        create: {
+          args: Prisma.ConnectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        createMany: {
+          args: Prisma.ConnectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ConnectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>[]
+        }
+        delete: {
+          args: Prisma.ConnectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        update: {
+          args: Prisma.ConnectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.ConnectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ConnectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ConnectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.ConnectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConnectionPayload>
+        }
+        aggregate: {
+          args: Prisma.ConnectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConnection>
+        }
+        groupBy: {
+          args: Prisma.ConnectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConnectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ConnectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConnectionCountAggregateOutputType> | number
+        }
+      }
+    }
     Comment: {
       payload: Prisma.$CommentPayload<ExtArgs>
       fields: Prisma.CommentFieldRefs
@@ -2082,7 +2157,6 @@ export const UserScalarFieldEnum = {
   verificationStatus: 'verificationStatus',
   universityId: 'universityId',
   departmentId: 'departmentId',
-  graduationYear: 'graduationYear',
   dateOfBirth: 'dateOfBirth',
   gender: 'gender',
   branchId: 'branchId',
@@ -2161,6 +2235,12 @@ export const PostScalarFieldEnum = {
   imageFormat: 'imageFormat',
   isDeleted: 'isDeleted',
   removedByAdminAt: 'removedByAdminAt',
+  expiresAt: 'expiresAt',
+  fullAt: 'fullAt',
+  autoDeleteAt: 'autoDeleteAt',
+  autoDeleteWarnAt: 'autoDeleteWarnAt',
+  autoDeleteWarnedAt: 'autoDeleteWarnedAt',
+  autoDeletedAt: 'autoDeletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2257,11 +2337,27 @@ export const NotificationScalarFieldEnum = {
   actorId: 'actorId',
   type: 'type',
   postId: 'postId',
+  connectionId: 'connectionId',
   readAt: 'readAt',
   createdAt: 'createdAt'
 } as const
 
 export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const ConnectionScalarFieldEnum = {
+  id: 'id',
+  requesterId: 'requesterId',
+  receiverId: 'receiverId',
+  pairKey: 'pairKey',
+  status: 'status',
+  respondedAt: 'respondedAt',
+  cooldownUntil: 'cooldownUntil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConnectionScalarFieldEnum = (typeof ConnectionScalarFieldEnum)[keyof typeof ConnectionScalarFieldEnum]
 
 
 export const CommentScalarFieldEnum = {
@@ -2650,6 +2746,20 @@ export type ListEnumNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputT
 
 
 /**
+ * Reference to a field of type 'ConnectionStatus'
+ */
+export type EnumConnectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConnectionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ConnectionStatus[]'
+ */
+export type ListEnumConnectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConnectionStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'ConversationType'
  */
 export type EnumConversationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationType'>
@@ -2871,6 +2981,7 @@ export type GlobalOmitConfig = {
   pollVote?: Prisma.PollVoteOmit
   quizAttempt?: Prisma.QuizAttemptOmit
   notification?: Prisma.NotificationOmit
+  connection?: Prisma.ConnectionOmit
   comment?: Prisma.CommentOmit
   conversation?: Prisma.ConversationOmit
   conversationMember?: Prisma.ConversationMemberOmit

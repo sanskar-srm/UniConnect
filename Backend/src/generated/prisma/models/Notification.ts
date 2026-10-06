@@ -14,8 +14,9 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Notification
- * Activity-tab notifications. The unique key makes a second notification for the same
- * recipient, type and post impossible.
+ * Activity-tab notifications. Each is about a post or (since connections) a connection -
+ * CHECK notifications_subject_check requires one of the two. The unique keys make a second
+ * notification for the same recipient, type and subject impossible.
  */
 export type NotificationModel = runtime.Types.Result.DefaultSelection<Prisma.$NotificationPayload>
 
@@ -31,6 +32,7 @@ export type NotificationMinAggregateOutputType = {
   actorId: string | null
   type: $Enums.NotificationType | null
   postId: string | null
+  connectionId: string | null
   readAt: Date | null
   createdAt: Date | null
 }
@@ -41,6 +43,7 @@ export type NotificationMaxAggregateOutputType = {
   actorId: string | null
   type: $Enums.NotificationType | null
   postId: string | null
+  connectionId: string | null
   readAt: Date | null
   createdAt: Date | null
 }
@@ -51,6 +54,7 @@ export type NotificationCountAggregateOutputType = {
   actorId: number
   type: number
   postId: number
+  connectionId: number
   readAt: number
   createdAt: number
   _all: number
@@ -63,6 +67,7 @@ export type NotificationMinAggregateInputType = {
   actorId?: true
   type?: true
   postId?: true
+  connectionId?: true
   readAt?: true
   createdAt?: true
 }
@@ -73,6 +78,7 @@ export type NotificationMaxAggregateInputType = {
   actorId?: true
   type?: true
   postId?: true
+  connectionId?: true
   readAt?: true
   createdAt?: true
 }
@@ -83,6 +89,7 @@ export type NotificationCountAggregateInputType = {
   actorId?: true
   type?: true
   postId?: true
+  connectionId?: true
   readAt?: true
   createdAt?: true
   _all?: true
@@ -165,7 +172,8 @@ export type NotificationGroupByOutputType = {
   recipientId: string
   actorId: string | null
   type: $Enums.NotificationType
-  postId: string
+  postId: string | null
+  connectionId: string | null
   readAt: Date | null
   createdAt: Date
   _count: NotificationCountAggregateOutputType | null
@@ -196,12 +204,14 @@ export type NotificationWhereInput = {
   recipientId?: Prisma.UuidFilter<"Notification"> | string
   actorId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
-  postId?: Prisma.UuidFilter<"Notification"> | string
+  postId?: Prisma.UuidNullableFilter<"Notification"> | string | null
+  connectionId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   readAt?: Prisma.DateTimeNullableFilter<"Notification"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
   recipient?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   actor?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-  post?: Prisma.XOR<Prisma.PostScalarRelationFilter, Prisma.PostWhereInput>
+  post?: Prisma.XOR<Prisma.PostNullableScalarRelationFilter, Prisma.PostWhereInput> | null
+  connection?: Prisma.XOR<Prisma.ConnectionNullableScalarRelationFilter, Prisma.ConnectionWhereInput> | null
 }
 
 export type NotificationOrderByWithRelationInput = {
@@ -209,37 +219,43 @@ export type NotificationOrderByWithRelationInput = {
   recipientId?: Prisma.SortOrder
   actorId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
-  postId?: Prisma.SortOrder
+  postId?: Prisma.SortOrderInput | Prisma.SortOrder
+  connectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   recipient?: Prisma.UserOrderByWithRelationInput
   actor?: Prisma.UserOrderByWithRelationInput
   post?: Prisma.PostOrderByWithRelationInput
+  connection?: Prisma.ConnectionOrderByWithRelationInput
 }
 
 export type NotificationWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   recipientId_type_postId?: Prisma.NotificationRecipientIdTypePostIdCompoundUniqueInput
+  recipientId_type_connectionId?: Prisma.NotificationRecipientIdTypeConnectionIdCompoundUniqueInput
   AND?: Prisma.NotificationWhereInput | Prisma.NotificationWhereInput[]
   OR?: Prisma.NotificationWhereInput[]
   NOT?: Prisma.NotificationWhereInput | Prisma.NotificationWhereInput[]
   recipientId?: Prisma.UuidFilter<"Notification"> | string
   actorId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
-  postId?: Prisma.UuidFilter<"Notification"> | string
+  postId?: Prisma.UuidNullableFilter<"Notification"> | string | null
+  connectionId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   readAt?: Prisma.DateTimeNullableFilter<"Notification"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
   recipient?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   actor?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-  post?: Prisma.XOR<Prisma.PostScalarRelationFilter, Prisma.PostWhereInput>
-}, "id" | "recipientId_type_postId">
+  post?: Prisma.XOR<Prisma.PostNullableScalarRelationFilter, Prisma.PostWhereInput> | null
+  connection?: Prisma.XOR<Prisma.ConnectionNullableScalarRelationFilter, Prisma.ConnectionWhereInput> | null
+}, "id" | "recipientId_type_postId" | "recipientId_type_connectionId">
 
 export type NotificationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   actorId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
-  postId?: Prisma.SortOrder
+  postId?: Prisma.SortOrderInput | Prisma.SortOrder
+  connectionId?: Prisma.SortOrderInput | Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.NotificationCountOrderByAggregateInput
@@ -255,7 +271,8 @@ export type NotificationScalarWhereWithAggregatesInput = {
   recipientId?: Prisma.UuidWithAggregatesFilter<"Notification"> | string
   actorId?: Prisma.UuidNullableWithAggregatesFilter<"Notification"> | string | null
   type?: Prisma.EnumNotificationTypeWithAggregatesFilter<"Notification"> | $Enums.NotificationType
-  postId?: Prisma.UuidWithAggregatesFilter<"Notification"> | string
+  postId?: Prisma.UuidNullableWithAggregatesFilter<"Notification"> | string | null
+  connectionId?: Prisma.UuidNullableWithAggregatesFilter<"Notification"> | string | null
   readAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Notification"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Notification"> | Date | string
 }
@@ -267,7 +284,8 @@ export type NotificationCreateInput = {
   createdAt?: Date | string
   recipient: Prisma.UserCreateNestedOneWithoutNotificationsInput
   actor?: Prisma.UserCreateNestedOneWithoutNotificationsActedInput
-  post: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  post?: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  connection?: Prisma.ConnectionCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateInput = {
@@ -275,7 +293,8 @@ export type NotificationUncheckedCreateInput = {
   recipientId: string
   actorId?: string | null
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -287,7 +306,8 @@ export type NotificationUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recipient?: Prisma.UserUpdateOneRequiredWithoutNotificationsNestedInput
   actor?: Prisma.UserUpdateOneWithoutNotificationsActedNestedInput
-  post?: Prisma.PostUpdateOneRequiredWithoutNotificationsNestedInput
+  post?: Prisma.PostUpdateOneWithoutNotificationsNestedInput
+  connection?: Prisma.ConnectionUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateInput = {
@@ -295,7 +315,8 @@ export type NotificationUncheckedUpdateInput = {
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -305,7 +326,8 @@ export type NotificationCreateManyInput = {
   recipientId: string
   actorId?: string | null
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -322,7 +344,8 @@ export type NotificationUncheckedUpdateManyInput = {
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -343,12 +366,19 @@ export type NotificationRecipientIdTypePostIdCompoundUniqueInput = {
   postId: string
 }
 
+export type NotificationRecipientIdTypeConnectionIdCompoundUniqueInput = {
+  recipientId: string
+  type: $Enums.NotificationType
+  connectionId: string
+}
+
 export type NotificationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   actorId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   postId?: Prisma.SortOrder
+  connectionId?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -359,6 +389,7 @@ export type NotificationMaxOrderByAggregateInput = {
   actorId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   postId?: Prisma.SortOrder
+  connectionId?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -369,6 +400,7 @@ export type NotificationMinOrderByAggregateInput = {
   actorId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   postId?: Prisma.SortOrder
+  connectionId?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -503,20 +535,64 @@ export type EnumNotificationTypeFieldUpdateOperationsInput = {
   set?: $Enums.NotificationType
 }
 
+export type NotificationCreateNestedManyWithoutConnectionInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput> | Prisma.NotificationCreateWithoutConnectionInput[] | Prisma.NotificationUncheckedCreateWithoutConnectionInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutConnectionInput | Prisma.NotificationCreateOrConnectWithoutConnectionInput[]
+  createMany?: Prisma.NotificationCreateManyConnectionInputEnvelope
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+}
+
+export type NotificationUncheckedCreateNestedManyWithoutConnectionInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput> | Prisma.NotificationCreateWithoutConnectionInput[] | Prisma.NotificationUncheckedCreateWithoutConnectionInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutConnectionInput | Prisma.NotificationCreateOrConnectWithoutConnectionInput[]
+  createMany?: Prisma.NotificationCreateManyConnectionInputEnvelope
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+}
+
+export type NotificationUpdateManyWithoutConnectionNestedInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput> | Prisma.NotificationCreateWithoutConnectionInput[] | Prisma.NotificationUncheckedCreateWithoutConnectionInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutConnectionInput | Prisma.NotificationCreateOrConnectWithoutConnectionInput[]
+  upsert?: Prisma.NotificationUpsertWithWhereUniqueWithoutConnectionInput | Prisma.NotificationUpsertWithWhereUniqueWithoutConnectionInput[]
+  createMany?: Prisma.NotificationCreateManyConnectionInputEnvelope
+  set?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  disconnect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  delete?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  update?: Prisma.NotificationUpdateWithWhereUniqueWithoutConnectionInput | Prisma.NotificationUpdateWithWhereUniqueWithoutConnectionInput[]
+  updateMany?: Prisma.NotificationUpdateManyWithWhereWithoutConnectionInput | Prisma.NotificationUpdateManyWithWhereWithoutConnectionInput[]
+  deleteMany?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
+}
+
+export type NotificationUncheckedUpdateManyWithoutConnectionNestedInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput> | Prisma.NotificationCreateWithoutConnectionInput[] | Prisma.NotificationUncheckedCreateWithoutConnectionInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutConnectionInput | Prisma.NotificationCreateOrConnectWithoutConnectionInput[]
+  upsert?: Prisma.NotificationUpsertWithWhereUniqueWithoutConnectionInput | Prisma.NotificationUpsertWithWhereUniqueWithoutConnectionInput[]
+  createMany?: Prisma.NotificationCreateManyConnectionInputEnvelope
+  set?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  disconnect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  delete?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  update?: Prisma.NotificationUpdateWithWhereUniqueWithoutConnectionInput | Prisma.NotificationUpdateWithWhereUniqueWithoutConnectionInput[]
+  updateMany?: Prisma.NotificationUpdateManyWithWhereWithoutConnectionInput | Prisma.NotificationUpdateManyWithWhereWithoutConnectionInput[]
+  deleteMany?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
+}
+
 export type NotificationCreateWithoutRecipientInput = {
   id?: string
   type: $Enums.NotificationType
   readAt?: Date | string | null
   createdAt?: Date | string
   actor?: Prisma.UserCreateNestedOneWithoutNotificationsActedInput
-  post: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  post?: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  connection?: Prisma.ConnectionCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateWithoutRecipientInput = {
   id?: string
   actorId?: string | null
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -537,14 +613,16 @@ export type NotificationCreateWithoutActorInput = {
   readAt?: Date | string | null
   createdAt?: Date | string
   recipient: Prisma.UserCreateNestedOneWithoutNotificationsInput
-  post: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  post?: Prisma.PostCreateNestedOneWithoutNotificationsInput
+  connection?: Prisma.ConnectionCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateWithoutActorInput = {
   id?: string
   recipientId: string
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -583,7 +661,8 @@ export type NotificationScalarWhereInput = {
   recipientId?: Prisma.UuidFilter<"Notification"> | string
   actorId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
-  postId?: Prisma.UuidFilter<"Notification"> | string
+  postId?: Prisma.UuidNullableFilter<"Notification"> | string | null
+  connectionId?: Prisma.UuidNullableFilter<"Notification"> | string | null
   readAt?: Prisma.DateTimeNullableFilter<"Notification"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
 }
@@ -611,6 +690,7 @@ export type NotificationCreateWithoutPostInput = {
   createdAt?: Date | string
   recipient: Prisma.UserCreateNestedOneWithoutNotificationsInput
   actor?: Prisma.UserCreateNestedOneWithoutNotificationsActedInput
+  connection?: Prisma.ConnectionCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateWithoutPostInput = {
@@ -618,6 +698,7 @@ export type NotificationUncheckedCreateWithoutPostInput = {
   recipientId: string
   actorId?: string | null
   type: $Enums.NotificationType
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -648,11 +729,58 @@ export type NotificationUpdateManyWithWhereWithoutPostInput = {
   data: Prisma.XOR<Prisma.NotificationUpdateManyMutationInput, Prisma.NotificationUncheckedUpdateManyWithoutPostInput>
 }
 
+export type NotificationCreateWithoutConnectionInput = {
+  id?: string
+  type: $Enums.NotificationType
+  readAt?: Date | string | null
+  createdAt?: Date | string
+  recipient: Prisma.UserCreateNestedOneWithoutNotificationsInput
+  actor?: Prisma.UserCreateNestedOneWithoutNotificationsActedInput
+  post?: Prisma.PostCreateNestedOneWithoutNotificationsInput
+}
+
+export type NotificationUncheckedCreateWithoutConnectionInput = {
+  id?: string
+  recipientId: string
+  actorId?: string | null
+  type: $Enums.NotificationType
+  postId?: string | null
+  readAt?: Date | string | null
+  createdAt?: Date | string
+}
+
+export type NotificationCreateOrConnectWithoutConnectionInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  create: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput>
+}
+
+export type NotificationCreateManyConnectionInputEnvelope = {
+  data: Prisma.NotificationCreateManyConnectionInput | Prisma.NotificationCreateManyConnectionInput[]
+  skipDuplicates?: boolean
+}
+
+export type NotificationUpsertWithWhereUniqueWithoutConnectionInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  update: Prisma.XOR<Prisma.NotificationUpdateWithoutConnectionInput, Prisma.NotificationUncheckedUpdateWithoutConnectionInput>
+  create: Prisma.XOR<Prisma.NotificationCreateWithoutConnectionInput, Prisma.NotificationUncheckedCreateWithoutConnectionInput>
+}
+
+export type NotificationUpdateWithWhereUniqueWithoutConnectionInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  data: Prisma.XOR<Prisma.NotificationUpdateWithoutConnectionInput, Prisma.NotificationUncheckedUpdateWithoutConnectionInput>
+}
+
+export type NotificationUpdateManyWithWhereWithoutConnectionInput = {
+  where: Prisma.NotificationScalarWhereInput
+  data: Prisma.XOR<Prisma.NotificationUpdateManyMutationInput, Prisma.NotificationUncheckedUpdateManyWithoutConnectionInput>
+}
+
 export type NotificationCreateManyRecipientInput = {
   id?: string
   actorId?: string | null
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -661,7 +789,8 @@ export type NotificationCreateManyActorInput = {
   id?: string
   recipientId: string
   type: $Enums.NotificationType
-  postId: string
+  postId?: string | null
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -672,14 +801,16 @@ export type NotificationUpdateWithoutRecipientInput = {
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   actor?: Prisma.UserUpdateOneWithoutNotificationsActedNestedInput
-  post?: Prisma.PostUpdateOneRequiredWithoutNotificationsNestedInput
+  post?: Prisma.PostUpdateOneWithoutNotificationsNestedInput
+  connection?: Prisma.ConnectionUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateWithoutRecipientInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -688,7 +819,8 @@ export type NotificationUncheckedUpdateManyWithoutRecipientInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -699,14 +831,16 @@ export type NotificationUpdateWithoutActorInput = {
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recipient?: Prisma.UserUpdateOneRequiredWithoutNotificationsNestedInput
-  post?: Prisma.PostUpdateOneRequiredWithoutNotificationsNestedInput
+  post?: Prisma.PostUpdateOneWithoutNotificationsNestedInput
+  connection?: Prisma.ConnectionUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateWithoutActorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -715,7 +849,8 @@ export type NotificationUncheckedUpdateManyWithoutActorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
-  postId?: Prisma.StringFieldUpdateOperationsInput | string
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -725,6 +860,7 @@ export type NotificationCreateManyPostInput = {
   recipientId: string
   actorId?: string | null
   type: $Enums.NotificationType
+  connectionId?: string | null
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -736,6 +872,7 @@ export type NotificationUpdateWithoutPostInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recipient?: Prisma.UserUpdateOneRequiredWithoutNotificationsNestedInput
   actor?: Prisma.UserUpdateOneWithoutNotificationsActedNestedInput
+  connection?: Prisma.ConnectionUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateWithoutPostInput = {
@@ -743,6 +880,7 @@ export type NotificationUncheckedUpdateWithoutPostInput = {
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -752,6 +890,47 @@ export type NotificationUncheckedUpdateManyWithoutPostInput = {
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  connectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type NotificationCreateManyConnectionInput = {
+  id?: string
+  recipientId: string
+  actorId?: string | null
+  type: $Enums.NotificationType
+  postId?: string | null
+  readAt?: Date | string | null
+  createdAt?: Date | string
+}
+
+export type NotificationUpdateWithoutConnectionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recipient?: Prisma.UserUpdateOneRequiredWithoutNotificationsNestedInput
+  actor?: Prisma.UserUpdateOneWithoutNotificationsActedNestedInput
+  post?: Prisma.PostUpdateOneWithoutNotificationsNestedInput
+}
+
+export type NotificationUncheckedUpdateWithoutConnectionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type NotificationUncheckedUpdateManyWithoutConnectionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  postId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -764,11 +943,13 @@ export type NotificationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   actorId?: boolean
   type?: boolean
   postId?: boolean
+  connectionId?: boolean
   readAt?: boolean
   createdAt?: boolean
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -777,11 +958,13 @@ export type NotificationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   actorId?: boolean
   type?: boolean
   postId?: boolean
+  connectionId?: boolean
   readAt?: boolean
   createdAt?: boolean
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -790,11 +973,13 @@ export type NotificationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   actorId?: boolean
   type?: boolean
   postId?: boolean
+  connectionId?: boolean
   readAt?: boolean
   createdAt?: boolean
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectScalar = {
@@ -803,25 +988,29 @@ export type NotificationSelectScalar = {
   actorId?: boolean
   type?: boolean
   postId?: boolean
+  connectionId?: boolean
   readAt?: boolean
   createdAt?: boolean
 }
 
-export type NotificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "recipientId" | "actorId" | "type" | "postId" | "readAt" | "createdAt", ExtArgs["result"]["notification"]>
+export type NotificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "recipientId" | "actorId" | "type" | "postId" | "connectionId" | "readAt" | "createdAt", ExtArgs["result"]["notification"]>
 export type NotificationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }
 export type NotificationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }
 export type NotificationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   recipient?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   actor?: boolean | Prisma.Notification$actorArgs<ExtArgs>
-  post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
+  post?: boolean | Prisma.Notification$postArgs<ExtArgs>
+  connection?: boolean | Prisma.Notification$connectionArgs<ExtArgs>
 }
 
 export type $NotificationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -829,14 +1018,19 @@ export type $NotificationPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     recipient: Prisma.$UserPayload<ExtArgs>
     actor: Prisma.$UserPayload<ExtArgs> | null
-    post: Prisma.$PostPayload<ExtArgs>
+    post: Prisma.$PostPayload<ExtArgs> | null
+    /**
+     * A cancelled request or a removed connection takes its notifications with it.
+     */
+    connection: Prisma.$ConnectionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     recipientId: string
     actorId: string | null
     type: $Enums.NotificationType
-    postId: string
+    postId: string | null
+    connectionId: string | null
     readAt: Date | null
     createdAt: Date
   }, ExtArgs["result"]["notification"]>
@@ -1235,7 +1429,8 @@ export interface Prisma__NotificationClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   recipient<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   actor<T extends Prisma.Notification$actorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Notification$actorArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-  post<T extends Prisma.PostDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PostDefaultArgs<ExtArgs>>): Prisma.Prisma__PostClient<runtime.Types.Result.GetResult<Prisma.$PostPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  post<T extends Prisma.Notification$postArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Notification$postArgs<ExtArgs>>): Prisma.Prisma__PostClient<runtime.Types.Result.GetResult<Prisma.$PostPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  connection<T extends Prisma.Notification$connectionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Notification$connectionArgs<ExtArgs>>): Prisma.Prisma__ConnectionClient<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1270,6 +1465,7 @@ export interface NotificationFieldRefs {
   readonly actorId: Prisma.FieldRef<"Notification", 'String'>
   readonly type: Prisma.FieldRef<"Notification", 'NotificationType'>
   readonly postId: Prisma.FieldRef<"Notification", 'String'>
+  readonly connectionId: Prisma.FieldRef<"Notification", 'String'>
   readonly readAt: Prisma.FieldRef<"Notification", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Notification", 'DateTime'>
 }
@@ -1689,6 +1885,44 @@ export type Notification$actorArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * Notification.post
+ */
+export type Notification$postArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Post
+   */
+  select?: Prisma.PostSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Post
+   */
+  omit?: Prisma.PostOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PostInclude<ExtArgs> | null
+  where?: Prisma.PostWhereInput
+}
+
+/**
+ * Notification.connection
+ */
+export type Notification$connectionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Connection
+   */
+  select?: Prisma.ConnectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Connection
+   */
+  omit?: Prisma.ConnectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConnectionInclude<ExtArgs> | null
+  where?: Prisma.ConnectionWhereInput
 }
 
 /**

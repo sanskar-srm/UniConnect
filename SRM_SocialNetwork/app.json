@@ -13,9 +13,9 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/uniconnect-icon-foreground.png",
+        "backgroundImage": "./assets/images/uniconnect-icon-background.png",
+        "monochromeImage": "./assets/images/uniconnect-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sanskar0810.SRM_SocialNetwork"

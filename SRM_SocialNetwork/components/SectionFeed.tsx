@@ -1,5 +1,6 @@
+import { useQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Building2, Sparkles } from 'lucide-react-native';
+import { Building2, Pin, Sparkles } from 'lucide-react-native';
 import React, { memo, useCallback, useMemo } from 'react';
 import {
   FlatList,
@@ -17,6 +18,9 @@ import { useAuth } from '../context/AuthContext';
 import { useDeletePost, useFeed } from '../hooks/useFeed';
 import { useDepartments } from '../hooks/useMeta';
 import { useManualRefresh } from '../hooks/useManualRefresh';
+import { api } from '../lib/api';
+import { pinnedPosts, usePinnedPostIds } from '../lib/pinnedPosts';
+import { queryKeys } from '../lib/queryClient';
 import { toast } from '../lib/toast';
 import type { DepartmentFilter, Post, PostSection } from '../types';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
@@ -88,10 +92,45 @@ export const SectionFeed = memo(function SectionFeed({
     department: learn ? effectiveDepartment : null,
     category: filter.category,
     type: filter.type,
+    from: filter.from,
     live: active,
   });
-  const { posts } = feed;
-  const pullToRefresh = useManualRefresh(feed.refetch);
+
+  // New posts by connections, pinned on top until the next pull-to-refresh. Not shown while a
+  // type or topic filter narrows the feed - a pin must not break what the filter promises.
+  const pinnedIds = usePinnedPostIds(section);
+  const showPins = filter.type === null && filter.category === null;
+  const pinnedQueries = useQueries({
+    queries: (showPins ? pinnedIds : []).map((id) => ({
+      queryKey: queryKeys.post(id),
+      queryFn: () => api.getPost(id),
+      staleTime: 60_000,
+    })),
+  });
+  // useQueries returns a new array on every render; this key changes only when a pinned post does.
+  const pinnedKey = pinnedQueries.map((query) => `${query.data?.id ?? '-'}:${query.dataUpdatedAt}`).join('|');
+  const pinned = useMemo(
+    () =>
+      pinnedQueries.flatMap((query) =>
+        query.data && !query.data.removedByAdmin && query.data.viewer.isConnection !== false ? [query.data] : [],
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pinnedKey],
+  );
+  const pinnedSet = useMemo(() => new Set(pinned.map((post) => post.id)), [pinned]);
+  const posts = useMemo(
+    () => (pinned.length > 0 ? [...pinned, ...feed.posts.filter((post) => !pinnedSet.has(post.id))] : feed.posts),
+    [pinned, pinnedSet, feed.posts],
+  );
+
+  const refetchFeed = feed.refetch;
+  // A manual refresh is what un-pins: the feed goes back to its normal order.
+  const pullToRefresh = useManualRefresh(
+    useCallback(() => {
+      pinnedPosts.clear(section);
+      return refetchFeed();
+    }, [refetchFeed, section]),
+  );
   const contentStyle = useMemo(
     () => ({ ...FEED_PADDING, paddingTop: FEED_PADDING.paddingTop + topInset }),
     [topInset],
@@ -112,9 +151,12 @@ export const SectionFeed = memo(function SectionFeed({
   const deletingId = deletePost.isPending ? deletePost.variables : undefined;
   const renderPost = useCallback(
     ({ item }: { item: Post }) => (
-      <FeedPostCard post={item} onOpen={openPost} onDelete={removePost} deleting={item.id === deletingId} />
+      <>
+        {pinnedSet.has(item.id) ? <PinnedLabel /> : null}
+        <FeedPostCard post={item} onOpen={openPost} onDelete={removePost} deleting={item.id === deletingId} />
+      </>
     ),
-    [openPost, removePost, deletingId],
+    [openPost, removePost, deletingId, pinnedSet],
   );
 
   const departmentChips: { key: DepartmentFilter; label: string }[] = [
@@ -235,9 +277,17 @@ export const SectionFeed = memo(function SectionFeed({
         ) : (
           <EmptyState
             icon={<Sparkles size={28} color={colors.mutedForeground} />}
-            title={filtered ? 'Nothing matches this filter yet' : EMPTY_COPY[section].title}
+            title={
+              filter.from === 'connections' && filter.type === null && filter.category === null
+                ? 'No posts from your connections yet'
+                : filtered
+                  ? 'Nothing matches this filter yet'
+                  : EMPTY_COPY[section].title
+            }
             subtitle={
-              filtered
+              filter.from === 'connections'
+                ? 'Connect with people from their profiles - their posts show up here.'
+                : filtered
                 ? 'Try another type or topic, or clear the filter.'
                 : canPost
                   ? EMPTY_COPY[section].subtitle
@@ -257,3 +307,14 @@ export const SectionFeed = memo(function SectionFeed({
   );
 });
 
+
+/** Marks a post pinned because a connection just shared it. */
+function PinnedLabel() {
+  const { colors } = useTheme();
+  return (
+    <View className="mb-1.5 ml-1 flex-row items-center gap-1.5" accessibilityRole="text">
+      <Pin size={12} color={colors.brand} />
+      <Text className="text-brand text-[11.5px] font-bold">New from a connection</Text>
+    </View>
+  );
+}

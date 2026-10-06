@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AnnouncementAudience, PostCategory, PostSection, PostType } from "../generated/prisma/enums";
+import { POLL_MAX_DURATION_MS, POLL_MIN_DURATION_MS } from "../config/expiry";
 
 export const postCategorySchema = z.enum(
   Object.values(PostCategory) as [PostCategory, ...PostCategory[]],
@@ -27,6 +28,8 @@ export const LEGACY_POST_TYPES: PostType[] = [PostType.POST, PostType.POLL, Post
 export const MEETUP_CATEGORIES = ["SPORTS", "STUDY", "FOOD", "GAMING", "TRIP", "OTHER"] as const;
 export const HACKATHON_MODES = ["ONLINE", "OFFLINE"] as const;
 export const POST_IMAGE_ASPECTS = ["1:1", "4:5"] as const;
+/** "Find teammate for what?" on a TEAM post. OTHER comes with the author's own words. */
+export const TEAM_PURPOSES = ["RESEARCH", "GROUP_PROJECT", "HACKATHON", "COMPETITION", "STARTUP", "OTHER"] as const;
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 10;
@@ -51,6 +54,15 @@ const skills = z
 const futureTime = z.iso
   .datetime({ offset: true, error: "Choose a valid date and time" })
   .refine((value) => new Date(value).getTime() > Date.now(), "Choose a time in the future");
+
+/**
+ * When a poll or quiz stops taking votes: an instant between 5 minutes and 30 days from now.
+ * Optional, so clients from before expiry keep creating polls that never close.
+ */
+const votingClosesAt = z.iso
+  .datetime({ offset: true, error: "Choose a valid closing time" })
+  .refine((value) => new Date(value).getTime() >= Date.now() + POLL_MIN_DURATION_MS - 60_000, "Keep it open for at least 5 minutes")
+  .refine((value) => new Date(value).getTime() <= Date.now() + POLL_MAX_DURATION_MS + 60_000, "Close it within 30 days");
 
 const question = z.string().trim().min(1, "Write the question").max(500, "Keep the question under 500 characters");
 
@@ -77,6 +89,7 @@ const createByType = z.discriminatedUnion("type", [
     ...common,
     content: question,
     options,
+    expiresAt: votingClosesAt.optional(),
     image: noImageInUniLearn,
   }),
   z
@@ -87,6 +100,7 @@ const createByType = z.discriminatedUnion("type", [
       options,
       /** Index into `options`. Stored server-side in quiz_keys; never echoed to other users. */
       correctOptionIndex: z.number().int().min(0),
+      expiresAt: votingClosesAt.optional(),
       image: noImageInUniLearn,
     })
     .refine((body) => body.correctOptionIndex < body.options.length, {
@@ -128,16 +142,29 @@ const createByType = z.discriminatedUnion("type", [
     content: z.string().trim().min(1, "Write your confession").max(2000, "Keep it under 2000 characters"),
     image: noImage,
   }),
-  z.object({
-    type: z.literal(PostType.TEAM),
-    ...common,
-    title: z.string().trim().min(3, "Name the project").max(120),
-    content: z.string().trim().min(1, "Describe the project").max(3000),
-    skills: skills.min(1, "Add at least one skill you need"),
-    spots: z.number().int().min(1, "At least 1 teammate").max(20, "At most 20 teammates"),
-    eventAt: futureTime.optional(),
-    image: noImageInUniLearn,
-  }),
+  z
+    .object({
+      type: z.literal(PostType.TEAM),
+      ...common,
+      title: z.string().trim().min(3, "Name the project").max(120),
+      content: z.string().trim().min(1, "Describe the project").max(3000),
+      skills: skills.min(1, "Add at least one skill you need"),
+      spots: z.number().int().min(1, "At least 1 teammate").max(20, "At most 20 teammates"),
+      eventAt: futureTime.optional(),
+      /** What the teammate is for. Optional: clients from before it send none. */
+      purpose: z.enum(TEAM_PURPOSES).optional(),
+      /** Required with OTHER, refused otherwise. */
+      purposeOther: z.string().trim().min(2, "Say what the team is for").max(60, "Keep it under 60 characters").optional(),
+      image: noImageInUniLearn,
+    })
+    .refine((body) => body.purpose !== "OTHER" || !!body.purposeOther, {
+      message: "Say what the team is for",
+      path: ["purposeOther"],
+    })
+    .refine((body) => body.purpose === "OTHER" || body.purposeOther === undefined, {
+      message: "Only 'Other' takes your own words",
+      path: ["purposeOther"],
+    }),
   z
     .object({
       type: z.literal(PostType.HACKATHON),
@@ -183,6 +210,8 @@ export const feedQuerySchema = z.object({
   department: z.union([z.enum(["mine", "all"]), z.uuid()]).optional(),
   /** ranked: upranks lift posts (home feed). latest: strictly newest first (profiles). */
   sort: z.enum(["ranked", "latest"]).default("ranked"),
+  /** "connections": only posts by the viewer's connections (never confessions). Default everyone. */
+  from: z.enum(["everyone", "connections"]).default("everyone"),
 });
 
 export const postImageTicketSchema = z.object({

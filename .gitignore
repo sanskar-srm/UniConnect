@@ -43,3 +43,6 @@ Thumbs.db
 # Database / temporary
 prisma/*.db
 *.tsbuildinfo
+
+# IDE / Agent configs
+.claude/

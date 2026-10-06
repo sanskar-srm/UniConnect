@@ -1,9 +1,22 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { BellOff, Megaphone, MessageSquare, UserCheck, UserPlus } from 'lucide-react-native';
+import {
+  BellOff,
+  Check,
+  Heart,
+  Megaphone,
+  MessageSquare,
+  Timer,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  UsersRound,
+  X,
+} from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
 import React, { useCallback } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '@/components/ui/button';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
@@ -14,21 +27,29 @@ import { LoadMoreRowSkeleton, NotificationsSkeleton } from '../../components/Lis
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
+import { useAnswerConnection, useConnectionRequests } from '../../hooks/useConnections';
 import { useFeed } from '../../hooks/useFeed';
 import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from '../../hooks/useNotifications';
 import { useManualRefresh } from '../../hooks/useManualRefresh';
-import { audienceLabel, displayName, timeAgo } from '../../lib/format';
-import type { ActivityNotification } from '../../types';
+import { ApiError } from '../../lib/api';
+import { audienceLabel, clockTime, displayName, firstName, timeAgo } from '../../lib/format';
+import { toast } from '../../lib/toast';
+import type { ActivityNotification, IncomingConnectionRequest, NotificationType, PostType } from '../../types';
 import { useTheme } from '../../theme';
 
+type Tone = 'faculty' | 'unilearn' | 'success' | 'brand' | 'like' | 'noticeForeground' | 'mutedForeground';
+
 /** How each kind of Activity row is marked. */
-const NOTIFICATION_KIND: Record<
-  ActivityNotification['type'],
-  { icon: React.ComponentType<{ size: number; color: string }>; tone: 'faculty' | 'unilearn' | 'success' }
-> = {
+const NOTIFICATION_KIND: Record<NotificationType, { icon: React.ComponentType<{ size: number; color: string }>; tone: Tone }> = {
   ANNOUNCEMENT: { icon: Megaphone, tone: 'faculty' },
   JOIN_REQUEST: { icon: UserPlus, tone: 'unilearn' },
   JOIN_ACCEPTED: { icon: UserCheck, tone: 'success' },
+  CONNECTION_REQUEST: { icon: UserPlus, tone: 'brand' },
+  CONNECTION_ACCEPTED: { icon: UserCheck, tone: 'success' },
+  POST_LIKED: { icon: Heart, tone: 'like' },
+  TEAM_FULL: { icon: UsersRound, tone: 'unilearn' },
+  POST_EXPIRING: { icon: Timer, tone: 'noticeForeground' },
+  POST_EXPIRED: { icon: Trash2, tone: 'mutedForeground' },
 };
 
 const ROW = 'bg-card border-border active:bg-secondary/60 mb-2.5 flex-row rounded-2xl border p-3.5 shadow-sm shadow-black/5';
@@ -41,10 +62,72 @@ function SectionTitle({ children, className }: { children: React.ReactNode; clas
   );
 }
 
+function teamNoun(type: PostType | undefined): string {
+  return type === 'HACKATHON' ? 'hackathon team' : 'team';
+}
+
+function postNoun(type: PostType | undefined): string {
+  switch (type) {
+    case 'POLL':
+      return 'poll';
+    case 'QUIZ':
+      return 'quiz';
+    case 'MEETUP':
+      return 'event';
+    case 'TEAM':
+    case 'HACKATHON':
+      return 'team post';
+    case 'IMAGE':
+      return 'photo';
+    case 'CONFESSION':
+      return 'confession';
+    default:
+      return 'post';
+  }
+}
+
+/** The sentence after the actor's name (or on its own, for system rows without an actor). */
+function describe(item: ActivityNotification): string {
+  const post = item.post;
+  const removalAt = post?.autoDeleteAt ? clockTime(post.autoDeleteAt) : null;
+  switch (item.type) {
+    case 'JOIN_REQUEST':
+      return `asked to join your ${teamNoun(post?.type)}`;
+    case 'JOIN_ACCEPTED':
+      return `added you to the ${teamNoun(post?.type)}`;
+    case 'CONNECTION_REQUEST':
+      return item.connection?.status === 'ACCEPTED' ? 'is now connected with you' : 'wants to connect with you';
+    case 'CONNECTION_ACCEPTED':
+      return 'accepted your connection request';
+    case 'POST_LIKED':
+      return `liked your ${postNoun(post?.type)}`;
+    case 'TEAM_FULL':
+      return `took the last place - your ${teamNoun(post?.type)} is full and the form is closed.${
+        removalAt ? ` The post will be removed at ${removalAt} unless someone leaves.` : ''
+      }`;
+    case 'POST_EXPIRING':
+      if (post?.type === 'MEETUP') return `Your event has started. The post will be removed${removalAt ? ` at ${removalAt}` : ' soon'}.`;
+      if (post?.type === 'POLL' || post?.type === 'QUIZ') {
+        return `Your ${postNoun(post.type)} has ended - final results are up until${removalAt ? ` ${removalAt}` : ' it is removed'}.`;
+      }
+      return `Your full ${teamNoun(post?.type)} will be removed${removalAt ? ` at ${removalAt}` : ' soon'} unless someone leaves.`;
+    case 'POST_EXPIRED':
+      return `Your ${postNoun(post?.type)} was removed automatically.`;
+    default: {
+      const audience = post?.audience ? audienceLabel(post.audience, post.audienceDepartment?.name).toLowerCase() : null;
+      return `posted an announcement${audience ? ` for ${audience}` : ''}`;
+    }
+  }
+}
+
+/** Rows written by the system (expiry) have no actor; their sentence stands on its own. */
+const SYSTEM_TYPES: NotificationType[] = ['POST_EXPIRING', 'POST_EXPIRED'];
+
 /**
- * Activity: notifications the server wrote for this account (faculty announcements, sent to
- * their audience when posted), then discussion on the account's own posts. Nothing here is
- * invented; opening the tab marks notifications read, and unread rows stay highlighted for
+ * Activity: connection requests waiting for an answer, then notifications the server wrote for
+ * this account (announcements, team requests, connections, likes, and posts that are about to
+ * be or were removed automatically), then discussion on the account's own posts. Nothing here
+ * is invented; opening the tab marks notifications read, and unread rows stay highlighted for
  * this visit.
  */
 /** Room for the floating tab bar at the bottom. */
@@ -59,7 +142,9 @@ export default function ActivityScreen() {
   const notificationsQuery = useNotifications();
   const unread = useUnreadNotificationCount();
   const markRead = useMarkNotificationsRead();
+  const requestsQuery = useConnectionRequests();
   const { notifications } = notificationsQuery;
+  const requests = requestsQuery.data ?? [];
 
   const { posts, isLoading: repliesLoading, refetch: refetchReplies } = useFeed({
     authorId: user?.id ?? null,
@@ -67,7 +152,9 @@ export default function ActivityScreen() {
     live: false,
   });
   const discussed = posts.filter((post) => post.commentCount > 0);
-  const pullToRefresh = useManualRefresh(() => Promise.all([notificationsQuery.refetch(), refetchReplies()]));
+  const pullToRefresh = useManualRefresh(() =>
+    Promise.all([notificationsQuery.refetch(), refetchReplies(), requestsQuery.refetch()]),
+  );
 
   const unreadCount = unread.data ?? 0;
   const markReadNow = markRead.mutate;
@@ -81,39 +168,48 @@ export default function ActivityScreen() {
   );
 
   const openPost = (postId: string) => router.push({ pathname: '/comments', params: { postId } });
+  const openProfile = (userId: string) =>
+    userId === user?.id ? router.push('/(tabs)/profile') : router.push({ pathname: '/user/[id]', params: { id: userId } });
 
   const renderNotification = ({ item }: { item: ActivityNotification }) => {
-    const actor = item.actor;
-    const audience = item.post.audience
-      ? audienceLabel(item.post.audience, item.post.audienceDepartment?.name).toLowerCase()
-      : null;
+    const actor = SYSTEM_TYPES.includes(item.type) ? null : item.actor;
     const kind = NOTIFICATION_KIND[item.type] ?? NOTIFICATION_KIND.ANNOUNCEMENT;
     const KindIcon = kind.icon;
-    const action =
-      item.type === 'JOIN_REQUEST'
-        ? `asked to join your ${item.post.type === 'HACKATHON' ? 'hackathon team' : 'team'}`
-        : item.type === 'JOIN_ACCEPTED'
-          ? `added you to the ${item.post.type === 'HACKATHON' ? 'hackathon team' : 'team'}`
-          : `posted an announcement${audience ? ` for ${audience}` : ''}`;
-    // A join request opens the author's list of requests; everything else opens the post.
-    const open = () =>
-      item.type === 'JOIN_REQUEST'
-        ? router.push({ pathname: '/join-requests/[postId]', params: { postId: item.post.id } })
-        : openPost(item.post.id);
+    const action = describe(item);
+    const post = item.post;
+
+    // Join requests open the author's inbox; connection rows open the person; a removed post has
+    // nothing to open; everything else opens its post.
+    const open =
+      item.type === 'JOIN_REQUEST' && post
+        ? () => router.push({ pathname: '/join-requests/[postId]', params: { postId: post.id } })
+        : (item.type === 'CONNECTION_REQUEST' || item.type === 'CONNECTION_ACCEPTED') && item.actor
+          ? () => openProfile(item.actor!.id)
+          : post && !post.deleted
+            ? () => openPost(post.id)
+            : undefined;
+
     return (
       <PressableScale
         className={cn(ROW, !item.readAt && 'border-faculty-border bg-faculty-soft')}
         onPress={open}
+        disabled={!open}
         scaleTo={0.985}
-        accessibilityRole="button"
-        accessibilityLabel={`${actor ? displayName(actor) : 'Someone'} ${action}${item.readAt ? '' : ', unread'}`}
+        accessibilityRole={open ? 'button' : 'text'}
+        accessibilityLabel={`${actor ? `${displayName(actor)} ` : ''}${action}${item.readAt ? '' : ', unread'}`}
       >
-        <View className="relative mr-3">
+        <Pressable
+          className="relative mr-3"
+          onPress={actor ? () => openProfile(actor.id) : undefined}
+          disabled={!actor}
+          accessibilityRole={actor ? 'link' : undefined}
+          accessibilityLabel={actor ? `Open ${displayName(actor)}'s profile` : undefined}
+        >
           {actor ? (
-            <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} />
+            <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} admin={actor.isAdmin} />
           ) : (
-            <View className="bg-secondary h-[34px] w-[34px] items-center justify-center rounded-full">
-              <KindIcon size={16} color={colors[kind.tone]} />
+            <View className="bg-secondary h-[38px] w-[38px] items-center justify-center rounded-full">
+              <KindIcon size={17} color={colors[kind.tone]} />
             </View>
           )}
           <View
@@ -122,24 +218,30 @@ export default function ActivityScreen() {
           >
             <KindIcon size={10} color={colors.onAccent} />
           </View>
-        </View>
+        </Pressable>
 
         <View className="flex-1">
-          <View className="flex-row items-center">
-            <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>
-              {actor ? displayName(actor) : item.type === 'ANNOUNCEMENT' ? 'A faculty member' : 'Someone'}
-            </Text>
-            {actor ? <FacultyBadge role={actor.role} /> : null}
-          </View>
-          <Text className="mt-px text-[12.5px] text-subtle">{action}</Text>
-          {item.post.title ? (
+          {actor ? (
+            <View className="flex-row items-center">
+              <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>
+                {displayName(actor)}
+              </Text>
+              <FacultyBadge role={actor.role} />
+            </View>
+          ) : item.type === 'ANNOUNCEMENT' ? (
+            <Text className="text-[13.5px] font-bold">A faculty member</Text>
+          ) : null}
+          <Text className={cn('text-[12.5px] text-subtle', actor && 'mt-px')}>{action}</Text>
+          {post?.title ? (
             <Text className="mt-1 text-[13px] font-semibold" numberOfLines={1}>
-              {item.post.title}
+              {post.title}
             </Text>
           ) : null}
-          <Text className="mt-0.5 text-[12.5px] leading-[18px] text-subtle" numberOfLines={2}>
-            {item.post.excerpt}
-          </Text>
+          {post?.excerpt ? (
+            <Text className="mt-0.5 text-[12.5px] leading-[18px] text-subtle" numberOfLines={2}>
+              {post.excerpt}
+            </Text>
+          ) : null}
           <Text className="text-muted-foreground mt-1 text-[11px]">{timeAgo(item.createdAt)}</Text>
         </View>
         {!item.readAt ? <View className="bg-faculty ml-2 mt-1 h-[9px] w-[9px] rounded-full" /> : null}
@@ -147,7 +249,20 @@ export default function ActivityScreen() {
     );
   };
 
-  const header = <SectionTitle>Announcements and teams</SectionTitle>;
+  const header = (
+    <View>
+      {requests.length > 0 ? (
+        <>
+          <SectionTitle>Connection requests</SectionTitle>
+          {requests.map((request) => (
+            <ConnectionRequestRow key={request.id} request={request} onOpen={() => openProfile(request.requester.id)} />
+          ))}
+          <View className="h-3" />
+        </>
+      ) : null}
+      <SectionTitle>Notifications</SectionTitle>
+    </View>
+  );
 
   const footer = (
     <View>
@@ -182,9 +297,8 @@ export default function ActivityScreen() {
       <View className="mt-4 rounded-2xl border border-notice-border bg-notice p-3.5">
         <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-notice-foreground">Not built yet</Text>
         <Text className="mt-1.5 text-xs leading-[17px] text-notice-foreground">
-          Push notifications (alerts while the app is closed), mentions and follow requests are
-          not part of this build. Announcements arrive here while the app is open. Messages and
-          message requests live in Chats.
+          Push notifications (alerts while the app is closed) and mentions are not part of this build.
+          Activity updates while the app is open. Messages and message requests live in Chats.
         </Text>
       </View>
     </View>
@@ -198,7 +312,7 @@ export default function ActivityScreen() {
             Activity
           </Text>
           <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
-            Announcements for you, and discussion on your posts
+            Connection requests, likes, announcements and your posts
           </Text>
         </View>
 
@@ -233,8 +347,8 @@ export default function ActivityScreen() {
             ) : (
               <EmptyState
                 icon={<BellOff size={26} color={colors.mutedForeground} />}
-                title="No announcements yet"
-                subtitle="When faculty post one for you, it shows up here."
+                title="Nothing new yet"
+                subtitle="Connection requests, likes on your posts and announcements show up here."
               />
             )
           }
@@ -242,5 +356,76 @@ export default function ActivityScreen() {
         />
       </KeyboardAvoidingWrapper>
     </SafeAreaView>
+  );
+}
+
+/** One request waiting for an answer: who, and Accept / Reject right there. */
+function ConnectionRequestRow({ request, onOpen }: { request: IncomingConnectionRequest; onOpen: () => void }) {
+  const { colors } = useTheme();
+  const answer = useAnswerConnection();
+  const person = request.requester;
+  const name = firstName(person.fullName);
+  const respond = (accept: boolean) =>
+    answer.mutate(
+      { connectionId: request.id, accept, userId: person.id },
+      {
+        onSuccess: () => {
+          if (accept) toast.success(`You and ${name} are now connected`);
+        },
+        onError: (error) =>
+          toast.error(error instanceof ApiError ? error.message : 'Could not answer the request.'),
+      },
+    );
+  const busy = answer.isPending;
+
+  return (
+    <View className="bg-card border-brand/30 mb-2.5 rounded-2xl border p-3.5">
+      <Pressable
+        className="flex-row items-center"
+        onPress={onOpen}
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${displayName(person)}'s profile`}
+      >
+        <Avatar name={person.fullName} uri={person.avatarUrl} size={40} role={person.role} admin={person.isAdmin} />
+        <View className="ml-3 flex-1">
+          <View className="flex-row items-center">
+            <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>
+              {displayName(person)}
+            </Text>
+            <FacultyBadge role={person.role} />
+          </View>
+          <Text className="text-muted-foreground mt-px text-[11.5px]" numberOfLines={1}>
+            {[person.department?.shortName, person.branch?.name].filter(Boolean).join(' • ') || 'Wants to connect'} •{' '}
+            {timeAgo(request.createdAt)}
+          </Text>
+        </View>
+      </Pressable>
+      <View className="mt-3 flex-row gap-2.5">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="border-border h-9 flex-1 rounded-xl border"
+          disabled={busy}
+          loading={busy && answer.variables?.accept === false}
+          onPress={() => respond(false)}
+          accessibilityLabel={`Reject ${name}'s connection request`}
+        >
+          <X size={14} color={colors.subtleForeground} />
+          <Text className="text-[12.5px] font-bold text-subtle">Reject</Text>
+        </Button>
+        <Button
+          variant="brand"
+          size="sm"
+          className="h-9 flex-1 rounded-xl"
+          disabled={busy}
+          loading={busy && answer.variables?.accept === true}
+          onPress={() => respond(true)}
+          accessibilityLabel={`Accept ${name}'s connection request`}
+        >
+          <Check size={14} color={colors.onAccent} />
+          <Text className="text-on-accent text-[12.5px] font-bold">Accept</Text>
+        </Button>
+      </View>
+    </View>
   );
 }

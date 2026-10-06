@@ -136,6 +136,15 @@ export const joinRequestLimiter = rateLimit({
   handler: rejectWith("Too many join requests. Try again later."),
 });
 
+/** Connect, accept, reject, cancel and remove. Per user, so a campus NAT is not one bucket. */
+export const connectionLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 120,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many connection changes. Try again later."),
+});
+
 /** Likes, upranks, poll votes and quiz answers: quick taps, so a generous per-user bucket. */
 export const reactionLimiter = rateLimit({
   ...base,

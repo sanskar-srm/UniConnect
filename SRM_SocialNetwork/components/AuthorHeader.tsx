@@ -1,4 +1,4 @@
-import { BadgeCheck } from 'lucide-react-native';
+import { BadgeCheck, UserCheck } from 'lucide-react-native';
 import React from 'react';
 import { View } from 'react-native';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,8 @@ interface AuthorHeaderProps {
   createdAt: string;
   badgeLabel?: string;
   badgeColor?: string;
+  /** The author is one of the viewer's connections: a small user-with-tick next to the name. */
+  isConnection?: boolean;
   onPress?: () => void;
 }
 
@@ -24,6 +26,7 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
   createdAt,
   badgeLabel,
   badgeColor,
+  isConnection = false,
   onPress,
 }) => {
   const { colors, isDark } = useTheme();
@@ -54,6 +57,16 @@ export const AuthorHeader: React.FC<AuthorHeaderProps> = ({
             <Text className="shrink text-[15px] font-bold tracking-tight" numberOfLines={1}>
               {displayName(author)}
             </Text>
+            {isConnection ? (
+              <View
+                className="ml-1"
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel="Your connection"
+              >
+                <UserCheck size={14} color={colors.brand} strokeWidth={2.4} />
+              </View>
+            ) : null}
             <FacultyBadge role={author.role} />
             <AdminBadge isAdmin={author.isAdmin} />
           </View>

@@ -283,3 +283,44 @@ not listed. An author deleting their own post still sets `isDeleted` as before. 
 Deleting a conversation (`DELETE /conversations/:id`) needs no migration: members and messages go
 by the existing `ON DELETE CASCADE`, and an accepted message request's `conversationId` becomes
 NULL (`ON DELETE SET NULL`), which the request flow already treats as "the pair starts over".
+
+## Connections, post expiry, profile changes (migration `20261006000000_connections_expiry`)
+
+Dry-run together with its `rollback.sql` inside `BEGIN ... ROLLBACK` against the live database,
+then applied with `--whole` (one transaction), recorded, and drift re-checked (empty diff).
+Additive except one drop: `users.graduationYear` (it held no data on the dev database; its values
+cannot come back on rollback). New enum values are never used inside the migration itself
+(PostgreSQL refuses an enum value added in the same transaction).
+
+| Object | Purpose | Key constraints |
+|---|---|---|
+| `connections` (new) | One row per member pair: `requesterId`, `receiverId`, `status` (`PENDING`/`ACCEPTED`/`REJECTED`), `respondedAt`, `cooldownUntil` | `pairKey` UNIQUE (sorted pair) - no duplicate in either direction; CHECK not-to-self; CHECK `pairKey` canonical (`LEAST`/`GREATEST` on the uuids, as `message_requests`); CHECK `cooldownUntil` only on a `REJECTED` row; indexes `(requesterId, status)`, `(receiverId, status, createdAt DESC)`; RLS enabled **and forced**, grants revoked |
+| `notifications.postId` | Now nullable | CHECK `notifications_subject_check`: a post or a connection is required |
+| `notifications.connectionId` (new) | Connection rows | FK `ON DELETE CASCADE` (a cancelled request or removed connection takes its rows); UNIQUE `(recipientId, type, connectionId)` |
+| `NotificationType` | + `CONNECTION_REQUEST`, `CONNECTION_ACCEPTED`, `POST_LIKED`, `TEAM_FULL`, `POST_EXPIRING`, `POST_EXPIRED` | |
+| `posts.expiresAt` | Poll / quiz voting close | CHECK only on `POLL` / `QUIZ` |
+| `posts.fullAt` | When a team / hackathon post filled | Set and cleared by the participants trigger |
+| `posts.autoDeleteAt`, `autoDeleteWarnAt`, `autoDeleteWarnedAt`, `autoDeletedAt` | The automatic-removal schedule and its progress | CHECK the warning is never after the removal; indexes `(isDeleted, autoDeleteAt)`, `(isDeleted, autoDeleteWarnAt)` for the sweeper |
+| `users_bio_check` | Bio up to 200 characters | |
+
+**Trigger change:** `post_participants_count()` now, when a team / hackathon post's last place is
+taken, also stamps `fullAt` and schedules its removal for one hour later (warning after 50
+minutes). When a member of a full team leaves, it reopens the post (`OPEN`) and clears `fullAt`
+and the whole schedule - the "cancel on withdraw" rule lives in the database, so no code path
+can forget it. The two intervals mirror `src/config/expiry.ts`; change both together.
+
+**Backfill:** meetups whose start is less than 30 minutes ago or still ahead got their schedule
+(remove 30 minutes after the start, warn at the start). Meetups already over and teams already
+full were deliberately left alone, so nothing existing is removed by surprise.
+
+**The sweeper** (`src/services/expiry.service.ts`, started by `src/index.ts` every
+`EXPIRY_SWEEP_INTERVAL_MS`, default 60 s) is database-driven: each step claims its rows with
+`UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED)` and writes the notification in the same
+transaction, so it runs once per post even with several API instances, and a restart just
+catches up. Removal is the same soft delete an author's delete does.
+
+**Rollback:** `node scripts/apply-sql.cjs prisma/migrations/20261006000000_connections_expiry/rollback.sql --whole`,
+delete the migration's `_prisma_migrations` row, revert `schema.prisma` and the code, `npm run prisma:generate`.
+The six enum values stay (PostgreSQL cannot drop them; unused values are harmless).
+
+`npm run smoke:connections` attacks each rule with raw SQL, with a positive control.

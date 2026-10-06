@@ -42,6 +42,10 @@ export type ImageAspect = '1:1' | '4:5';
 export type MeetupCategory = 'SPORTS' | 'STUDY' | 'FOOD' | 'GAMING' | 'TRIP' | 'OTHER';
 export type HackathonMode = 'ONLINE' | 'OFFLINE';
 export type JoinRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
+/** "Find teammate for what?" on a team post. OTHER carries the author's own words. */
+export type TeamPurpose = 'RESEARCH' | 'GROUP_PROJECT' | 'HACKATHON' | 'COMPETITION' | 'STARTUP' | 'OTHER';
+/** Home feed: everyone's posts (default) or only connections'. */
+export type FeedFrom = 'everyone' | 'connections';
 
 /** UniLearn department filter: the viewer's own, every department, or one department id. */
 export type DepartmentFilter = 'mine' | 'all' | string;
@@ -92,7 +96,6 @@ export interface CurrentUser {
   verificationStatus: VerificationStatus;
   /** The signed-in user is a platform admin (hardcoded by email on the server). */
   isAdmin?: boolean;
-  graduationYear: number | null;
   authProviders: AuthProvider[];
   /** YYYY-MM-DD. Private: only ever sent to the account itself. */
   dateOfBirth: string | null;
@@ -106,6 +109,11 @@ export interface CurrentUser {
   profileCompletedAt: string | null;
   /** False until profile setup is saved (and a photo exists, when uploads are available). */
   profileComplete: boolean;
+  /**
+   * A student registered before date of birth became required: the app asks them to add it
+   * (they are not locked out). Absent from servers older than 6 Oct 2026.
+   */
+  needsDateOfBirth?: boolean;
   createdAt: string;
   university: UniversityRef;
   department: DepartmentRef | null;
@@ -137,8 +145,10 @@ export interface PollState {
   options: PostOption[];
   totalVotes: number;
   myVoteOptionId: string | null;
-  /** True once the viewer voted (or wrote the poll). */
+  /** True once the viewer voted (or wrote the poll), and for everyone once it has closed. */
   resultsVisible: boolean;
+  /** Voting has closed (expiresAt passed): final results, no more votes. */
+  closed?: boolean;
 }
 
 export interface QuizState {
@@ -146,8 +156,9 @@ export interface QuizState {
   totalAnswers: number;
   myAnswer: { optionId: string; isCorrect: boolean } | null;
   resultsVisible: boolean;
-  /** Only sent after the viewer answered, or to the quiz's author. */
+  /** Only sent after the viewer answered, to the quiz's author, or once the quiz has closed. */
   correctOptionId: string | null;
+  closed?: boolean;
 }
 
 export interface Post {
@@ -171,8 +182,12 @@ export interface Post {
   department?: { id: string; name: string; shortName: string } | null;
   status?: PostStatus;
   eventAt?: string | null;
-  /** A meetup whose time has passed. */
+  /** A meetup whose start time has passed ("Event has started"). */
   expired?: boolean;
+  /** Polls and quizzes: when voting closes (null = never). */
+  expiresAt?: string | null;
+  /** When the server will remove this post automatically (null = never). */
+  autoDeleteAt?: string | null;
   details?: PostDetails | null;
   image?: PostImage | null;
   participation?: Participation | null;
@@ -181,7 +196,13 @@ export interface Post {
   audience: AnnouncementAudience | null;
   audienceDepartment: { id: string; name: string; shortName: string } | null;
   /** What the signed-in viewer has done to this post. */
-  viewer: { liked: boolean; upranked: boolean; isAuthor: boolean };
+  viewer: {
+    liked: boolean;
+    upranked: boolean;
+    isAuthor: boolean;
+    /** The author is one of the viewer's connections (never true on confessions). */
+    isConnection?: boolean;
+  };
   poll: PollState | null;
   quiz: QuizState | null;
   /**
@@ -207,6 +228,9 @@ export interface PostDetails {
   currentMembers?: number;
   teamSizeCap?: number;
   rolesNeeded?: string[];
+  /** Team posts: what the teammate is for. */
+  purpose?: TeamPurpose;
+  purposeOther?: string;
 }
 
 export interface Participation {
@@ -252,6 +276,8 @@ export type CreatePostInput =
       skills: string[];
       spots: number;
       eventAt?: string;
+      purpose?: TeamPurpose;
+      purposeOther?: string;
       tags?: string[];
     }
   | {
@@ -267,7 +293,16 @@ export type CreatePostInput =
       skills: string[];
       tags?: string[];
     }
-  | { type: 'POLL'; category: PostCategory; title?: string; content: string; options: string[]; tags?: string[] }
+  | {
+      type: 'POLL';
+      category: PostCategory;
+      title?: string;
+      content: string;
+      options: string[];
+      /** When voting closes (5 minutes to 30 days ahead). */
+      expiresAt?: string;
+      tags?: string[];
+    }
   | {
       type: 'QUIZ';
       category: PostCategory;
@@ -275,6 +310,7 @@ export type CreatePostInput =
       content: string;
       options: string[];
       correctOptionIndex: number;
+      expiresAt?: string;
       tags?: string[];
     }
   | {
@@ -286,12 +322,24 @@ export type CreatePostInput =
       tags?: string[];
     };
 
+export type NotificationType =
+  | 'ANNOUNCEMENT'
+  | 'JOIN_REQUEST'
+  | 'JOIN_ACCEPTED'
+  | 'CONNECTION_REQUEST'
+  | 'CONNECTION_ACCEPTED'
+  | 'POST_LIKED'
+  | 'TEAM_FULL'
+  | 'POST_EXPIRING'
+  | 'POST_EXPIRED';
+
 export interface ActivityNotification {
   id: string;
-  type: 'ANNOUNCEMENT' | 'JOIN_REQUEST' | 'JOIN_ACCEPTED';
+  type: NotificationType;
   createdAt: string;
   readAt: string | null;
   actor: PostAuthor | null;
+  /** Null for notifications about a connection. */
   post: {
     id: string;
     type: PostType;
@@ -299,7 +347,11 @@ export interface ActivityNotification {
     excerpt: string;
     audience: AnnouncementAudience | null;
     audienceDepartment: { id: string; name: string; shortName: string } | null;
-  };
+    /** The post is gone (removed by its author or automatically): nothing to open. */
+    deleted?: boolean;
+    autoDeleteAt?: string | null;
+  } | null;
+  connection?: { id: string; status: ConnectionStatus } | null;
 }
 
 export interface Comment {
@@ -386,6 +438,8 @@ export interface SaveProfileInput {
   namePrefix?: NamePrefix | null;
   designation?: FacultyDesignation | null;
   gender: Gender;
+  /** Up to 200 characters. Omit to keep, '' to clear. */
+  bio?: string | null;
   photoPublicId?: string;
 }
 
@@ -408,7 +462,6 @@ export interface UserCard {
   verificationStatus: VerificationStatus;
   /** Platform admin (server-side, hardcoded by email). Shown with the golden Admin badge. */
   isAdmin?: boolean;
-  graduationYear: number | null;
   branch: BranchRef | null;
   namePrefix: NamePrefix | null;
   designation: FacultyDesignation | null;
@@ -454,10 +507,49 @@ export type Relationship =
   | { status: 'request_declined'; retryAfter: string }
   | { status: 'none' };
 
+export type ConnectionStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+/**
+ * Where the viewer stands with another member; drives the Connect button. "unavailable" is
+ * deliberately neutral (a recent request was turned down) - it carries no reason and no date.
+ */
+export type ConnectionState =
+  | { status: 'self' }
+  | { status: 'none' }
+  | { status: 'outgoing'; connectionId: string }
+  | { status: 'incoming'; connectionId: string }
+  | { status: 'connected'; connectionId: string; since: string }
+  | { status: 'unavailable' };
+
+/** Exact up to 99; from 100 on the server sends count 100 with capped true ("100+"). */
+export interface ConnectionCount {
+  count: number;
+  capped: boolean;
+}
+
 export interface UserProfileResponse {
   user: UserProfile;
   relationship: Relationship;
   canMessage: boolean;
+  /** Absent from servers older than connections. */
+  connection?: ConnectionState;
+  canConnect?: boolean;
+  connectionCount?: ConnectionCount;
+  /** Only ever the people both of you are connected to. */
+  mutualConnections?: { count: number; preview: UserCard[] };
+}
+
+export type ConnectOutcome = 'request_sent' | 'request_pending' | 'connected' | 'already_connected';
+
+export interface IncomingConnectionRequest {
+  id: string;
+  createdAt: string;
+  requester: UserCard;
+}
+
+export interface ConnectionSummary {
+  connectionCount: ConnectionCount;
+  pendingIncoming: number;
 }
 
 // ------------------------------------------------------------------------------- chat
@@ -523,4 +615,8 @@ export type RealtimeEvent =
       status: MessageRequestStatus;
       conversationId: string | null;
     }
-  | { type: 'notification.created'; notificationType: 'ANNOUNCEMENT'; postId: string };
+  | { type: 'notification.created'; notificationType: NotificationType; postId: string | null }
+  /** A connection with `userId` changed (requested, answered, cancelled, removed). */
+  | { type: 'connection.updated'; userId: string }
+  /** A connection just posted: pin it at the top of that half's feed until the next refresh. */
+  | { type: 'post.created'; postId: string; section: PostSection; authorId: string };

@@ -15,6 +15,10 @@ export const userSearchQuerySchema = z.object({
 
 export const userIdParamSchema = z.object({ id: uuid });
 
+export const mutualConnectionsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
 export const conversationIdParamSchema = z.object({ id: uuid });
 
 export const messageParamSchema = z.object({ id: uuid, messageId: uuid });
@@ -60,6 +64,7 @@ export const requestIdParamSchema = z.object({ id: uuid });
 
 export type UserSearchQuery = z.infer<typeof userSearchQuerySchema>;
 export type UserIdParam = z.infer<typeof userIdParamSchema>;
+export type MutualConnectionsQuery = z.infer<typeof mutualConnectionsQuerySchema>;
 export type ConversationIdParam = z.infer<typeof conversationIdParamSchema>;
 export type MessageParam = z.infer<typeof messageParamSchema>;
 export type ConversationsQuery = z.infer<typeof conversationsQuerySchema>;

@@ -160,10 +160,25 @@ export type FacultyDesignation = (typeof FacultyDesignation)[keyof typeof Facult
 export const NotificationType = {
   ANNOUNCEMENT: 'ANNOUNCEMENT',
   JOIN_REQUEST: 'JOIN_REQUEST',
-  JOIN_ACCEPTED: 'JOIN_ACCEPTED'
+  JOIN_ACCEPTED: 'JOIN_ACCEPTED',
+  CONNECTION_REQUEST: 'CONNECTION_REQUEST',
+  CONNECTION_ACCEPTED: 'CONNECTION_ACCEPTED',
+  POST_LIKED: 'POST_LIKED',
+  TEAM_FULL: 'TEAM_FULL',
+  POST_EXPIRING: 'POST_EXPIRING',
+  POST_EXPIRED: 'POST_EXPIRED'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
+export const ConnectionStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus]
 
 
 export const PostCategory = {

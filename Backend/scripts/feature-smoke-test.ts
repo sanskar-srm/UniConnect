@@ -234,7 +234,8 @@ async function run(db: Client) {
 
   // ================================================================ student registration
   console.log("\nstudent registration");
-  const studentBody = { role: "STUDENT", fullName: "Feature Student A", gender: "FEMALE", departmentId: engg.id, branchId: aiml.id };
+  // Date of birth is required for students since 6 Oct 2026.
+  const studentBody = { role: "STUDENT", fullName: "Feature Student A", gender: "FEMALE", departmentId: engg.id, branchId: aiml.id, dateOfBirth: "2004-05-01" };
   const put = (account: Account, body: unknown) => call("PUT", "/users/me/profile", { token: account.token, body });
 
   const cases: [string, Record<string, unknown>, number][] = [
@@ -244,6 +245,7 @@ async function run(db: Client) {
     ["a branch id that does not exist", { branchId: crypto.randomUUID() }, 400],
     ["no department", { departmentId: null, branchId: null }, 400],
     ["no gender", { gender: undefined }, 400],
+    ["no date of birth", { dateOfBirth: undefined }, 400],
     ["a one-letter name", { fullName: "A" }, 400],
     ["claiming the Faculty role", { role: "FACULTY" }, 403],
   ];

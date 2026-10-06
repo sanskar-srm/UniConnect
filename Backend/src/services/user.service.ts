@@ -5,6 +5,7 @@ import { MessageRequestStatus, VerificationStatus } from "../generated/prisma/en
 import { MESSAGEABLE_STATUSES, pairKeyFor } from "./chat.service";
 import { declineCooldownEndsAt } from "./messageRequest.service";
 import { isVerified } from "./verification.service";
+import { profileConnections } from "./connection.service";
 
 const userInclude = { university: true, department: true, branch: true } as const;
 
@@ -125,10 +126,22 @@ export async function getUserProfile(viewer: { id: string; verificationStatus: V
     throw ApiError.notFound("User not found");
   }
 
+  const [relationship, connections] = await Promise.all([
+    relationshipBetween(viewer.id, user.id),
+    profileConnections(viewer.id, user.id),
+  ]);
+
   return {
     user: serializeUserProfile(user),
-    relationship: await relationshipBetween(viewer.id, user.id),
+    relationship,
     canMessage:
       viewer.id !== user.id && isVerified(viewer.verificationStatus) && isVerified(user.verificationStatus),
+    // Connect button state, the member's connection count (capped: "100+") and the mutual
+    // connections with the viewer. Never the member's list of connections.
+    connection: connections.connection,
+    canConnect:
+      viewer.id !== user.id && isVerified(viewer.verificationStatus) && isVerified(user.verificationStatus),
+    connectionCount: connections.connectionCount,
+    mutualConnections: connections.mutualConnections,
   };
 }

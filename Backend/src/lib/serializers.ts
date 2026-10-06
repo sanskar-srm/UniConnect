@@ -17,6 +17,7 @@ import { env } from "../config/env";
 import {
   ImageAspect,
   PostSection,
+  type ConnectionStatus,
   PostStatus,
   PostType,
   UserRole,
@@ -55,6 +56,11 @@ export function isProfileComplete(user: UserWithRelations): boolean {
   return true;
 }
 
+/** A registered student without a date of birth (required for students since 6 Oct 2026). */
+export function needsDateOfBirth(user: Pick<User, "role" | "dateOfBirth" | "profileCompletedAt">): boolean {
+  return user.role === UserRole.STUDENT && user.dateOfBirth === null && user.profileCompletedAt !== null;
+}
+
 /** The signed-in user's own view. Date of birth and gender appear only here. */
 export function serializeUser(user: UserWithRelations) {
   return {
@@ -65,7 +71,6 @@ export function serializeUser(user: UserWithRelations) {
     bio: user.bio,
     role: user.role,
     verificationStatus: user.verificationStatus,
-    graduationYear: user.graduationYear,
     authProviders: user.authProviders,
     dateOfBirth: toDateOnly(user.dateOfBirth),
     gender: user.gender,
@@ -74,6 +79,11 @@ export function serializeUser(user: UserWithRelations) {
     designation: user.designation,
     profileCompletedAt: user.profileCompletedAt?.toISOString() ?? null,
     profileComplete: isProfileComplete(user),
+    /**
+     * Date of birth became required for students on 6 Oct 2026. Accounts registered before then
+     * are not locked out - the app asks them to add it, and this says when to ask.
+     */
+    needsDateOfBirth: needsDateOfBirth(user),
     isAdmin: isAdminEmail(user.email),
     createdAt: user.createdAt.toISOString(),
     university: user.university
@@ -120,6 +130,8 @@ export interface PostViewerState {
   myJoinRequest?: { id: string; status: JoinRequestStatus } | null;
   /** Team / hackathon, author only: requests waiting for an answer. */
   pendingJoinRequests?: number;
+  /** The viewer and the post's author are connected (never set for anonymous posts). */
+  authorIsConnection?: boolean;
 }
 
 type PostWithAuthor = Post & {
@@ -148,9 +160,18 @@ export function aspectFromLabel(label: "1:1" | "4:5"): ImageAspect {
   return label === "1:1" ? ImageAspect.SQUARE : ImageAspect.PORTRAIT;
 }
 
-/** A meetup whose time has passed is over, whatever its status says. */
+/** A meetup whose time has passed is over (it "has started"), whatever its status says. */
 export function isExpired(post: Pick<Post, "type" | "eventAt">, now = new Date()): boolean {
   return post.type === PostType.MEETUP && post.eventAt !== null && post.eventAt.getTime() < now.getTime();
+}
+
+/** A poll or quiz whose voting window has closed: no more votes, final results for everyone. */
+export function isVotingClosed(post: Pick<Post, "type" | "expiresAt">, now = new Date()): boolean {
+  return (
+    (post.type === PostType.POLL || post.type === PostType.QUIZ) &&
+    post.expiresAt !== null &&
+    post.expiresAt.getTime() <= now.getTime()
+  );
 }
 
 function serializeOptions(options: PostOption[], showCounts: boolean) {
@@ -169,11 +190,14 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
   const options = post.options ?? [];
   const totalVotes = options.reduce((sum, option) => sum + option.voteCount, 0);
 
-  // Poll results show once you have voted (or wrote the poll). Before that the options
-  // carry no counts - only the total, which is true and says nothing about the split.
-  const pollResultsVisible = isAuthor || viewer.pollVoteOptionId !== null;
-  // Quiz results - including which option is correct - only after an attempt, or to the author.
-  const quizResultsVisible = isAuthor || viewer.quizAnswer !== null;
+  // Poll results show once you have voted (or wrote the poll), and to everyone once voting
+  // has closed. Before that the options carry no counts - only the total, which is true and
+  // says nothing about the split.
+  const votingClosed = isVotingClosed(post);
+  const pollResultsVisible = isAuthor || viewer.pollVoteOptionId !== null || votingClosed;
+  // Quiz results - including which option is correct - only after an attempt, to the author,
+  // or once the quiz has closed.
+  const quizResultsVisible = isAuthor || viewer.quizAnswer !== null || votingClosed;
 
   const anonymous = isAnonymousType(post.type);
   const expired = isExpired(post);
@@ -205,7 +229,12 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
         : null,
     status: post.status,
     eventAt: post.eventAt?.toISOString() ?? null,
+    /** Meetups: the start time has passed ("Event has started"). */
     expired,
+    /** Polls and quizzes: when voting closes (null = never). */
+    expiresAt: post.expiresAt?.toISOString() ?? null,
+    /** When this post will be removed automatically (null = it will not be). */
+    autoDeleteAt: post.autoDeleteAt?.toISOString() ?? null,
     details: (post.details ?? null) as Record<string, unknown> | null,
     image:
       post.imageUrl && post.imageAspect && post.imageWidth && post.imageHeight
@@ -240,7 +269,13 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
           shortName: post.audienceDepartment.shortName,
         }
       : null,
-    viewer: { liked: viewer.liked, upranked: viewer.upranked, isAuthor },
+    viewer: {
+      liked: viewer.liked,
+      upranked: viewer.upranked,
+      isAuthor,
+      /** Drives the "connection" badge next to the author's name. Always false on confessions. */
+      isConnection: !anonymous && !isAuthor && (viewer.authorIsConnection ?? false),
+    },
     poll:
       post.type === PostType.POLL
         ? {
@@ -248,6 +283,7 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
             totalVotes,
             myVoteOptionId: viewer.pollVoteOptionId,
             resultsVisible: pollResultsVisible,
+            closed: votingClosed,
           }
         : null,
     quiz:
@@ -258,6 +294,7 @@ export function serializePost(post: PostWithAuthor, viewer: PostViewerState) {
             myAnswer: viewer.quizAnswer,
             resultsVisible: quizResultsVisible,
             correctOptionId: quizResultsVisible ? viewer.quizCorrectOptionId : null,
+            closed: votingClosed,
           }
         : null,
     removedByAdmin: false,
@@ -405,7 +442,6 @@ export function serializeUserCard(user: UserWithRelations) {
     role: user.role,
     verificationStatus: user.verificationStatus,
     isAdmin: isAdminEmail(user.email),
-    graduationYear: user.graduationYear,
     branch: serializeBranch(user.branch),
     namePrefix: user.namePrefix,
     designation: user.designation,
@@ -520,12 +556,15 @@ export function serializeMessageRequest(request: RequestWithUsers) {
 
 type NotificationWithRelations = Notification & {
   actor: UserWithRelations | null;
-  post: Post & { audienceDepartment?: Department | null };
+  post: (Post & { audienceDepartment?: Department | null }) | null;
+  connection: { id: string; status: ConnectionStatus } | null;
 };
 
 /**
- * One Activity-tab row. Carries enough to render the row and open the post: who, what,
- * for whom, and when - the post itself is fetched through the normal post route.
+ * One Activity-tab row. Carries enough to render the row and open what it is about: who, what,
+ * for whom, and when. A row is about a post (fetched through the normal post route) or about a
+ * connection (`post` is null) - clients that predate connections never receive the latter
+ * (see notification.service.ts).
  */
 export function serializeNotification(notification: NotificationWithRelations) {
   const { post } = notification;
@@ -535,24 +574,32 @@ export function serializeNotification(notification: NotificationWithRelations) {
     createdAt: notification.createdAt.toISOString(),
     readAt: notification.readAt?.toISOString() ?? null,
     actor: notification.actor ? serializeAuthor(notification.actor) : null,
-    post: {
-      id: post.id,
-      type: post.type,
-      title: post.removedByAdminAt ? null : post.title,
-      section: post.section,
-      excerpt: post.removedByAdminAt
-        ? "Deleted by Admin"
-        : post.content.length > 160
-          ? `${post.content.slice(0, 157)}...`
-          : post.content,
-      audience: post.audience,
-      audienceDepartment: post.audienceDepartment
-        ? {
-            id: post.audienceDepartment.id,
-            name: post.audienceDepartment.name,
-            shortName: post.audienceDepartment.shortName,
-          }
-        : null,
-    },
+    post: post
+      ? {
+          id: post.id,
+          type: post.type,
+          title: post.removedByAdminAt ? null : post.title,
+          section: post.section,
+          excerpt: post.removedByAdminAt
+            ? "Deleted by Admin"
+            : post.content.length > 160
+              ? `${post.content.slice(0, 157)}...`
+              : post.content,
+          audience: post.audience,
+          audienceDepartment: post.audienceDepartment
+            ? {
+                id: post.audienceDepartment.id,
+                name: post.audienceDepartment.name,
+                shortName: post.audienceDepartment.shortName,
+              }
+            : null,
+          /** Removed (by its author or automatically): the row stays, but there is nothing to open. */
+          deleted: post.isDeleted,
+          autoDeleteAt: post.autoDeleteAt?.toISOString() ?? null,
+        }
+      : null,
+    connection: notification.connection
+      ? { id: notification.connection.id, status: notification.connection.status }
+      : null,
   };
 }

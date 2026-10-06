@@ -16,6 +16,7 @@ import {
   messageRequestsQuerySchema,
   messageParamSchema,
   messagesQuerySchema,
+  mutualConnectionsQuerySchema,
   requestIdParamSchema,
   sendMessageSchema,
   userIdParamSchema,
@@ -28,6 +29,7 @@ import {
   type MessageRequestsQuery,
   type MessageParam,
   type MessagesQuery,
+  type MutualConnectionsQuery,
   type RequestIdParam,
   type SendMessageBody,
   type UserIdParam,
@@ -52,6 +54,7 @@ import {
   rejectMessageRequest,
 } from "../services/messageRequest.service";
 import { getUserProfile, searchUsers } from "../services/user.service";
+import { mutualConnections } from "../services/connection.service";
 
 // ------------------------------------------------------------------------------ users
 
@@ -70,6 +73,20 @@ userRouter.get("/:id", validate({ params: userIdParamSchema }), async (req, res)
   const profile = await getUserProfile(currentUser(req), id);
   res.status(200).json({ data: profile });
 });
+
+/**
+ * Mutual connections with another member: the intersection of their accepted connections and
+ * the caller's - never anything outside it. There is no route for anyone's full list.
+ */
+userRouter.get(
+  "/:id/mutual-connections",
+  validate({ params: userIdParamSchema, query: mutualConnectionsQuerySchema }),
+  async (req, res) => {
+    const { id } = validatedParams<UserIdParam>(req);
+    const { limit } = validatedQuery<MutualConnectionsQuery>(req);
+    res.status(200).json({ data: await mutualConnections(currentUser(req).id, id.toLowerCase(), limit) });
+  },
+);
 
 // ---------------------------------------------------------------------- conversations
 

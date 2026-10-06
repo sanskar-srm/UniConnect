@@ -18,9 +18,14 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 5 October 2026 (phase 15, branch `jitter-fixed`: Home scroll jitter fixed (FlatList
-> plus controls floating over the feed), smoother filter sheet, bento post-type tiles, a real splash
-> screen - see phase 15). Previously 4 October 2026 (phase 14: deployed - API on Railway from `main`, OTP email via
+> Last updated: 6 October 2026 (phase 16, branch `jitter-fixed`: **connections** (Connect / Request
+> sent / Connected, 72-hour cooldown after a rejection, capped counts, mutual connections, feed badge,
+> Connections filter, pinned new posts), **post expiry** (events, polls / quizzes, full teams - a
+> database-driven sweeper), like notifications, Hackathon -> Host / Find Teammate, a date-time
+> picker, graduation year removed, date of birth required for students, bio - see phase 16; migration
+> `20261006000000_connections_expiry`). Previously 5 October 2026 (phase 15: Home scroll jitter
+> fixed (FlatList plus controls floating over the feed), smoother filter sheet, bento post-type tiles,
+> a real splash screen - see phase 15). Previously 4 October 2026 (phase 14: deployed - API on Railway from `main`, OTP email via
 > Brevo, EAS build profiles; manual dark mode, silent background refresh, deleting single messages,
 > stricter OTP rate limits - see phase 14). Previously 3 October 2026 (phase 13: admin role, deleting
 > chats). Before that, 3 October 2026 (phase 12: UI redesign on branch `ui-redesign` - design system,
@@ -119,7 +124,10 @@ C:\Projects\AppDev\oxiq\
 | Admin (phase 13) | **Built** - one hardcoded admin (`Backend/src/config/admin.ts`), golden identity, removes any post as a "Deleted by Admin" tombstone. API verified (`smoke:admin-chat` 21/21); the admin path itself not yet exercised by signing in as the admin |
 | Delete chat (phase 13) | **Built** - for everyone: direct chat by either member, group by its owner. API verified (`smoke:admin-chat`) |
 | Home split UniLife / UniLearn + new post types (phase 11) | **Built; API verified by `smoke:sections` 112/112 and `smoke:features` 170/170; UI type-checked and bundled but not yet seen on web or a device** |
-| `npm run smoke` after phase 11 | **34/37 - comment step fails while the Supabase session pooler is saturated; regression not yet ruled out** (phase 11, "Blocked / open issue") |
+| `npm run smoke` after phase 11 | **34/37 - comment step fails while the Supabase session pooler is saturated; regression not yet ruled out** (phase 11, "Blocked / open issue"). **37/37 on 6 Oct (phase 16)** |
+| Connections (phase 16) | **Built** - request / accept / reject (72 h cooldown) / cancel / remove, capped counts, mutuals, feed badge, Connections filter, pinned new posts. `smoke:connections` 153/153; checked in the web build; not on a device |
+| Post expiry (phase 16) | **Built** - meetups (30 min after start), polls / quizzes (author-chosen close + 1 h), full teams (1 h, cancelled when a member leaves); sweeper in the API process. Verified by `smoke:connections`; **production needs the migration deployed** |
+| Profile changes (phase 16) | **Built** - graduation year dropped, date of birth required for students (existing ones prompted), bio |
 
 ### Proof the whole stack works
 
@@ -1231,6 +1239,232 @@ on selection (the css-interop rule below).
   drag, the bento tiles (they need a signed-in account; not seen on web either), and the native
   splash (needs a rebuild).
 
+### Phase 16 - Connections, post expiry, composer and profile changes (6 October 2026)
+
+Branch `jitter-fixed` (on top of phase 15). Backend, database and mobile. **No new native
+dependency** - the new date-time picker is plain React Native, so no rebuild is needed for it.
+Nothing is committed yet (see "Commit" at the end of this phase).
+
+#### What was built
+
+- **Connect** on every other member's profile, beside **Message**: `Connect` -> `Request sent`
+  (tap to cancel) -> `Connected` (tap to remove); `Accept` when they asked first (with Reject
+  under it). Profiles show the member's count ("1 Connection", "68 Connections", "100+
+  Connections") and, on someone else's profile, the **mutual connections** (avatars + names; tap
+  for the full mutual list). The own Profile tab shows the own count.
+- **Requests** reach the receiver in **Activity** (a "Connection requests" section with Accept /
+  Reject) and as a notification row (live over the socket). Accept connects both ways and both
+  counts change. **Reject** starts a **72-hour cooldown** for that requester, stored on the row
+  (`cooldownUntil`) and enforced by the API (409, `details.reason = "cooldown"`). The rejected
+  member is never notified; their button just shows a disabled "Connect" with "not available
+  right now". Duplicates, self-connects and either-direction pendings are impossible (unique
+  pair key + the service); if A asked B and B taps Connect on A, it is accepted on the spot.
+- **Unchanged on purpose:** posts stay visible to everyone; being connected does **not** open
+  messaging - the Message button still goes through a message request, exactly as before.
+- **Feed:** a user-with-tick icon next to the name of a post's author who is one of your
+  connections (never on your own posts or confessions); a **From: Everyone | Connections** group
+  in the Home filter sheet (default Everyone); and **pinned new posts**: when a connection posts,
+  the server pushes `post.created` to their connections only, and the app pins the post at the
+  top of that half of Home, labelled "New from a connection", until the next pull-to-refresh.
+- **Activity:** connection requests (Accept / Reject), "X wants to connect", "X accepted your
+  connection request", **"X liked your post"** (one row per post naming the latest liker; tap
+  opens the post, the avatar opens the profile), "your team is full", "your post will be removed
+  at ...", "your post was removed automatically". Existing rows are unchanged.
+- **Post expiry and automatic removal** (backend sweeper, see below):
+  - *Anyone up for?* meetups: shows **"Event has started"** once the start time passes, the
+    author is notified at the start, and the post is removed **30 minutes after the start**, with
+    a notice afterwards.
+  - *Polls and MCQ quizzes*: the author picks when voting closes (1 hour, 6 hours, 1 day
+    (default), 3 days, 1 week, or a date and time; the server allows 5 minutes to 30 days). At
+    close: no more votes, **final results for everyone** (a quiz reveals its answer), the author is
+    notified, and the post is removed **1 hour later** (the grace window), with a notice.
+  - *Find Teammate and hackathon posts*: when the last place is taken the form closes (as before)
+    and the author gets **"your team is full"**; if it stays full, the post is removed **1 hour
+    later** (warning 10 minutes before, notice after). If a member **leaves** before that (new
+    "Leave" button for accepted members), the post reopens and the removal is **cancelled**; filling
+    again starts a fresh hour.
+- **Composer:** the meetup time is a new **date-and-time wheel picker** in a bottom sheet (day /
+  hour / minute / am-pm, presets "In 1 hour", "This evening", "Tomorrow morning", "This weekend";
+  default an hour from now) - the 36 time chips are gone. Polls and quizzes get the "Voting closes
+  after" choice. In UniLearn, **Hackathon** is one tile with two options, **Host Hackathon** and
+  **Find Teammate**, and shows no category chips. Find Teammate asks **"Find teammate for what?"**
+  (Research, Group Project, Hackathon, Competition, Startup, Other + your own words), stored on the
+  post and shown on the card ("For: Research").
+- **Profile:** **graduation year removed** everywhere (column dropped). **Date of birth is required
+  for students** (registration and Edit Profile; server-enforced); students registered before
+  this are **not locked out** - they get a toast once per launch and a "Add your date of birth"
+  button on the Profile tab until they add it (`needsDateOfBirth` on `/auth/me`), and their next
+  profile save must include it. **Bio** is editable (optional, 200 characters, counter), validated
+  by the API and a CHECK, shown on both profile screens.
+
+#### Design decisions and assumptions (confirm the starred ones)
+
+| Question | Decision | Why |
+|---|---|---|
+| Data model | `connections`: one row per unordered pair (`pairKey` UNIQUE, canonical), `requesterId`, `receiverId`, `status`, `respondedAt`, `cooldownUntil`. Cancel / remove delete the row; a rejected row is kept for the cooldown and reused when the pair starts over | Same proven pattern as `message_requests`; duplicates impossible at the database level, also under races |
+| \* Who waits after a rejection | Only the requester, for 72 h. The person who rejected may send a request any time | Mirrors message requests; stops reject-and-resend spam without a block list |
+| \* What "unavailable" shows | A disabled Connect button and "Connecting with X is not available right now. Try again in a few days." No date, no "declined" | Brief: neutral wording, no shaming. The API error does carry `retryAfter` for clients that need it |
+| Count cap | The server counts at most 100 rows (`count({ take: 100 })`) and returns `{ count: min(n,100), capped }` everywhere - other people, the member themselves, `/connections/summary` | Brief: exact counts above 99 are never computed, let alone sent |
+| Privacy of the network | No endpoint lists anyone's connections, the caller's included. Mutuals are an SQL `INTERSECT` of the two members' accepted connections, inactive accounts left out | Brief |
+| Connection badge | `viewer.isConnection` on each post, one batched query per feed page; always false on confessions and your own posts | A badge on a confession would unmask its author |
+| Connections filter | `GET /posts?from=connections`: `authorId IN (my connections)` and **never confessions** | Same reason |
+| \* Pinned posts | Realtime only: `post.created` goes to the author's connections after the commit (never for confessions; a department announcement only to connections in that department). The app keeps up to 5 pins per half in memory, hidden while a type / topic filter is on, cleared by pull-to-refresh, sign-out and an app restart | "Until the feed is refreshed"; a member who was offline sees the post in the normal (newest-first) order instead |
+| Notifications without a post | `notifications.postId` nullable + `connectionId`; CHECK one of the two. **Old installed builds** would crash on a row without a post, so `GET /notifications` (and the unread count) return only the original three types unless the client sends `scope=all` - the new app does | Additive, backward-compatible API |
+| \* Like notifications | One row per post (`(recipient, type, post)` unique), refreshed to the latest liker and marked unread again; unliking leaves it; liking your own post notifies nobody | Avoids a row per like |
+| Expiry engine | A **database-driven sweeper** in the API process (`EXPIRY_SWEEP_INTERVAL_MS`, default 60 s). Each step claims rows with `FOR UPDATE SKIP LOCKED` and writes its notification in the same transaction | Idempotent, safe with several instances, survives restarts (all state is on the row); no new infrastructure on Railway |
+| \* Poll grace window | 1 hour after close; the author is notified at close | Long enough to see final results; documented in `src/config/expiry.ts` |
+| \* Meetup warning time | At the start ("event has started, removed at ...") rather than 10 minutes before removal; teams warn 10 minutes before | The start is the more useful moment for a 30-minute window |
+| \* Meetups without a time | Still allowed (older clients send none); never removed automatically. The new composer pre-fills a time | Backward compatibility |
+| Team "full" | The existing trigger already closes the form when full, so TEAM_FULL says the form is closed. The trigger now also stamps `fullAt` and the 1-hour schedule; a member leaving a full team reopens it and clears everything | The cancel-on-withdraw rule lives in the database, so no code path can skip it |
+| \* "Someone withdraws" | An **accepted member leaving** (new `DELETE /posts/:id/participation` for team / hackathon). Withdrawing a *pending* request never changed fullness | A pending request does not hold a place |
+| Existing content | Backfill only schedules meetups that have not ended; already-full teams and past meetups were **not** scheduled | Nothing existing is removed by surprise when the migration lands |
+| \* "Host Hackathon" | The existing `HACKATHON` type (lead a hackathon team: date, mode, team size, roles). "Find Teammate" is the existing `TEAM` type, now inside the Hackathon tile, so UniLearn shows 4 tiles. `/meta/post-types` is unchanged | Brief: two options under Hackathon; no new post type needed |
+| Team topic | Hackathon posts are filed under `HACKATHONS`; Find Teammate under the topic that fits the purpose (Research -> RESEARCH, Group Project / Startup -> PROJECTS, Hackathon -> HACKATHONS, Competition -> EVENTS, Other -> GENERAL) | No category chips, but the UniLearn topic filter keeps working |
+| Date-time picker | JS wheels inside the existing `Sheet` (no `@react-native-community/datetimepicker`) | A native picker needs a rebuild; this behaves the same on Android, iOS and web |
+| \* Graduation year | Column **dropped** (it was empty on the dev database). Older app builds that still send it at sign-up are fine (zod strips the field) | Brief: remove completely. **Production data in it, if any, is lost** |
+| DOB for existing students | Not a registration gate: toast once per launch + a Profile button; the next save must include it | Brief: prompt, do not break login or access |
+| Transaction budget | Interactive transactions in post / connection / expiry code now get `{ maxWait: 10 s, timeout: 20 s }` (as the message-request accept already had) | Against the remote Supabase pooler a post insert took 5.2 s once in testing and failed the 5 s default |
+
+#### Database - migration `20261006000000_connections_expiry`
+
+Details in `Backend/DATABASE.md`. Summary: enum `ConnectionStatus`; 6 `NotificationType` values;
+table `connections` (2 FKs, 3 CHECKs, unique pair key, 2 indexes, RLS forced); `notifications.postId`
+nullable + `connectionId` (FK cascade, unique, CHECK subject); `posts.expiresAt`, `fullAt`,
+`autoDeleteAt`, `autoDeleteWarnAt`, `autoDeleteWarnedAt`, `autoDeletedAt` (+2 indexes, 2 CHECKs);
+`users_bio_check`; **dropped** `users.graduationYear`; `post_participants_count()` rewritten (full ->
+schedule, member leaves -> reopen + cancel); meetup backfill; `prisma/rls.sql` includes `connections`.
+Dry-run with its rollback in `BEGIN ... ROLLBACK`, applied `--whole`, recorded, drift empty.
+**Rollback:** `rollback.sql` in the migration folder (see DATABASE.md).
+
+#### API (all authenticated; writes need a verified account)
+
+| Endpoint | Contract |
+|---|---|
+| `POST /connections` `{ userId }` | `request_sent` (201) / `request_pending` / `connected` / `already_connected`; 409 cooldown |
+| `POST /connections/:id/accept` · `/reject` | Receiver only (404 otherwise); 409 when already answered |
+| `DELETE /connections/:id` | Cancel own pending request, or remove a connection (either member) |
+| `GET /connections/requests` · `/summary` | Incoming pending requests; own capped count + pending count |
+| `GET /users/:id` | + `connection`, `canConnect`, `connectionCount { count, capped }`, `mutualConnections { count, preview }` |
+| `GET /users/:id/mutual-connections?limit=` | Intersection only |
+| `GET /posts` | + `from=connections`; posts gain `viewer.isConnection`, `expiresAt`, `autoDeleteAt`, `poll.closed`, `quiz.closed`, `details.purpose` / `purposeOther` |
+| `POST /posts` | POLL / QUIZ + `expiresAt`; TEAM + `purpose`, `purposeOther` |
+| `DELETE /posts/:id/participation` | Also: an accepted member leaves a team / hackathon |
+| `POST /posts/:id/vote` · `/answer` | 409 once closed |
+| `GET /notifications` · `/unread-count` | + `scope=all` (see above); rows gain `connection`, `post.deleted`, `post.autoDeleteAt`; `post` may be null |
+| `PUT /users/me/profile` | Students must send / keep `dateOfBirth`; + `bio` |
+| `GET /auth/me` | + `needsDateOfBirth`; `graduationYear` gone (also from user cards) |
+| Realtime | + `connection.updated { userId }`, `post.created { postId, section, authorId }`; `notification.created.postId` may be null |
+
+New env var (optional): `EXPIRY_SWEEP_INTERVAL_MS` (default 60000; 0 turns the sweeper off on
+that instance). New limiter: `connectionLimiter` (120/h per user).
+
+#### Files
+
+- Backend new: `prisma/migrations/20261006000000_connections_expiry/{migration,rollback}.sql`,
+  `src/config/expiry.ts`, `src/services/connection.service.ts`, `src/services/expiry.service.ts`,
+  `src/routes/connection.routes.ts`, `scripts/connections-smoke-test.ts` (`npm run smoke:connections`).
+- Backend changed: `prisma/schema.prisma`, `prisma/rls.sql`, `src/index.ts` (starts / stops the
+  sweeper), `src/config/env.ts`, `src/lib/serializers.ts`, `src/services/post.service.ts`,
+  `src/services/notification.service.ts`, `src/services/user.service.ts`,
+  `src/services/profile.service.ts`, `src/services/auth.service.ts`, `src/schemas/{post,profile,auth,chat}.schema.ts`,
+  `src/routes/{index,chat,notification,post}.routes.ts`, `src/realtime/hub.ts`,
+  `src/middleware/rateLimit.ts`, `scripts/smoke-kit.ts` (students register with a date of birth),
+  `scripts/feature-smoke-test.ts` (same, plus a "no date of birth" case), `package.json`,
+  `README.md`, `DATABASE.md`, generated client.
+- Mobile new: `components/ConnectionUI.tsx` (Connect button, note, count + mutuals, mutual sheet),
+  `components/DateTimeField.tsx`, `hooks/useConnections.ts`, `lib/pinnedPosts.ts`, `lib/confirm.ts`.
+- Mobile changed: `app/user/[id].tsx`, `app/(tabs)/profile.tsx`, `app/(tabs)/notifications.tsx`
+  (rewritten), `app/create-post.tsx`, `app/_layout.tsx` (DOB reminder), `components/SectionFeed.tsx`
+  (pins, Connections empty state), `components/FeedFilterSheet.tsx`, `components/AuthorHeader.tsx`,
+  `components/PostCard.tsx`, `components/PostBlocks.tsx` (event started, removal notices, team
+  purpose, Leave), `components/PostChoices.tsx` (closes / ended), `components/ProfileForm.tsx`,
+  `components/UserResultRow.tsx`, `context/RealtimeContext.tsx`, `hooks/useFeed.ts`, `lib/api.ts`,
+  `lib/format.ts`, `lib/profileValidation.ts`, `lib/queryClient.ts`, `types/index.ts`.
+- `.claude/launch.json` (untracked): + `api-smoke` (API on :4500, uploads off) and
+  `mobile-web-smoke-api` (web build on :8092 against it).
+
+#### Verification actually performed
+
+- `npm run smoke:connections`: **153/153** (run twice, the second after the transaction change).
+  Covers: self-connect 400; request, repeat = `request_pending`, one row; incoming / outgoing views;
+  Activity list without emails; CONNECTION_REQUEST row with `post: null`, hidden from old clients
+  (list and unread count); both tapping at once -> one ACCEPTED row; 5 concurrent -> one row;
+  outsider / sender cannot accept (404); double accept 409; CONNECTION_ACCEPTED; reverse tap
+  auto-accepts; counts on both sides; rejection stores exactly 72 h, neutral `{"status":"unavailable"}`,
+  409 with `reason: cooldown` and no "reject" wording, no notification to the requester; cooldown
+  over -> request again reusing the row; the rejecter may ask any time; receiver cannot delete a
+  pending request (409); stranger 404; cancel removes the row and its notification; remove drops
+  both counts; mutuals = exactly the intersection; profile never names non-mutual connections or
+  emails; no list endpoint exists (404); counts 99 -> 99, 100 -> 100+, 104 -> 100+ and "104" never
+  in the payload, also for the member; realtime `post.created` reaches a connection and not a
+  stranger, never for a confession; badge true / false / never on confessions or own posts;
+  `from=connections` correct, empty without connections, default feed unchanged; like rows (one per
+  post, latest liker, none for self, hidden from old clients); poll / quiz expiry limits (1 min and
+  40 days refused, none = never), schedule = close + 1 h, final results to non-voters after close,
+  late vote / answer 409, warning exactly once across sweeps, still up in the grace window, removed
+  (soft delete + `autoDeletedAt`), one POST_EXPIRED that outlives the post, warning row hidden, gone
+  from feeds; meetup schedule = start + 30 min, "started", warning, removal, no time = never; a
+  removal missed while "down" happens without a stale warning; team purpose rules; team fills ->
+  CLOSED + 1 h timer (warning 10 min before) + TEAM_FULL; warned, then a member leaves -> reopened,
+  schedule cleared, request WITHDRAWN, sweeper leaves it alone; leaving twice harmless; refill ->
+  fresh timer -> removed; leaving after removal 404; hackathon fill + leave cancels; student
+  registration without DOB 400, with DOB OK; existing student without DOB -> `needsDateOfBirth`,
+  still reads the feed, next save 400; a student cannot clear DOB; faculty without DOB OK; bio 201
+  refused, 200 trimmed and public, "" clears, omitted keeps; `graduationYear` absent from /auth/me,
+  profiles and search; an old client sending it at sign-up still works; raw SQL: reverse duplicate,
+  self, non-canonical key, cooldown on a non-rejected row, subject-less notification, `expiresAt` on
+  a post, warning after removal, 201-char bio - all refused, each with a positive control; `anon`
+  cannot read `connections`; no internal errors in the API log.
+- Regression, all green: `smoke:features` **171/171** (170 + the new "no date of birth" case;
+  13 checks first failed only because its student body had no date of birth - the intended rule),
+  `smoke:sections` **112/112**, `smoke` **37/37** (the phase-11 pooler failure did not reproduce),
+  `smoke:chat` **102/102**, `smoke:admin-chat` **29/29**, `smoke:profile` **75/75**.
+  `npm run db:clean-test` afterwards; real data unchanged (9 users, 11 posts).
+- `tsc --noEmit` clean in both projects; no new unused locals; `npx expo export --platform android`
+  bundles (7.4 MB Hermes).
+- Web build (390x844) against the :4500 API with throwaway accounts: Home badge on exactly the
+  connections' posts; filter sheet "From" group -> only connections' posts with "Connections /
+  Clear filter"; a connection posting via the API appeared **live, pinned** with "New from a
+  connection"; Activity: request with Accept / Reject, like row, connection rows; Accept -> toast,
+  section gone, row reads "is now connected with you"; another member's profile: "2 Connections",
+  "Mutual: Diya", Connected + Message, no Graduation; Message still opens the message-request
+  composer; a closed quiz shows "Quiz ended - final results - removed at ..."; an open poll
+  "Closes in 6h"; UniLearn composer: 4 tiles, Hackathon -> Host Hackathon / Find Teammate, no
+  category chips, the six purposes, Other -> text field; a poll published from the UI with "6
+  hours" stored 6.00 h + 60 min grace; meetup "When?" pre-filled, wheel sheet with presets ("This
+  weekend" -> Sat 10:00 am), Done writes the field; Edit Profile: required DOB, bio counter, bio saved.
+- Found and fixed during that pass: a post insert timing out (5.2 s > 5 s) against the remote
+  pooler -> transaction budget; wheel rows above the selection blank on open -> render through the
+  selection and scroll on layout; accepted requests lingering in Activity until the refetch ->
+  removed from the cache at once.
+- **Not verified:** anything on a device; push (none exists - expiry notices arrive in Activity
+  while the app is open); the DOB toast on a real pre-existing account (the server flag is tested);
+  the realtime pin on a phone that was backgrounded (pins are only made while the socket is open).
+
+#### Known limitations / follow-ups
+
+- **Production migration:** Railway must run `npx prisma migrate deploy` (pre-deploy) for
+  `20261006000000_connections_expiry` - confirm the pre-deploy command is set (phase 14 follow-up
+  (c)). The dev Supabase database already has it. Deploy the API **before** shipping the new app
+  build (the new app needs the new endpoints; the old app keeps working against the new API).
+- Pins live in memory: an app restart or a missed socket event loses them (the post is still in
+  the feed in normal order).
+- Removal notices and "your team is full" are in-app only (no push infrastructure).
+- The sweeper runs inside the API process: with the API asleep or down nothing is removed until it
+  is back, then it catches up in one sweep (tested). 200 rows per step per minute.
+- `GET /connections/requests` returns the newest 50; there is no paging yet.
+- Counts include accepted connections with since-deactivated accounts (mutual lists exclude them).
+- Pre-existing, seen while testing, not changed: on web, opening `/create-post?section=...` by URL
+  while Home remembers the other half rewrites the section (Home's `setParams` reaches the focused
+  route); the in-app + button is unaffected. `DateField` (date of birth) still uses a `Modal`
+  without the theme variables on web (phase 14 note).
+
+#### Commit
+
+Not committed. Suggested split: (1) migration + backend + suites, (2) mobile. Use `git add -p` -
+`SRM_SocialNetwork/app.json` and the three `uniconnect-icon-*.png` files were already modified /
+untracked before this phase and are not part of it.
+
 ---
 
 ## 5. Backend file inventory
@@ -1262,7 +1496,9 @@ on selection (the css-interop rule below).
 | `src/services/session.service.ts` | 149 | Token issuance, rotation with **reuse detection**, revocation |
 | `src/services/verification.service.ts` | ~105 | **`resolveVerification()` — the single authority on whether an email means verified membership**, and `requireSupportedDomain()`, which rejects any other domain. Both the OTP path and the Google path call it |
 | `src/services/post.service.ts` | ~430 | `visibleTo()` (the one visibility rule), ranked/latest keyset feed with type/category filters and batched viewer state, typed post creation (options, quiz key, announcement fan-out in one transaction), likes, upranks, poll votes, quiz answers, flat comments |
-| `src/services/notification.service.ts` | ~65 | Activity list (keyset), unread count, mark read |
+| `src/services/notification.service.ts` | ~95 | Activity list (keyset), unread count, mark read; `scope` legacy / all (phase 16) |
+| `src/services/connection.service.ts` | ~420 | Connections: send / auto-accept / accept / reject (cooldown) / cancel / remove, capped counts, mutuals (phase 16) |
+| `src/services/expiry.service.ts` | ~150 | The post-expiry sweeper: warn, remove, notify - row-claimed, idempotent (phase 16) |
 | `src/services/email/index.ts` | 22 | `sendOtpEmail()` — the one seam for OTP delivery |
 | `src/services/email/console.provider.ts` | 20 | Prints the OTP in a boxed banner |
 | `src/services/email/resend.provider.ts` | 45 | Resend HTTP API; inert until `EMAIL_PROVIDER=resend` |
@@ -1284,7 +1520,8 @@ on selection (the css-interop rule below).
 |---|---|---|
 | `src/routes/auth.routes.ts` | 96 | `/config`, `/otp/request`, `/otp/verify`, `/google`, `/refresh`, `/logout`, `/logout-all`, `/me` |
 | `src/routes/post.routes.ts` | ~175 | Feed, typed create, like/uprank (PUT/DELETE), vote, answer, comments. `postRouter.use(requireAuth)` guards the whole router |
-| `src/routes/notification.routes.ts` | ~35 | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` |
+| `src/routes/notification.routes.ts` | ~50 | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` (+ `scope`) |
+| `src/routes/connection.routes.ts` | ~90 | `/connections` (phase 16) |
 | `src/routes/university.routes.ts` | ~65 | Public `/universities`, `/universities/:id/departments` (with branches, in form order), `/meta/categories`, `/meta/post-types` |
 | `src/routes/chat.routes.ts` | ~220 | `/users` (search, profile), `/conversations` (inbox, groups, messages, read, members), `/message-requests` |
 
@@ -1340,6 +1577,8 @@ on selection (the css-interop rule below).
 | `prisma/migrations/20260924000000_post_types/migration.sql` | ~560 | Post types, reactions, polls/quizzes, notifications, branches, faculty fields, ranking function, 11 triggers, RLS, data remap |
 | `scripts/feature-smoke-test.ts` | ~780 | 170 assertions: phase 10 features through the API and by raw SQL, on its own API instance (:4200) |
 | `scripts/smoke-kit.ts` | ~100 | Shared fixtures: legacy unverified account (DB row + real access token), complete registration |
+| `scripts/connections-smoke-test.ts` | ~560 | 153 assertions: connections, cooldown, mutuals, count cap, feed badge / filter / pin, likes, expiry sweeper incl. cancel-on-withdraw, DOB / bio, raw-SQL rules (:4400) |
+| `prisma/migrations/20261006000000_connections_expiry/` | | Connections, notification subjects, post expiry columns + trigger, bio CHECK, graduationYear drop; `rollback.sql` |
 
 ---
 
@@ -1407,6 +1646,9 @@ draws the blue faculty ring from its `role` prop. Phase 10: `KeyboardAvoidingWra
 (measured keyboard overlap), `KeyboardAwareScrollView.tsx` (keeps the focused input visible),
 `PostChoices.tsx` (poll + quiz blocks), `FeedFilterSheet.tsx`; `PostCard.tsx` exports
 `useOpenProfile`. Phase 15: `AnimatedSplash.tsx` (launch screen over the app, replaces the spinner gate).
+Phase 16: `ConnectionUI.tsx` (Connect button, connection note, count + mutuals, mutual sheet),
+`DateTimeField.tsx` (wheel date-time picker in a `Sheet`); hooks `useConnections.ts`; lib
+`pinnedPosts.ts` (pinned new posts per half), `confirm.ts` (Alert on native, `window.confirm` on web).
 
 ### Deleted (recoverable from mobile commit `2854177`)
 
@@ -1643,8 +1885,9 @@ confessions, teammate and hackathon join requests, the UniLearn department filte
 
 **No endpoint, and intentionally absent from the UI:** saves/bookmarks, push notifications
 (Activity notifications exist for announcements, in-app only - nothing reaches a closed app,
-including new messages), mentions, notifications for comments/likes, changing a poll vote or
-retaking a quiz, editing posts, full-text search of posts, follows,
+including new messages), mentions, notifications for comments (likes notify since phase 16), changing a poll vote or
+retaking a quiz, editing posts, full-text search of posts, follows (connections exist since phase 16; there is
+deliberately no way to list anyone's connections),
 blocking users, reporting (deliberately excluded from message requests by the user),
 editing/deleting individual messages (whole chats can be deleted since phase 13), typing indicators, online presence, per-message read receipts,
 renaming groups, removing other members from a group, and cancelling a sent request.
@@ -1659,6 +1902,13 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+0000. **Phase 16 follow-ups.** (a) Deploy: make sure Railway's pre-deploy runs `npx prisma migrate deploy`,
+   then push - the API must be live before an app build with phase 16 ships (older builds keep working).
+   (b) Confirm the starred assumptions in phase 16's table (Host Hackathon = the existing hackathon-team type,
+   1-hour poll grace, the rejecter may ask any time, pins realtime-only, graduation year dropped). (c) On a
+   device: Connect states, the wheel picker's scrolling and snapping, Activity Accept / Reject, a meetup
+   passing its start time, a team filling and a member leaving. (d) Commit (see phase 16, "Commit").
 
 000. **Phase 15 on a device** (needs a native rebuild for the splash). Scroll both Home sections fast and
    slow and check the controls collapse without the content jumping. Pull to refresh on iOS: the spinner
@@ -1795,3 +2045,11 @@ login (this app is OTP + Google only — there is no password field anywhere, by
   applying a filter); doing it with `onClose` stutters the animation.
 - **Mobile: in FlashList cells, key per-post stateful children by post id** (recycling reuses
   components across items).
+- **Never reveal a confession's author through a side channel**: no connection badge, no
+  `from=connections` match, no `post.created` fan-out for anonymous posts.
+- **Never return anyone's connection list.** Counts (capped at 100 server-side) and mutuals (an
+  intersection with the caller's own) are the only things exposed.
+- **Anything that expires keeps its schedule on the row** (`autoDeleteAt` / `autoDeleteWarnAt`)
+  and is acted on by `expiry.service.ts`; never by the client or an in-memory timer.
+- **New notification kinds must stay invisible to old clients** unless they can render them: add
+  them to the `all` scope only (`notification.service.ts`).

@@ -57,6 +57,7 @@ postRouter.get("/", validate({ query: feedQuerySchema }), async (req, res) => {
     section: query.section,
     department: query.department,
     sort: query.sort,
+    from: query.from,
     limit: query.limit,
     cursor: query.cursor,
   });

@@ -6,17 +6,22 @@ import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../typ
  * the server re-checks all of them, this just lets the form say what is wrong before a round
  * trip.
  *
- *   Student: name, department, branch (when the department has branches), gender
- *   Faculty: name, prefix, department, designation, gender
+ *   Student: name, date of birth, department, branch (when the department has branches), gender
+ *   Faculty: name, prefix, department, designation, gender (date of birth optional)
+ *   Both: an optional bio of up to BIO_MAX_LENGTH characters
  */
 
 export const MIN_PROFILE_AGE_YEARS = 15;
 export const EARLIEST_BIRTH_YEAR = 1900;
+/** Same limit as the server (and the database CHECK). */
+export const BIO_MAX_LENGTH = 200;
 
 export interface ProfileFormValues {
   fullName: string;
-  /** YYYY-MM-DD, or '' when not chosen. Optional; only offered in Edit Profile. */
+  /** YYYY-MM-DD, or '' when not chosen. Required for students, optional for faculty. */
   dateOfBirth: string;
+  /** Optional; '' means none. */
+  bio: string;
   departmentId: string | null;
   /** Students only; cleared whenever the department changes. */
   branchId: string | null;
@@ -52,8 +57,8 @@ export function latestBirthDate(): Date {
   return date;
 }
 
-function validateDateOfBirth(value: string): string | undefined {
-  if (!value) return undefined;
+function validateDateOfBirth(value: string, required: boolean): string | undefined {
+  if (!value) return required ? 'Add your date of birth' : undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Choose your date of birth';
 
   const [year, month, day] = value.split('-').map(Number) as [number, number, number];
@@ -73,8 +78,11 @@ export function validateProfile(values: ProfileFormValues, rules: ProfileRuleOpt
   if (name.length < 2) errors.fullName = 'Enter your full name';
   else if (name.length > 120) errors.fullName = 'Name is too long';
 
-  const dob = validateDateOfBirth(values.dateOfBirth);
+  // Students must give a date of birth (since 6 Oct 2026); faculty may leave it out.
+  const dob = validateDateOfBirth(values.dateOfBirth, rules.role === 'STUDENT');
   if (dob) errors.dateOfBirth = dob;
+
+  if (values.bio.trim().length > BIO_MAX_LENGTH) errors.bio = `Keep your bio under ${BIO_MAX_LENGTH} characters`;
 
   if (rules.requireDepartment && !values.departmentId) errors.departmentId = 'Choose your department';
 

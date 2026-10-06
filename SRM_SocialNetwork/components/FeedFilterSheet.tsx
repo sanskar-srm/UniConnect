@@ -5,24 +5,30 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { categoryLabel, postTypeLabel } from '../lib/format';
-import type { PostCategory, PostType } from '../types';
+import type { FeedFrom, PostCategory, PostType } from '../types';
 import { FilterChip } from './FilterChip';
 import { useTheme } from '../theme';
 
 export interface FeedFilter {
   type: PostType | null;
   category: PostCategory | null;
+  /** Everyone's posts (the default) or only your connections'. */
+  from: FeedFrom;
 }
 
-export const NO_FILTER: FeedFilter = { type: null, category: null };
+export const NO_FILTER: FeedFilter = { type: null, category: null, from: 'everyone' };
 
 export function isFiltered(filter: FeedFilter): boolean {
-  return filter.type !== null || filter.category !== null;
+  return filter.type !== null || filter.category !== null || filter.from !== 'everyone';
 }
 
-/** "Polls • DSA", for the line under the search bar. */
+/** "Connections • Polls • DSA", for the line above the feed. */
 export function describeFilter(filter: FeedFilter): string {
-  return [filter.type ? postTypeLabel(filter.type) : null, filter.category ? categoryLabel(filter.category) : null]
+  return [
+    filter.from === 'connections' ? 'Connections' : null,
+    filter.type ? postTypeLabel(filter.type) : null,
+    filter.category ? categoryLabel(filter.category) : null,
+  ]
     .filter(Boolean)
     .join(' • ');
 }
@@ -40,7 +46,7 @@ interface FeedFilterSheetProps {
 }
 
 /**
- * The Home feed filter: what kind of post, and which topic. Choices are a draft until
+ * The Home feed filter: whose posts (everyone or connections), what kind, and which topic. Choices are a draft until
  * "Show results", so browsing the options does not reload the feed on every tap. The filter
  * is applied by the server, page by page. Presented as a bottom sheet (swipe down to close).
  */
@@ -88,7 +94,21 @@ export const FeedFilterSheet: React.FC<FeedFilterSheetProps> = ({
         </Button>
       </View>
 
-      <Text className="text-muted-foreground mb-2.5 mt-4 text-[11px] font-bold uppercase tracking-[0.8px]">Show</Text>
+      <Text className="text-muted-foreground mb-2.5 mt-4 text-[11px] font-bold uppercase tracking-[0.8px]">From</Text>
+      <View className="flex-row flex-wrap gap-y-2" accessibilityRole="radiogroup" accessibilityLabel="Whose posts">
+        <FilterChip
+          label="Everyone"
+          isActive={draft.from === 'everyone'}
+          onPress={() => setDraft({ ...draft, from: 'everyone' })}
+        />
+        <FilterChip
+          label="Connections"
+          isActive={draft.from === 'connections'}
+          onPress={() => setDraft({ ...draft, from: 'connections' })}
+        />
+      </View>
+
+      <Text className="text-muted-foreground mb-2.5 mt-5 text-[11px] font-bold uppercase tracking-[0.8px]">Show</Text>
       <View className="flex-row flex-wrap gap-y-2">
         <FilterChip label="All" isActive={draft.type === null} onPress={() => setDraft({ ...draft, type: null })} />
         {types.map((type) => (

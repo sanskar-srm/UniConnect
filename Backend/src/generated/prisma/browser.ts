@@ -101,10 +101,19 @@ export type PollVote = Prisma.PollVoteModel
 export type QuizAttempt = Prisma.QuizAttemptModel
 /**
  * Model Notification
- * Activity-tab notifications. The unique key makes a second notification for the same
- * recipient, type and post impossible.
+ * Activity-tab notifications. Each is about a post or (since connections) a connection -
+ * CHECK notifications_subject_check requires one of the two. The unique keys make a second
+ * notification for the same recipient, type and subject impossible.
  */
 export type Notification = Prisma.NotificationModel
+/**
+ * Model Connection
+ * A connection between two members: one row per unordered pair (pairKey = the two ids sorted
+ * and joined with ":", UNIQUE), so a duplicate request in either direction cannot exist. A
+ * rejected row is kept with a cooldown for its requester, then reused if either side asks again.
+ * Cancelling a pending request or removing a connection deletes the row.
+ */
+export type Connection = Prisma.ConnectionModel
 /**
  * Model Comment
  * 

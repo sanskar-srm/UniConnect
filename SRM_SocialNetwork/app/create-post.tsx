@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { BackButton } from '../components/BackButton';
 import { DateField } from '../components/DateField';
+import { DateTimeField, type DateTimePreset } from '../components/DateTimeField';
 import { FilterChip } from '../components/FilterChip';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
@@ -36,7 +37,17 @@ import { useAuth } from '../context/AuthContext';
 import { useCreatePost } from '../hooks/useFeed';
 import { useCategories } from '../hooks/useMeta';
 import { ApiError } from '../lib/api';
-import { ASPECT_RATIO, audienceLabel, categoryLabel, MEETUP_CATEGORY_OPTIONS, meetupCategoryLabel } from '../lib/format';
+import {
+  ASPECT_RATIO,
+  audienceLabel,
+  categoryLabel,
+  formatEventTime,
+  MEETUP_CATEGORY_OPTIONS,
+  meetupCategoryLabel,
+  TEAM_PURPOSE_CATEGORY,
+  TEAM_PURPOSE_OPTIONS,
+  teamPurposeLabel,
+} from '../lib/format';
 import { getHomeSection, sectionFromParam, setHomeSection } from '../lib/homeSection';
 import { PhotoError, pickPostPhoto, uploadPostPhoto, type PickedPhoto } from '../lib/photoUpload';
 import type {
@@ -48,6 +59,7 @@ import type {
   PostCategory,
   PostSection,
   PostType,
+  TeamPurpose,
 } from '../types';
 import { useTheme, type Palette } from '../theme';
 
@@ -80,9 +92,18 @@ const TYPE_META: Record<PostType, { label: string; blurb: string; icon: Icon; to
   IMAGE: { label: 'Photo', blurb: 'A picture with a caption', icon: ImagePlus, tone: { ink: 'like', soft: 'likeSoft' } },
   MEETUP: { label: 'Anyone up for?', blurb: 'Find company for a plan', icon: Hand, tone: { ink: 'success', soft: 'successSoft' } },
   CONFESSION: { label: 'Confession', blurb: 'Fully anonymous', icon: VenetianMask, tone: { ink: 'confession', soft: 'confessionSoft' } },
-  TEAM: { label: 'Find teammates', blurb: 'Skills you need', icon: UsersRound, tone: { ink: 'brand', soft: 'brandSoft' } },
-  HACKATHON: { label: 'Hackathon team', blurb: 'Team up to compete', icon: Trophy, tone: { ink: 'like', soft: 'likeSoft' } },
+  TEAM: { label: 'Find Teammate', blurb: 'Skills you need', icon: UsersRound, tone: { ink: 'brand', soft: 'brandSoft' } },
+  // The UniLearn "Hackathon" tile covers both Host Hackathon (this type) and Find Teammate (TEAM).
+  HACKATHON: { label: 'Hackathon', blurb: 'Host one, or find teammates', icon: Trophy, tone: { ink: 'like', soft: 'likeSoft' } },
 };
+
+/** The screen title for a type, where it differs from its tile. */
+const HEADER_LABEL: Partial<Record<PostType, string>> = { HACKATHON: 'Host Hackathon' };
+
+/** Hackathon and Find Teammate share the Hackathon tile. */
+function tileOf(type: PostType): PostType {
+  return type === 'TEAM' ? 'HACKATHON' : type;
+}
 
 /** Inline equivalent of `shadow-sm shadow-black/10` for the selected tile (see TypeTile). */
 const SELECTED_SHADOW = {
@@ -184,7 +205,7 @@ function TypePicker({
         type={item}
         ink={tone ? colors[tone.ink] : accent}
         soft={tone ? colors[tone.soft] : accentSoft}
-        selected={value === item}
+        selected={tileOf(value) === item}
         hero={hero}
         onPress={() => onChange(item)}
       />
@@ -207,21 +228,53 @@ function TypePicker({
 /** What each half of Home can post. The server enforces the same split. */
 function typesFor(section: PostSection, canAnnounce: boolean): PostType[] {
   return section === 'UNILEARN'
-    ? ['POST', 'POLL', 'QUIZ', 'TEAM', 'HACKATHON']
+    ? // TEAM (Find Teammate) is chosen inside the Hackathon tile.
+      ['POST', 'POLL', 'QUIZ', 'HACKATHON']
     : ['POST', 'IMAGE', 'MEETUP', 'CONFESSION', ...(canAnnounce ? (['ANNOUNCEMENT'] as const) : [])];
 }
 
-/** Every 30 minutes from 6:00 to 23:30 - meetup times, picked rather than typed. */
-const TIMES = Array.from({ length: 36 }, (_, index) => {
-  const minutes = 6 * 60 + index * 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-});
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
-function timeLabel(value: string): string {
-  const [hours, minutes] = value.split(':').map(Number) as [number, number];
-  const suffix = hours >= 12 ? 'pm' : 'am';
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+/** At `hour`:00 on the day `daysAhead` from today. */
+function atHour(daysAhead: number, hour: number): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, hour, 0);
 }
+
+/** Quick picks for "When?" on a meetup. */
+const MEETUP_PRESETS: DateTimePreset[] = [
+  { label: 'In 1 hour', at: () => new Date(Date.now() + HOUR) },
+  { label: 'This evening', at: () => (new Date().getHours() < 18 ? atHour(0, 19) : atHour(1, 19)) },
+  { label: 'Tomorrow morning', at: () => atHour(1, 9) },
+  {
+    label: 'This weekend',
+    at: () => {
+      const toSaturday = (6 - new Date().getDay() + 7) % 7 || 7;
+      return atHour(toSaturday, 10);
+    },
+  },
+];
+
+/** A meetup's starting suggestion: an hour from now, on the next 15 minutes. */
+function defaultMeetupTime(): string {
+  const date = new Date(Date.now() + HOUR);
+  date.setMinutes(Math.ceil(date.getMinutes() / 15) * 15, 0, 0);
+  return date.toISOString();
+}
+
+/** How long a poll or quiz takes votes. The server allows 5 minutes to 30 days. */
+type VotingWindow = '1h' | '6h' | '1d' | '3d' | '1w' | 'custom';
+const VOTING_WINDOWS: { key: VotingWindow; label: string; ms: number }[] = [
+  { key: '1h', label: '1 hour', ms: HOUR },
+  { key: '6h', label: '6 hours', ms: 6 * HOUR },
+  { key: '1d', label: '1 day', ms: DAY },
+  { key: '3d', label: '3 days', ms: 3 * DAY },
+  { key: '1w', label: '1 week', ms: 7 * DAY },
+];
+const POLL_MIN_MS = 5 * MINUTE;
+const POLL_MAX_MS = 30 * DAY;
 
 /** A local date (YYYY-MM-DD) and time (HH:MM) as an ISO instant. */
 function toInstant(date: string, time: string): string {
@@ -416,8 +469,15 @@ export default function CreatePostScreen() {
   const uploaded = useRef<{ uri: string; aspect: ImageAspect; publicId: string } | null>(null);
   // Meetup
   const [meetupCategory, setMeetupCategory] = useState<MeetupCategory>('SPORTS');
+  // Team deadline / hackathon date (a day), and a meetup's start (a full date and time).
   const [eventDate, setEventDate] = useState('');
-  const [eventTime, setEventTime] = useState('18:00');
+  const [meetupAt, setMeetupAt] = useState<string | null>(null);
+  // Poll / quiz: when voting closes.
+  const [votingWindow, setVotingWindow] = useState<VotingWindow>('1d');
+  const [closesAt, setClosesAt] = useState<string | null>(null);
+  // Find Teammate: what for.
+  const [purpose, setPurpose] = useState<TeamPurpose | null>(null);
+  const [purposeOther, setPurposeOther] = useState('');
   const [location, setLocation] = useState('');
   const [spots, setSpots] = useState(0);
   // Team / hackathon
@@ -434,7 +494,8 @@ export default function CreatePostScreen() {
   const inAYear = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
   const busy = createPost.isPending || uploadProgress !== null;
 
-  const showCategory = ['POST', 'POLL', 'QUIZ', 'ANNOUNCEMENT', 'TEAM', 'HACKATHON'].includes(type);
+  // Hackathon and Find Teammate carry their own topic (the hackathon, or what the team is for).
+  const showCategory = ['POST', 'POLL', 'QUIZ', 'ANNOUNCEMENT'].includes(type);
   const showTags = ['POST', 'POLL', 'QUIZ', 'ANNOUNCEMENT'].includes(type);
   const titleRequired = type === 'MEETUP' || type === 'TEAM' || type === 'HACKATHON';
   const showTitle = titleRequired || type === 'POST' || type === 'ANNOUNCEMENT';
@@ -505,8 +566,18 @@ export default function CreatePostScreen() {
       return 'Add your department to your profile to post to department students.';
     }
     if (type === 'IMAGE' && !photo) return 'Choose a photo.';
-    if (type === 'MEETUP' && eventDate && new Date(toInstant(eventDate, eventTime)).getTime() <= Date.now()) {
+    if (type === 'MEETUP' && meetupAt && new Date(meetupAt).getTime() <= Date.now()) {
       return 'Choose a time in the future.';
+    }
+    if (hasChoices && votingWindow === 'custom') {
+      if (!closesAt) return 'Choose when voting closes.';
+      const ahead = new Date(closesAt).getTime() - Date.now();
+      if (ahead < POLL_MIN_MS) return 'Keep it open for at least 5 minutes.';
+      if (ahead > POLL_MAX_MS) return 'Close it within 30 days.';
+    }
+    if (type === 'TEAM') {
+      if (!purpose) return 'Say what you need a teammate for.';
+      if (purpose === 'OTHER' && purposeOther.trim().length < 2) return 'Say what the team is for.';
     }
     if (type === 'TEAM' && skills.length === 0) return 'Add at least one skill you need.';
     if (type === 'HACKATHON') {
@@ -522,9 +593,12 @@ export default function CreatePostScreen() {
     const withTitle = title.trim() ? { title: title.trim() } : {};
     const withTags = tags.length > 0 ? { tags } : {};
 
+    const window = VOTING_WINDOWS.find((item) => item.key === votingWindow);
+    const expiresAt = votingWindow === 'custom' ? closesAt! : new Date(Date.now() + (window?.ms ?? DAY)).toISOString();
+
     switch (type) {
       case 'POLL':
-        return { type, ...common, ...withTags, options: optionTexts };
+        return { type, ...common, ...withTags, options: optionTexts, expiresAt };
       case 'QUIZ':
         return {
           type,
@@ -532,6 +606,7 @@ export default function CreatePostScreen() {
           ...withTags,
           options: optionTexts,
           correctOptionIndex: options.findIndex((option) => option.key === correctKey),
+          expiresAt,
         };
       case 'ANNOUNCEMENT':
         return { type, ...common, ...withTitle, ...withTags, audience };
@@ -559,7 +634,7 @@ export default function CreatePostScreen() {
           content: content.trim(),
           meetupCategory,
           ...(location.trim() ? { location: location.trim() } : {}),
-          ...(eventDate ? { eventAt: toInstant(eventDate, eventTime) } : {}),
+          ...(meetupAt ? { eventAt: meetupAt } : {}),
           ...(spots > 0 ? { spots } : {}),
         };
       case 'CONFESSION':
@@ -568,15 +643,20 @@ export default function CreatePostScreen() {
         return {
           type,
           ...common,
+          // Filed under the topic that fits what the teammate is for.
+          category: TEAM_PURPOSE_CATEGORY[purpose!],
           title: title.trim(),
           skills,
           spots: teammates,
+          purpose: purpose!,
+          ...(purpose === 'OTHER' ? { purposeOther: purposeOther.trim() } : {}),
           ...(eventDate ? { eventAt: toInstant(eventDate, '23:59') } : {}),
         };
       case 'HACKATHON':
         return {
           type,
           ...common,
+          category: 'HACKATHONS',
           title: title.trim(),
           eventAt: toInstant(eventDate, '23:59'),
           mode,
@@ -616,9 +696,12 @@ export default function CreatePostScreen() {
     (!titleRequired || title.trim().length > 0);
 
   const switchType = (item: PostType) => {
+    // Tapping the Hackathon tile again keeps whichever of its two options is chosen.
+    if (item === 'HACKATHON' && type === 'TEAM') return;
     setType(item);
     setError(null);
     if (item === 'HACKATHON' || item === 'MEETUP' || item === 'TEAM') setEventDate('');
+    if (item === 'MEETUP' && !meetupAt) setMeetupAt(defaultMeetupTime());
   };
 
   return (
@@ -628,7 +711,7 @@ export default function CreatePostScreen() {
 
         <View className="mx-2 flex-1 items-center">
           <Text className="text-[15px] font-bold" numberOfLines={1}>
-            {TYPE_META[type].label}
+            {HEADER_LABEL[type] ?? TYPE_META[type].label}
           </Text>
           <Text className="mt-px text-[11px] font-bold" style={{ color: sectionMeta.accent }}>
             in {sectionMeta.label}
@@ -664,6 +747,67 @@ export default function CreatePostScreen() {
             accentSoft={sectionMeta.soft}
             onChange={switchType}
           />
+
+          {type === 'HACKATHON' || type === 'TEAM' ? (
+            <>
+              <FieldLabel>What would you like to do?</FieldLabel>
+              <Segment>
+                {(['HACKATHON', 'TEAM'] as const).map((item) => (
+                  <SegmentOption
+                    key={item}
+                    active={type === item}
+                    accent={sectionMeta.accent}
+                    label={item === 'HACKATHON' ? 'Host Hackathon' : 'Find Teammate'}
+                    onPress={() => {
+                      if (item === type) return;
+                      setType(item);
+                      setEventDate('');
+                      setError(null);
+                    }}
+                  >
+                    {item === 'HACKATHON' ? (
+                      <Trophy size={15} color={type === item ? colors.onAccent : colors.primary} />
+                    ) : (
+                      <UsersRound size={15} color={type === item ? colors.onAccent : colors.primary} />
+                    )}
+                  </SegmentOption>
+                ))}
+              </Segment>
+            </>
+          ) : null}
+
+          {type === 'TEAM' ? (
+            <>
+              <FieldLabel>Find teammate for what?</FieldLabel>
+              <View className="flex-row flex-wrap gap-y-2" accessibilityRole="radiogroup" accessibilityLabel="Find teammate for what?">
+                {TEAM_PURPOSE_OPTIONS.map((item) => (
+                  <FilterChip
+                    key={item}
+                    label={teamPurposeLabel(item)}
+                    isActive={purpose === item}
+                    onPress={() => {
+                      setPurpose(item);
+                      setError(null);
+                    }}
+                  />
+                ))}
+              </View>
+              {purpose === 'OTHER' ? (
+                <Input
+                  className={cn(FIELD, 'mt-2.5')}
+                  placeholder="e.g. Robotics club, open-source project"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={purposeOther}
+                  onChangeText={(text) => {
+                    setPurposeOther(text);
+                    setError(null);
+                  }}
+                  maxLength={60}
+                  accessibilityLabel="What the team is for"
+                />
+              ) : null}
+            </>
+          ) : null}
 
           {type === 'CONFESSION' ? (
             <View className="mt-3.5 flex-row gap-2 rounded-xl bg-confession-soft p-3" accessibilityRole="text">
@@ -919,27 +1063,21 @@ export default function CreatePostScreen() {
 
           {type === 'MEETUP' ? (
             <>
-              <DateField
-                label="Date (optional)"
-                value={eventDate}
-                onChange={setEventDate}
-                minDate={today}
+              <DateTimeField
+                label="When?"
+                value={meetupAt}
+                onChange={setMeetupAt}
+                minDate={new Date(Date.now() + 5 * MINUTE)}
                 maxDate={inAYear}
-                initialDate={today}
+                presets={MEETUP_PRESETS}
+                placeholder="No set time"
+                clearable
               />
-              {eventDate ? (
-                <>
-                  <FieldLabel>Time</FieldLabel>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="py-0.5">
-                    {TIMES.map((item) => (
-                      <FilterChip key={item} label={timeLabel(item)} isActive={eventTime === item} onPress={() => setEventTime(item)} />
-                    ))}
-                  </ScrollView>
-                  <Pressable onPress={() => setEventDate('')} accessibilityRole="button" className="mt-2 self-start">
-                    <Text className="text-muted-foreground text-xs underline">Remove date</Text>
-                  </Pressable>
-                </>
-              ) : null}
+              <Hint>
+                {meetupAt
+                  ? 'Once it starts the post shows "Event has started", and it is removed 30 minutes later.'
+                  : 'Without a time the post stays up until you delete it.'}
+              </Hint>
               <FieldLabel>Where (optional)</FieldLabel>
               <Input
                 className={FIELD}
@@ -962,6 +1100,10 @@ export default function CreatePostScreen() {
               <ChipInput values={skills} onChange={setSkills} max={MAX_SKILLS} placeholder="e.g. React Native, then press enter" />
               <FieldLabel>Teammates needed</FieldLabel>
               <Stepper value={teammates} min={1} max={20} onChange={setTeammates} label="Teammates" />
+              <Hint>
+                When every place is taken the form closes, and the post is removed an hour later unless someone
+                leaves.
+              </Hint>
               <DateField
                 label="Deadline (optional)"
                 value={eventDate}
@@ -1017,8 +1159,8 @@ export default function CreatePostScreen() {
                 </View>
               </View>
               <Hint>
-                {teamSizeCap - currentMembers} {teamSizeCap - currentMembers === 1 ? 'place' : 'places'} to fill. The post
-                closes by itself when the team is full.
+                {teamSizeCap - currentMembers} {teamSizeCap - currentMembers === 1 ? 'place' : 'places'} to fill. The form
+                closes when the team is full, and the post is removed an hour later unless someone leaves.
               </Hint>
               <FieldLabel>
                 Roles needed ({roles.length}/{MAX_ROLES})
@@ -1102,6 +1244,55 @@ export default function CreatePostScreen() {
                 {type === 'POLL'
                   ? 'Everyone can vote once. Results show after voting.'
                   : 'Everyone gets one attempt. The answer is revealed only after they submit.'}
+              </Hint>
+
+              <FieldLabel>Voting closes after</FieldLabel>
+              <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Voting closes after">
+                {[...VOTING_WINDOWS, { key: 'custom' as const, label: 'Pick a time', ms: 0 }].map((item) => {
+                  const active = votingWindow === item.key;
+                  return (
+                    <Pressable
+                      key={item.key}
+                      className="active:bg-secondary h-9 justify-center rounded-xl border px-3"
+                      style={
+                        active
+                          ? { backgroundColor: sectionMeta.accent, borderColor: sectionMeta.accent }
+                          : { backgroundColor: colors.card, borderColor: colors.border }
+                      }
+                      onPress={() => {
+                        setVotingWindow(item.key);
+                        setError(null);
+                        if (item.key === 'custom' && !closesAt) setClosesAt(new Date(Date.now() + DAY).toISOString());
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                    >
+                      <Text className={cn('text-[12.5px] font-bold', active ? 'text-on-accent' : 'text-primary')}>
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {votingWindow === 'custom' ? (
+                <DateTimeField
+                  label="Voting closes at"
+                  value={closesAt}
+                  onChange={setClosesAt}
+                  minDate={new Date(Date.now() + POLL_MIN_MS)}
+                  maxDate={new Date(Date.now() + POLL_MAX_MS)}
+                  presets={[
+                    { label: 'Tonight', at: () => atHour(0, 22) },
+                    { label: 'Tomorrow evening', at: () => atHour(1, 18) },
+                    { label: 'In 2 weeks', at: () => new Date(Date.now() + 14 * DAY) },
+                  ]}
+                />
+              ) : null}
+              <Hint>
+                {votingWindow === 'custom' && closesAt
+                  ? `Voting closes ${formatEventTime(closesAt)}. `
+                  : ''}
+                When voting closes everyone sees the final results; the post is removed an hour later.
               </Hint>
             </>
           ) : null}

@@ -20,18 +20,8 @@ export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayloa
 
 export type AggregateUser = {
   _count: UserCountAggregateOutputType | null
-  _avg: UserAvgAggregateOutputType | null
-  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
-}
-
-export type UserAvgAggregateOutputType = {
-  graduationYear: number | null
-}
-
-export type UserSumAggregateOutputType = {
-  graduationYear: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -44,7 +34,6 @@ export type UserMinAggregateOutputType = {
   verificationStatus: $Enums.VerificationStatus | null
   universityId: string | null
   departmentId: string | null
-  graduationYear: number | null
   dateOfBirth: Date | null
   gender: $Enums.Gender | null
   branchId: string | null
@@ -69,7 +58,6 @@ export type UserMaxAggregateOutputType = {
   verificationStatus: $Enums.VerificationStatus | null
   universityId: string | null
   departmentId: string | null
-  graduationYear: number | null
   dateOfBirth: Date | null
   gender: $Enums.Gender | null
   branchId: string | null
@@ -94,7 +82,6 @@ export type UserCountAggregateOutputType = {
   verificationStatus: number
   universityId: number
   departmentId: number
-  graduationYear: number
   dateOfBirth: number
   gender: number
   branchId: number
@@ -112,14 +99,6 @@ export type UserCountAggregateOutputType = {
 }
 
 
-export type UserAvgAggregateInputType = {
-  graduationYear?: true
-}
-
-export type UserSumAggregateInputType = {
-  graduationYear?: true
-}
-
 export type UserMinAggregateInputType = {
   id?: true
   email?: true
@@ -130,7 +109,6 @@ export type UserMinAggregateInputType = {
   verificationStatus?: true
   universityId?: true
   departmentId?: true
-  graduationYear?: true
   dateOfBirth?: true
   gender?: true
   branchId?: true
@@ -155,7 +133,6 @@ export type UserMaxAggregateInputType = {
   verificationStatus?: true
   universityId?: true
   departmentId?: true
-  graduationYear?: true
   dateOfBirth?: true
   gender?: true
   branchId?: true
@@ -180,7 +157,6 @@ export type UserCountAggregateInputType = {
   verificationStatus?: true
   universityId?: true
   departmentId?: true
-  graduationYear?: true
   dateOfBirth?: true
   gender?: true
   branchId?: true
@@ -235,18 +211,6 @@ export type UserAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
-   * Select which fields to average
-  **/
-  _avg?: UserAvgAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
-   * Select which fields to sum
-  **/
-  _sum?: UserSumAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
    * Select which fields to find the minimum value
   **/
   _min?: UserMinAggregateInputType
@@ -277,8 +241,6 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: UserCountAggregateInputType | true
-  _avg?: UserAvgAggregateInputType
-  _sum?: UserSumAggregateInputType
   _min?: UserMinAggregateInputType
   _max?: UserMaxAggregateInputType
 }
@@ -293,7 +255,6 @@ export type UserGroupByOutputType = {
   verificationStatus: $Enums.VerificationStatus
   universityId: string
   departmentId: string | null
-  graduationYear: number | null
   dateOfBirth: Date | null
   gender: $Enums.Gender | null
   branchId: string | null
@@ -308,8 +269,6 @@ export type UserGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
-  _avg: UserAvgAggregateOutputType | null
-  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
 }
@@ -342,7 +301,6 @@ export type UserWhereInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"User"> | $Enums.VerificationStatus
   universityId?: Prisma.UuidFilter<"User"> | string
   departmentId?: Prisma.UuidNullableFilter<"User"> | string | null
-  graduationYear?: Prisma.IntNullableFilter<"User"> | number | null
   dateOfBirth?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   gender?: Prisma.EnumGenderNullableFilter<"User"> | $Enums.Gender | null
   branchId?: Prisma.UuidNullableFilter<"User"> | string | null
@@ -375,6 +333,8 @@ export type UserWhereInput = {
   messages?: Prisma.MessageListRelationFilter
   sentMessageRequests?: Prisma.MessageRequestListRelationFilter
   receivedMessageRequests?: Prisma.MessageRequestListRelationFilter
+  sentConnections?: Prisma.ConnectionListRelationFilter
+  receivedConnections?: Prisma.ConnectionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -387,7 +347,6 @@ export type UserOrderByWithRelationInput = {
   verificationStatus?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
-  graduationYear?: Prisma.SortOrderInput | Prisma.SortOrder
   dateOfBirth?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   branchId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -420,6 +379,8 @@ export type UserOrderByWithRelationInput = {
   messages?: Prisma.MessageOrderByRelationAggregateInput
   sentMessageRequests?: Prisma.MessageRequestOrderByRelationAggregateInput
   receivedMessageRequests?: Prisma.MessageRequestOrderByRelationAggregateInput
+  sentConnections?: Prisma.ConnectionOrderByRelationAggregateInput
+  receivedConnections?: Prisma.ConnectionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -436,7 +397,6 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"User"> | $Enums.VerificationStatus
   universityId?: Prisma.UuidFilter<"User"> | string
   departmentId?: Prisma.UuidNullableFilter<"User"> | string | null
-  graduationYear?: Prisma.IntNullableFilter<"User"> | number | null
   dateOfBirth?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   gender?: Prisma.EnumGenderNullableFilter<"User"> | $Enums.Gender | null
   branchId?: Prisma.UuidNullableFilter<"User"> | string | null
@@ -468,6 +428,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   messages?: Prisma.MessageListRelationFilter
   sentMessageRequests?: Prisma.MessageRequestListRelationFilter
   receivedMessageRequests?: Prisma.MessageRequestListRelationFilter
+  sentConnections?: Prisma.ConnectionListRelationFilter
+  receivedConnections?: Prisma.ConnectionListRelationFilter
 }, "id" | "email" | "googleSub">
 
 export type UserOrderByWithAggregationInput = {
@@ -480,7 +442,6 @@ export type UserOrderByWithAggregationInput = {
   verificationStatus?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
-  graduationYear?: Prisma.SortOrderInput | Prisma.SortOrder
   dateOfBirth?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   branchId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -495,10 +456,8 @@ export type UserOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
-  _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
-  _sum?: Prisma.UserSumOrderByAggregateInput
 }
 
 export type UserScalarWhereWithAggregatesInput = {
@@ -514,7 +473,6 @@ export type UserScalarWhereWithAggregatesInput = {
   verificationStatus?: Prisma.EnumVerificationStatusWithAggregatesFilter<"User"> | $Enums.VerificationStatus
   universityId?: Prisma.UuidWithAggregatesFilter<"User"> | string
   departmentId?: Prisma.UuidNullableWithAggregatesFilter<"User"> | string | null
-  graduationYear?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
   dateOfBirth?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   gender?: Prisma.EnumGenderNullableWithAggregatesFilter<"User"> | $Enums.Gender | null
   branchId?: Prisma.UuidNullableWithAggregatesFilter<"User"> | string | null
@@ -538,7 +496,6 @@ export type UserCreateInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -570,6 +527,8 @@ export type UserCreateInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -582,7 +541,6 @@ export type UserUncheckedCreateInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -612,6 +570,8 @@ export type UserUncheckedCreateInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUpdateInput = {
@@ -622,7 +582,6 @@ export type UserUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -654,6 +613,8 @@ export type UserUpdateInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -666,7 +627,6 @@ export type UserUncheckedUpdateInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -696,6 +656,8 @@ export type UserUncheckedUpdateInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -708,7 +670,6 @@ export type UserCreateManyInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -732,7 +693,6 @@ export type UserUpdateManyMutationInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -757,7 +717,6 @@ export type UserUncheckedUpdateManyInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -801,7 +760,6 @@ export type UserCountOrderByAggregateInput = {
   verificationStatus?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
-  graduationYear?: Prisma.SortOrder
   dateOfBirth?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
@@ -817,10 +775,6 @@ export type UserCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
-export type UserAvgOrderByAggregateInput = {
-  graduationYear?: Prisma.SortOrder
-}
-
 export type UserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
@@ -831,7 +785,6 @@ export type UserMaxOrderByAggregateInput = {
   verificationStatus?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
-  graduationYear?: Prisma.SortOrder
   dateOfBirth?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
@@ -856,7 +809,6 @@ export type UserMinOrderByAggregateInput = {
   verificationStatus?: Prisma.SortOrder
   universityId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
-  graduationYear?: Prisma.SortOrder
   dateOfBirth?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   branchId?: Prisma.SortOrder
@@ -869,10 +821,6 @@ export type UserMinOrderByAggregateInput = {
   lastLoginAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-}
-
-export type UserSumOrderByAggregateInput = {
-  graduationYear?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -1021,14 +969,6 @@ export type EnumUserRoleFieldUpdateOperationsInput = {
 
 export type EnumVerificationStatusFieldUpdateOperationsInput = {
   set?: $Enums.VerificationStatus
-}
-
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -1194,6 +1134,34 @@ export type UserUpdateOneWithoutNotificationsActedNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsActedInput, Prisma.UserUpdateWithoutNotificationsActedInput>, Prisma.UserUncheckedUpdateWithoutNotificationsActedInput>
 }
 
+export type UserCreateNestedOneWithoutSentConnectionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSentConnectionsInput, Prisma.UserUncheckedCreateWithoutSentConnectionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSentConnectionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutReceivedConnectionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReceivedConnectionsInput, Prisma.UserUncheckedCreateWithoutReceivedConnectionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReceivedConnectionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutSentConnectionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutSentConnectionsInput, Prisma.UserUncheckedCreateWithoutSentConnectionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSentConnectionsInput
+  upsert?: Prisma.UserUpsertWithoutSentConnectionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSentConnectionsInput, Prisma.UserUpdateWithoutSentConnectionsInput>, Prisma.UserUncheckedUpdateWithoutSentConnectionsInput>
+}
+
+export type UserUpdateOneRequiredWithoutReceivedConnectionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReceivedConnectionsInput, Prisma.UserUncheckedCreateWithoutReceivedConnectionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReceivedConnectionsInput
+  upsert?: Prisma.UserUpsertWithoutReceivedConnectionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReceivedConnectionsInput, Prisma.UserUpdateWithoutReceivedConnectionsInput>, Prisma.UserUncheckedUpdateWithoutReceivedConnectionsInput>
+}
+
 export type UserCreateNestedOneWithoutCommentsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutCommentsInput, Prisma.UserUncheckedCreateWithoutCommentsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutCommentsInput
@@ -1288,7 +1256,6 @@ export type UserCreateWithoutUniversityInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1319,6 +1286,8 @@ export type UserCreateWithoutUniversityInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutUniversityInput = {
@@ -1330,7 +1299,6 @@ export type UserUncheckedCreateWithoutUniversityInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -1360,6 +1328,8 @@ export type UserUncheckedCreateWithoutUniversityInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutUniversityInput = {
@@ -1401,7 +1371,6 @@ export type UserScalarWhereInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"User"> | $Enums.VerificationStatus
   universityId?: Prisma.UuidFilter<"User"> | string
   departmentId?: Prisma.UuidNullableFilter<"User"> | string | null
-  graduationYear?: Prisma.IntNullableFilter<"User"> | number | null
   dateOfBirth?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   gender?: Prisma.EnumGenderNullableFilter<"User"> | $Enums.Gender | null
   branchId?: Prisma.UuidNullableFilter<"User"> | string | null
@@ -1425,7 +1394,6 @@ export type UserCreateWithoutDepartmentInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1456,6 +1424,8 @@ export type UserCreateWithoutDepartmentInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutDepartmentInput = {
@@ -1467,7 +1437,6 @@ export type UserUncheckedCreateWithoutDepartmentInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -1497,6 +1466,8 @@ export type UserUncheckedCreateWithoutDepartmentInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutDepartmentInput = {
@@ -1533,7 +1504,6 @@ export type UserCreateWithoutBranchInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1564,6 +1534,8 @@ export type UserCreateWithoutBranchInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutBranchInput = {
@@ -1575,7 +1547,6 @@ export type UserUncheckedCreateWithoutBranchInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1604,6 +1575,8 @@ export type UserUncheckedCreateWithoutBranchInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutBranchInput = {
@@ -1640,7 +1613,6 @@ export type UserCreateWithoutRefreshTokensInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1671,6 +1643,8 @@ export type UserCreateWithoutRefreshTokensInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1683,7 +1657,6 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -1712,6 +1685,8 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1738,7 +1713,6 @@ export type UserUpdateWithoutRefreshTokensInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -1769,6 +1743,8 @@ export type UserUpdateWithoutRefreshTokensInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1781,7 +1757,6 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1810,6 +1785,8 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutPostsInput = {
@@ -1820,7 +1797,6 @@ export type UserCreateWithoutPostsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -1851,6 +1827,8 @@ export type UserCreateWithoutPostsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutPostsInput = {
@@ -1863,7 +1841,6 @@ export type UserUncheckedCreateWithoutPostsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -1892,6 +1869,8 @@ export type UserUncheckedCreateWithoutPostsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutPostsInput = {
@@ -1918,7 +1897,6 @@ export type UserUpdateWithoutPostsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -1949,6 +1927,8 @@ export type UserUpdateWithoutPostsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostsInput = {
@@ -1961,7 +1941,6 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1990,6 +1969,8 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutPostLikesInput = {
@@ -2000,7 +1981,6 @@ export type UserCreateWithoutPostLikesInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2031,6 +2011,8 @@ export type UserCreateWithoutPostLikesInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutPostLikesInput = {
@@ -2043,7 +2025,6 @@ export type UserUncheckedCreateWithoutPostLikesInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2072,6 +2053,8 @@ export type UserUncheckedCreateWithoutPostLikesInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutPostLikesInput = {
@@ -2098,7 +2081,6 @@ export type UserUpdateWithoutPostLikesInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -2129,6 +2111,8 @@ export type UserUpdateWithoutPostLikesInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostLikesInput = {
@@ -2141,7 +2125,6 @@ export type UserUncheckedUpdateWithoutPostLikesInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2170,6 +2153,8 @@ export type UserUncheckedUpdateWithoutPostLikesInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutPostUpranksInput = {
@@ -2180,7 +2165,6 @@ export type UserCreateWithoutPostUpranksInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2211,6 +2195,8 @@ export type UserCreateWithoutPostUpranksInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutPostUpranksInput = {
@@ -2223,7 +2209,6 @@ export type UserUncheckedCreateWithoutPostUpranksInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2252,6 +2237,8 @@ export type UserUncheckedCreateWithoutPostUpranksInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutPostUpranksInput = {
@@ -2278,7 +2265,6 @@ export type UserUpdateWithoutPostUpranksInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -2309,6 +2295,8 @@ export type UserUpdateWithoutPostUpranksInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostUpranksInput = {
@@ -2321,7 +2309,6 @@ export type UserUncheckedUpdateWithoutPostUpranksInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2350,6 +2337,8 @@ export type UserUncheckedUpdateWithoutPostUpranksInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutParticipationsInput = {
@@ -2360,7 +2349,6 @@ export type UserCreateWithoutParticipationsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2391,6 +2379,8 @@ export type UserCreateWithoutParticipationsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutParticipationsInput = {
@@ -2403,7 +2393,6 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2432,6 +2421,8 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutParticipationsInput = {
@@ -2458,7 +2449,6 @@ export type UserUpdateWithoutParticipationsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -2489,6 +2479,8 @@ export type UserUpdateWithoutParticipationsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParticipationsInput = {
@@ -2501,7 +2493,6 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2530,6 +2521,8 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutJoinRequestsInput = {
@@ -2540,7 +2533,6 @@ export type UserCreateWithoutJoinRequestsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2571,6 +2563,8 @@ export type UserCreateWithoutJoinRequestsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutJoinRequestsInput = {
@@ -2583,7 +2577,6 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2612,6 +2605,8 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutJoinRequestsInput = {
@@ -2638,7 +2633,6 @@ export type UserUpdateWithoutJoinRequestsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -2669,6 +2663,8 @@ export type UserUpdateWithoutJoinRequestsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutJoinRequestsInput = {
@@ -2681,7 +2677,6 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2710,6 +2705,8 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutPollVotesInput = {
@@ -2720,7 +2717,6 @@ export type UserCreateWithoutPollVotesInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2751,6 +2747,8 @@ export type UserCreateWithoutPollVotesInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutPollVotesInput = {
@@ -2763,7 +2761,6 @@ export type UserUncheckedCreateWithoutPollVotesInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2792,6 +2789,8 @@ export type UserUncheckedCreateWithoutPollVotesInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutPollVotesInput = {
@@ -2818,7 +2817,6 @@ export type UserUpdateWithoutPollVotesInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -2849,6 +2847,8 @@ export type UserUpdateWithoutPollVotesInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPollVotesInput = {
@@ -2861,7 +2861,6 @@ export type UserUncheckedUpdateWithoutPollVotesInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2890,6 +2889,8 @@ export type UserUncheckedUpdateWithoutPollVotesInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutQuizAttemptsInput = {
@@ -2900,7 +2901,6 @@ export type UserCreateWithoutQuizAttemptsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -2931,6 +2931,8 @@ export type UserCreateWithoutQuizAttemptsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutQuizAttemptsInput = {
@@ -2943,7 +2945,6 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -2972,6 +2973,8 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutQuizAttemptsInput = {
@@ -2998,7 +3001,6 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3029,6 +3031,8 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
@@ -3041,7 +3045,6 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3070,6 +3073,8 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -3080,7 +3085,6 @@ export type UserCreateWithoutNotificationsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -3111,6 +3115,8 @@ export type UserCreateWithoutNotificationsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -3123,7 +3129,6 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -3152,6 +3157,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -3167,7 +3174,6 @@ export type UserCreateWithoutNotificationsActedInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -3198,6 +3204,8 @@ export type UserCreateWithoutNotificationsActedInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsActedInput = {
@@ -3210,7 +3218,6 @@ export type UserUncheckedCreateWithoutNotificationsActedInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -3239,6 +3246,8 @@ export type UserUncheckedCreateWithoutNotificationsActedInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsActedInput = {
@@ -3265,7 +3274,6 @@ export type UserUpdateWithoutNotificationsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3296,6 +3304,8 @@ export type UserUpdateWithoutNotificationsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -3308,7 +3318,6 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3337,6 +3346,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUpsertWithoutNotificationsActedInput = {
@@ -3358,7 +3369,6 @@ export type UserUpdateWithoutNotificationsActedInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3389,6 +3399,8 @@ export type UserUpdateWithoutNotificationsActedInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsActedInput = {
@@ -3401,7 +3413,6 @@ export type UserUncheckedUpdateWithoutNotificationsActedInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3430,6 +3441,376 @@ export type UserUncheckedUpdateWithoutNotificationsActedInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+}
+
+export type UserCreateWithoutSentConnectionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+}
+
+export type UserUncheckedCreateWithoutSentConnectionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+}
+
+export type UserCreateOrConnectWithoutSentConnectionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutSentConnectionsInput, Prisma.UserUncheckedCreateWithoutSentConnectionsInput>
+}
+
+export type UserCreateWithoutReceivedConnectionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+}
+
+export type UserUncheckedCreateWithoutReceivedConnectionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+}
+
+export type UserCreateOrConnectWithoutReceivedConnectionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReceivedConnectionsInput, Prisma.UserUncheckedCreateWithoutReceivedConnectionsInput>
+}
+
+export type UserUpsertWithoutSentConnectionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutSentConnectionsInput, Prisma.UserUncheckedUpdateWithoutSentConnectionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutSentConnectionsInput, Prisma.UserUncheckedCreateWithoutSentConnectionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutSentConnectionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutSentConnectionsInput, Prisma.UserUncheckedUpdateWithoutSentConnectionsInput>
+}
+
+export type UserUpdateWithoutSentConnectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+}
+
+export type UserUncheckedUpdateWithoutSentConnectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+}
+
+export type UserUpsertWithoutReceivedConnectionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReceivedConnectionsInput, Prisma.UserUncheckedUpdateWithoutReceivedConnectionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReceivedConnectionsInput, Prisma.UserUncheckedCreateWithoutReceivedConnectionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReceivedConnectionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReceivedConnectionsInput, Prisma.UserUncheckedUpdateWithoutReceivedConnectionsInput>
+}
+
+export type UserUpdateWithoutReceivedConnectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReceivedConnectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
 }
 
 export type UserCreateWithoutCommentsInput = {
@@ -3440,7 +3821,6 @@ export type UserCreateWithoutCommentsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -3471,6 +3851,8 @@ export type UserCreateWithoutCommentsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutCommentsInput = {
@@ -3483,7 +3865,6 @@ export type UserUncheckedCreateWithoutCommentsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -3512,6 +3893,8 @@ export type UserUncheckedCreateWithoutCommentsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutCommentsInput = {
@@ -3538,7 +3921,6 @@ export type UserUpdateWithoutCommentsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3569,6 +3951,8 @@ export type UserUpdateWithoutCommentsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommentsInput = {
@@ -3581,7 +3965,6 @@ export type UserUncheckedUpdateWithoutCommentsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3610,6 +3993,8 @@ export type UserUncheckedUpdateWithoutCommentsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutCreatedConversationsInput = {
@@ -3620,7 +4005,6 @@ export type UserCreateWithoutCreatedConversationsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -3651,6 +4035,8 @@ export type UserCreateWithoutCreatedConversationsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutCreatedConversationsInput = {
@@ -3663,7 +4049,6 @@ export type UserUncheckedCreateWithoutCreatedConversationsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -3692,6 +4077,8 @@ export type UserUncheckedCreateWithoutCreatedConversationsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutCreatedConversationsInput = {
@@ -3718,7 +4105,6 @@ export type UserUpdateWithoutCreatedConversationsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3749,6 +4135,8 @@ export type UserUpdateWithoutCreatedConversationsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
@@ -3761,7 +4149,6 @@ export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3790,6 +4177,8 @@ export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutConversationMembershipsInput = {
@@ -3800,7 +4189,6 @@ export type UserCreateWithoutConversationMembershipsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -3831,6 +4219,8 @@ export type UserCreateWithoutConversationMembershipsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutConversationMembershipsInput = {
@@ -3843,7 +4233,6 @@ export type UserUncheckedCreateWithoutConversationMembershipsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -3872,6 +4261,8 @@ export type UserUncheckedCreateWithoutConversationMembershipsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutConversationMembershipsInput = {
@@ -3898,7 +4289,6 @@ export type UserUpdateWithoutConversationMembershipsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -3929,6 +4319,8 @@ export type UserUpdateWithoutConversationMembershipsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
@@ -3941,7 +4333,6 @@ export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3970,6 +4361,8 @@ export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -3980,7 +4373,6 @@ export type UserCreateWithoutMessagesInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -4011,6 +4403,8 @@ export type UserCreateWithoutMessagesInput = {
   conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -4023,7 +4417,6 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -4052,6 +4445,8 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -4078,7 +4473,6 @@ export type UserUpdateWithoutMessagesInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4109,6 +4503,8 @@ export type UserUpdateWithoutMessagesInput = {
   conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -4121,7 +4517,6 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4150,6 +4545,8 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateWithoutSentMessageRequestsInput = {
@@ -4160,7 +4557,6 @@ export type UserCreateWithoutSentMessageRequestsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -4191,6 +4587,8 @@ export type UserCreateWithoutSentMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
@@ -4203,7 +4601,6 @@ export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -4232,6 +4629,8 @@ export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutSentMessageRequestsInput = {
@@ -4247,7 +4646,6 @@ export type UserCreateWithoutReceivedMessageRequestsInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -4278,6 +4676,8 @@ export type UserCreateWithoutReceivedMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
 }
 
 export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
@@ -4290,7 +4690,6 @@ export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -4319,6 +4718,8 @@ export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
 }
 
 export type UserCreateOrConnectWithoutReceivedMessageRequestsInput = {
@@ -4345,7 +4746,6 @@ export type UserUpdateWithoutSentMessageRequestsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4376,6 +4776,8 @@ export type UserUpdateWithoutSentMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
@@ -4388,7 +4790,6 @@ export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4417,6 +4818,8 @@ export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUpsertWithoutReceivedMessageRequestsInput = {
@@ -4438,7 +4841,6 @@ export type UserUpdateWithoutReceivedMessageRequestsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4469,6 +4871,8 @@ export type UserUpdateWithoutReceivedMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
@@ -4481,7 +4885,6 @@ export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4510,6 +4913,8 @@ export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
   conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserCreateManyUniversityInput = {
@@ -4521,7 +4926,6 @@ export type UserCreateManyUniversityInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   departmentId?: string | null
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -4545,7 +4949,6 @@ export type UserUpdateWithoutUniversityInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4576,6 +4979,8 @@ export type UserUpdateWithoutUniversityInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUniversityInput = {
@@ -4587,7 +4992,6 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4617,6 +5021,8 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutUniversityInput = {
@@ -4628,7 +5034,6 @@ export type UserUncheckedUpdateManyWithoutUniversityInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4653,7 +5058,6 @@ export type UserCreateManyDepartmentInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   branchId?: string | null
@@ -4677,7 +5081,6 @@ export type UserUpdateWithoutDepartmentInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4708,6 +5111,8 @@ export type UserUpdateWithoutDepartmentInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDepartmentInput = {
@@ -4719,7 +5124,6 @@ export type UserUncheckedUpdateWithoutDepartmentInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4749,6 +5153,8 @@ export type UserUncheckedUpdateWithoutDepartmentInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutDepartmentInput = {
@@ -4760,7 +5166,6 @@ export type UserUncheckedUpdateManyWithoutDepartmentInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4785,7 +5190,6 @@ export type UserCreateManyBranchInput = {
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
   universityId: string
-  graduationYear?: number | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
   namePrefix?: $Enums.NamePrefix | null
@@ -4808,7 +5212,6 @@ export type UserUpdateWithoutBranchInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4839,6 +5242,8 @@ export type UserUpdateWithoutBranchInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBranchInput = {
@@ -4850,7 +5255,6 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4879,6 +5283,8 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutBranchInput = {
@@ -4890,7 +5296,6 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   universityId?: Prisma.StringFieldUpdateOperationsInput | string
-  graduationYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
@@ -4927,6 +5332,8 @@ export type UserCountOutputType = {
   messages: number
   sentMessageRequests: number
   receivedMessageRequests: number
+  sentConnections: number
+  receivedConnections: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4946,6 +5353,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   messages?: boolean | UserCountOutputTypeCountMessagesArgs
   sentMessageRequests?: boolean | UserCountOutputTypeCountSentMessageRequestsArgs
   receivedMessageRequests?: boolean | UserCountOutputTypeCountReceivedMessageRequestsArgs
+  sentConnections?: boolean | UserCountOutputTypeCountSentConnectionsArgs
+  receivedConnections?: boolean | UserCountOutputTypeCountReceivedConnectionsArgs
 }
 
 /**
@@ -5070,6 +5479,20 @@ export type UserCountOutputTypeCountReceivedMessageRequestsArgs<ExtArgs extends 
   where?: Prisma.MessageRequestWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountSentConnectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ConnectionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReceivedConnectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ConnectionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5081,7 +5504,6 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   verificationStatus?: boolean
   universityId?: boolean
   departmentId?: boolean
-  graduationYear?: boolean
   dateOfBirth?: boolean
   gender?: boolean
   branchId?: boolean
@@ -5114,6 +5536,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
   sentMessageRequests?: boolean | Prisma.User$sentMessageRequestsArgs<ExtArgs>
   receivedMessageRequests?: boolean | Prisma.User$receivedMessageRequestsArgs<ExtArgs>
+  sentConnections?: boolean | Prisma.User$sentConnectionsArgs<ExtArgs>
+  receivedConnections?: boolean | Prisma.User$receivedConnectionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5127,7 +5551,6 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   verificationStatus?: boolean
   universityId?: boolean
   departmentId?: boolean
-  graduationYear?: boolean
   dateOfBirth?: boolean
   gender?: boolean
   branchId?: boolean
@@ -5156,7 +5579,6 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   verificationStatus?: boolean
   universityId?: boolean
   departmentId?: boolean
-  graduationYear?: boolean
   dateOfBirth?: boolean
   gender?: boolean
   branchId?: boolean
@@ -5185,7 +5607,6 @@ export type UserSelectScalar = {
   verificationStatus?: boolean
   universityId?: boolean
   departmentId?: boolean
-  graduationYear?: boolean
   dateOfBirth?: boolean
   gender?: boolean
   branchId?: boolean
@@ -5201,7 +5622,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "fullName" | "avatarUrl" | "bio" | "role" | "verificationStatus" | "universityId" | "departmentId" | "graduationYear" | "dateOfBirth" | "gender" | "branchId" | "namePrefix" | "designation" | "avatarPublicId" | "profileCompletedAt" | "authProviders" | "googleSub" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "fullName" | "avatarUrl" | "bio" | "role" | "verificationStatus" | "universityId" | "departmentId" | "dateOfBirth" | "gender" | "branchId" | "namePrefix" | "designation" | "avatarPublicId" | "profileCompletedAt" | "authProviders" | "googleSub" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
   department?: boolean | Prisma.User$departmentArgs<ExtArgs>
@@ -5222,6 +5643,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
   sentMessageRequests?: boolean | Prisma.User$sentMessageRequestsArgs<ExtArgs>
   receivedMessageRequests?: boolean | Prisma.User$receivedMessageRequestsArgs<ExtArgs>
+  sentConnections?: boolean | Prisma.User$sentConnectionsArgs<ExtArgs>
+  receivedConnections?: boolean | Prisma.User$receivedConnectionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5257,21 +5680,27 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     messages: Prisma.$MessagePayload<ExtArgs>[]
     sentMessageRequests: Prisma.$MessageRequestPayload<ExtArgs>[]
     receivedMessageRequests: Prisma.$MessageRequestPayload<ExtArgs>[]
+    sentConnections: Prisma.$ConnectionPayload<ExtArgs>[]
+    receivedConnections: Prisma.$ConnectionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     email: string
     fullName: string
     avatarUrl: string | null
+    /**
+     * Optional, up to 200 characters (CHECK users_bio_check); edited from Edit Profile.
+     */
     bio: string | null
     role: $Enums.UserRole
     verificationStatus: $Enums.VerificationStatus
     universityId: string
     departmentId: string | null
-    graduationYear: number | null
     /**
      * Profile fields collected at setup. Nullable because accounts created before profile
      * setup existed have none of them; profileCompletedAt marks when setup was finished.
+     * Date of birth is required for students on every save since 6 Oct 2026; older student
+     * accounts without one are prompted to add it (never locked out).
      */
     dateOfBirth: Date | null
     gender: $Enums.Gender | null
@@ -5709,6 +6138,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   messages<T extends Prisma.User$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sentMessageRequests<T extends Prisma.User$sentMessageRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentMessageRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessageRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   receivedMessageRequests<T extends Prisma.User$receivedMessageRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedMessageRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessageRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sentConnections<T extends Prisma.User$sentConnectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentConnectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  receivedConnections<T extends Prisma.User$receivedConnectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedConnectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5747,7 +6178,6 @@ export interface UserFieldRefs {
   readonly verificationStatus: Prisma.FieldRef<"User", 'VerificationStatus'>
   readonly universityId: Prisma.FieldRef<"User", 'String'>
   readonly departmentId: Prisma.FieldRef<"User", 'String'>
-  readonly graduationYear: Prisma.FieldRef<"User", 'Int'>
   readonly dateOfBirth: Prisma.FieldRef<"User", 'DateTime'>
   readonly gender: Prisma.FieldRef<"User", 'Gender'>
   readonly branchId: Prisma.FieldRef<"User", 'String'>
@@ -6581,6 +7011,54 @@ export type User$receivedMessageRequestsArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.MessageRequestScalarFieldEnum | Prisma.MessageRequestScalarFieldEnum[]
+}
+
+/**
+ * User.sentConnections
+ */
+export type User$sentConnectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Connection
+   */
+  select?: Prisma.ConnectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Connection
+   */
+  omit?: Prisma.ConnectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConnectionInclude<ExtArgs> | null
+  where?: Prisma.ConnectionWhereInput
+  orderBy?: Prisma.ConnectionOrderByWithRelationInput | Prisma.ConnectionOrderByWithRelationInput[]
+  cursor?: Prisma.ConnectionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ConnectionScalarFieldEnum | Prisma.ConnectionScalarFieldEnum[]
+}
+
+/**
+ * User.receivedConnections
+ */
+export type User$receivedConnectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Connection
+   */
+  select?: Prisma.ConnectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Connection
+   */
+  omit?: Prisma.ConnectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConnectionInclude<ExtArgs> | null
+  where?: Prisma.ConnectionWhereInput
+  orderBy?: Prisma.ConnectionOrderByWithRelationInput | Prisma.ConnectionOrderByWithRelationInput[]
+  cursor?: Prisma.ConnectionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ConnectionScalarFieldEnum | Prisma.ConnectionScalarFieldEnum[]
 }
 
 /**

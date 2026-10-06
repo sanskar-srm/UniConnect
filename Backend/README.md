@@ -85,14 +85,20 @@ All responses are `{ "data": ... }` on success and
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| `GET` | `/` | Bearer | Cursor-paginated feed, scoped to the caller's university. `?limit=&cursor=&category=&type=&authorId=&sort=ranked\|latest`. `ranked` (default) orders by `rankedAt` (creation time lifted by upranks); `latest` by creation time. Each post carries `viewer { liked, upranked, isAuthor }`, and `poll` / `quiz` state - loaded per page in batched queries, never per post |
+| `GET` | `/` | Bearer | Cursor-paginated feed, scoped to the caller's university. `?limit=&cursor=&category=&type=&authorId=&sort=ranked\|latest&from=everyone\|connections`. `from=connections` keeps only posts by the caller's accepted connections (never confessions). Each post also carries `viewer.isConnection` (the connection badge), `expiresAt` (polls / quizzes), `autoDeleteAt` (when it will be removed automatically) and `poll.closed` / `quiz.closed`. `ranked` (default) orders by `rankedAt` (creation time lifted by upranks); `latest` by creation time. Each post carries `viewer { liked, upranked, isAuthor }`, and `poll` / `quiz` state - loaded per page in batched queries, never per post |
 | `POST` | `/` | Bearer + verified | `type` = `POST` (default) \| `POLL` \| `QUIZ` \| `ANNOUNCEMENT`. Polls/quizzes take `options` (2-10, distinct); quizzes `correctOptionIndex`; announcements `audience` = `ALL` \| `DEPARTMENT` and are **verified faculty only** (403 otherwise; a trigger enforces it too). A department announcement always targets the author's own department and notifies that department's students |
 | `GET` | `/:id` | Bearer | Post detail. A department announcement is 404 outside its department |
 | `DELETE` | `/:id` | Bearer (author) | Soft delete |
 | `PUT` / `DELETE` | `/:id/like` | Bearer + verified | Like / unlike. Idempotent; returns `{ liked, likeCount }` |
 | `PUT` / `DELETE` | `/:id/uprank` | Bearer + verified | Uprank / remove. Idempotent; not on your own post (403); returns `{ upranked, uprankCount }` |
-| `POST` | `/:id/vote` | Bearer + verified | `{ optionId }` on a poll. Once per user (409 after); returns the post with results |
-| `POST` | `/:id/answer` | Bearer + verified | `{ optionId }` on a quiz. Once per user (409), never the author's own; the database marks it; returns the post with the verdict and the correct option |
+| `POST` | `/:id/vote` | Bearer + verified | `{ optionId }` on a poll. Once per user (409 after), 409 once the poll has closed; returns the post with results |
+| `POST` | `/:id/answer` | Bearer + verified | `{ optionId }` on a quiz. Once per user (409), never the author's own, 409 once closed; the database marks it; returns the post with the verdict and the correct option |
+| `DELETE` | `/:id/participation` | Bearer + verified | Meetup: leave. Team / hackathon: an accepted member leaves the team - a full team reopens and its automatic removal is cancelled |
+
+Since 6 Oct 2026 a `POLL` / `QUIZ` body may carry `expiresAt` (5 minutes to 30 days ahead): voting closes then, everyone sees the
+final results, and the post is removed an hour later. A `MEETUP` with `eventAt` shows "started" from then and is removed 30 minutes
+later. A `TEAM` / `HACKATHON` post that fills up is removed an hour later unless a member leaves. A `TEAM` body may carry `purpose`
+(`RESEARCH`, `GROUP_PROJECT`, `HACKATHON`, `COMPETITION`, `STARTUP`, `OTHER` + `purposeOther`). See `src/services/expiry.service.ts`.
 | `GET` | `/:id/comments` | Bearer | Cursor-paginated, oldest first, flat |
 | `POST` | `/:id/comments` | Bearer + verified | Flat comment |
 | `DELETE` | `/api/v1/comments/:id` | Bearer (author) | Soft delete |
@@ -103,7 +109,7 @@ Always the signed-in account; no route or body field names another user.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| `PUT` | `/profile` | Bearer | Student: `{ fullName, departmentId, branchId, gender }` (`branchId` required when the department has branches, refused when it has none). Faculty: `{ fullName, namePrefix, departmentId, designation, gender }`. Both: optional `dateOfBirth` (YYYY-MM-DD, null clears) and `photoPublicId`. The role is the account's own (from its email domain); `role` may be sent as a confirmation and is required on the first save (registration). Faculty fields on a student account, a branch on a faculty account, or a role mismatch are rejected. Returns the updated user |
+| `PUT` | `/profile` | Bearer | Student: `{ fullName, dateOfBirth, departmentId, branchId, gender }` - `dateOfBirth` required since 6 Oct 2026 (may be omitted only when one is already stored; students registered before then get `needsDateOfBirth: true` on `/auth/me` and are prompted, not blocked) (`branchId` required when the department has branches, refused when it has none). Faculty: `{ fullName, namePrefix, departmentId, designation, gender }`. Faculty: optional `dateOfBirth` (YYYY-MM-DD, null clears). Both: optional `bio` (up to 200 characters; `""` clears, omitted keeps) and `photoPublicId`. The role is the account's own (from its email domain); `role` may be sent as a confirmation and is required on the first save (registration). Faculty fields on a student account, a branch on a faculty account, or a role mismatch are rejected. Returns the updated user |
 | `POST` | `/photo-upload` | Bearer | A signed, single-use ticket to upload one photo straight to Cloudinary. **503** until the `CLOUDINARY_*` variables are set |
 
 Profile photo flow: ticket -> the app uploads to Cloudinary -> `PUT /profile` with the
@@ -115,7 +121,22 @@ Profile photo flow: ticket -> the app uploads to Cloudinary -> `PUT /profile` wi
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `GET` | `/search?q=&limit=` | Bearer | Verified, active members by name, then department/university. Min 2 chars, max 25 results, caller excluded, no emails |
-| `GET` | `/:id` | Bearer | Public profile (never email, date of birth or gender) + `relationship` (`self`, `conversation`, `request_sent`, `request_received`, `request_declined`, `none`) + `canMessage` |
+| `GET` | `/:id` | Bearer | Public profile (never email, date of birth or gender) + `relationship` (`self`, `conversation`, `request_sent`, `request_received`, `request_declined`, `none`) + `canMessage`, and `connection` (`self`, `none`, `outgoing`, `incoming`, `connected`, `unavailable`), `canConnect`, `connectionCount { count, capped }` (exact up to 99, then `100` + `capped: true`) and `mutualConnections { count, preview[≤3] }` |
+| `GET` | `/:id/mutual-connections?limit=` | Bearer | `{ count, users }` - only the intersection of the caller's and that member's connections. No route returns anyone's full list |
+
+### Connections — `/api/v1/connections`
+
+One row per pair (unique pair key), so a duplicate request in either direction cannot exist. Connecting does not
+open a chat - the first message still goes through a message request.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `POST` | `/` | Bearer + verified | `{ userId }`. `outcome`: `request_sent` (201), `request_pending`, `connected` (they had asked you - accepted on the spot), `already_connected`. **409** `details.reason = "cooldown"` within 72 h of the same person rejecting you |
+| `POST` | `/:id/accept` | Bearer (receiver) | 404 to anyone else, 409 if already answered |
+| `POST` | `/:id/reject` | Bearer (receiver) | Starts the requester's 72-hour cooldown. The requester is not notified; their state becomes the neutral `unavailable` |
+| `DELETE` | `/:id` | Bearer (member) | The requester cancels a pending request, or either member removes a connection. The receiver of a pending request answers it instead (409) |
+| `GET` | `/requests` | Bearer | Requests waiting for the caller's answer |
+| `GET` | `/summary` | Bearer | `{ connectionCount { count, capped }, pendingIncoming }` |
 
 ### Chat — `/api/v1/conversations`
 
@@ -148,15 +169,16 @@ audience in the same transaction as the post; `(recipient, type, post)` is uniqu
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| `GET` | `/` | Bearer | Caller's notifications, newest first, keyset-paginated: actor, post id/title/excerpt, audience, `createdAt`, `readAt` |
-| `GET` | `/unread-count` | Bearer | `{ count }` |
+| `GET` | `/?scope=legacy\|all` | Bearer | Caller's notifications, newest first, keyset-paginated: actor, post id/title/excerpt/audience (`null` for connection rows), `connection`, `createdAt`, `readAt`. Without `scope=all` only `ANNOUNCEMENT` / `JOIN_REQUEST` / `JOIN_ACCEPTED` rows are returned - what installed builds from before 6 Oct 2026 can render. `all` adds `CONNECTION_REQUEST`, `CONNECTION_ACCEPTED`, `POST_LIKED`, `TEAM_FULL`, `POST_EXPIRING` and `POST_EXPIRED` (the last one outlives its post) |
+| `GET` | `/unread-count?scope=` | Bearer | `{ count }`, same scope rule |
 | `POST` | `/read` | Bearer | Marks all of the caller's notifications read |
 
 ### Realtime — `ws://<host>/api/v1/realtime`
 
 A WebSocket on the API server itself. The first frame must be `{ "type": "auth", "token": "<access token>" }`;
 the server answers `{ "type": "ready" }`, then pushes `message.created`, `conversation.updated`,
-`conversation.removed`, `request.created`, `request.updated` and `notification.created` to the users they concern. The socket closes
+`conversation.removed`, `request.created`, `request.updated`, `notification.created`, `connection.updated` and `post.created`
+(a connection posted - sent only to the author's connections, never for confessions) to the users they concern. The socket closes
 with code **4001** when the token is invalid or expires - refresh and reconnect. It is receive-only: every
 write goes through REST. Delivery is in-process, so it assumes a **single API instance** (see Progress.md).
 
