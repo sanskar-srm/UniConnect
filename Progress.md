@@ -18,7 +18,15 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 6 October 2026 (phase 16, branch `jitter-fixed`: **connections** (Connect / Request
+> Last updated: 13 October 2026 (phase 18: **notifications for everything** - Activity rows + pushes for
+> comments, discussion replies, up-ranks, poll votes / quiz answers, meetup joins, declined join requests,
+> members leaving a team and admin removal; pushes for accepted message requests and new groups; a Comments
+> category; `scope=everything`; migration `20261013120000_notify_everything`). Earlier the same day (phase 17: **legal & privacy** - Privacy Policy, Terms, Data We Collect &
+> Why, IP & Legal Notice in one `LegalDocumentScreen`; consent at sign-in + a consent gate with versioned
+> records; minimum age raised to **18**; **account deletion requests** with re-authentication and an admin
+> API; **push notifications** (expo-notifications + Expo push service, per-category preferences);
+> `LEGAL_AUDIT.md`; migration `20261013000000_legal_privacy_push`. **Needs a native rebuild** for push - see
+> phase 17). Previously 6 October 2026 (phase 16, branch `jitter-fixed`: **connections** (Connect / Request
 > sent / Connected, 72-hour cooldown after a rejection, capped counts, mutual connections, feed badge,
 > Connections filter, pinned new posts), **post expiry** (events, polls / quizzes, full teams - a
 > database-driven sweeper), like notifications, Hackathon -> Host / Find Teammate, a date-time
@@ -101,7 +109,7 @@ C:\Projects\AppDev\oxiq\
 | Registration (Welcome -> email -> code -> Student / Faculty form) | **Working** — verified by `smoke:features` and in the web build |
 | Likes, upranks, ranked feed, feed filter | **Working** — persisted, race-safe, server-side filtering and ranking |
 | Polls and MCQ quizzes | **Working** — one vote / one attempt enforced by the database; quiz answers never sent early |
-| Faculty announcements + Activity notifications | **Working** — in-app and live over the socket; **no push notifications** |
+| Faculty announcements + Activity notifications | **Working** — in-app and live over the socket; push notifications since phase 17 (device test pending) |
 | Keyboard handling (all screens) | **Rewritten, type-checked, bundles — not yet tried on a physical device** (web has no software keyboard) |
 | Auth: JWT access + refresh rotation | **Working, with reuse detection** |
 | Auth: Google OAuth | **Built, disabled by feature flag** — needs client IDs |
@@ -119,6 +127,7 @@ C:\Projects\AppDev\oxiq\
 | Mock data in the mobile app | **Fully removed** (the last piece, `SAMPLE_CHATS`, removed 22 Sep) |
 | Backend automated smoke suites | **170/170** (`npm run smoke:features`) + **37/37** (`npm run smoke`) + **102/102** (`npm run smoke:chat`) + **75/75** (`npm run smoke:profile`, uploads off; 50/50 with uploads on) |
 | Implementation report | **Not written yet** — see Next steps |
+| Working.pdf | **Updated 13 Oct 2026** - Addendum A (pages 35-41) covers phases 16b-18 |
 | UI redesign (phase 12, branch `ui-redesign`) | **Built; type-checked, Android bundle builds, signed-in screens checked in the web build (light + dark). Not yet run on a device - the branch adds native modules and needs `expo prebuild` + a rebuild first** |
 | Dark mode | **Built (phase 12)** - follows the system setting; every colour comes from `theme/tokens.ts` |
 | Admin (phase 13) | **Built** - one hardcoded admin (`Backend/src/config/admin.ts`), golden identity, removes any post as a "Deleted by Admin" tombstone. API verified (`smoke:admin-chat` 21/21); the admin path itself not yet exercised by signing in as the admin |
@@ -128,6 +137,11 @@ C:\Projects\AppDev\oxiq\
 | Connections (phase 16) | **Built** - request / accept / reject (72 h cooldown) / cancel / remove, capped counts, mutuals, feed badge, Connections filter, pinned new posts. `smoke:connections` 153/153; checked in the web build; not on a device |
 | Post expiry (phase 16) | **Built** - meetups (30 min after start), polls / quizzes (author-chosen close + 1 h), full teams (1 h, cancelled when a member leaves); sweeper in the API process. Verified by `smoke:connections`; **production needs the migration deployed** |
 | Profile changes (phase 16) | **Built** - graduation year dropped, date of birth required for students (existing ones prompted), bio |
+| Legal documents + consent (phase 17) | **Built** - 4 documents from `content/legal/` (placeholders unfilled - see `LEGAL_AUDIT.md`), sign-in checkbox, consent gate, `user_consents`. Verified by `smoke:privacy` and in the web build |
+| Account deletion requests (phase 17) | **Built** - in-app flow + admin API (`/admin/deletion-requests`). Erasure itself is **manual** (no hard delete by design). `smoke:privacy` 67/67 |
+| Push notifications (phase 17) | **Built, not yet on a device** - needs a rebuild + FCM / APNs credentials in EAS. Server side verified against a push stand-in |
+| Minimum age (phase 17) | **18** (was 15), client + server; decision to confirm |
+| Notifications for everything (phase 18) | **Built** - every interaction on your posts, teams, meetups and chats notifies (Activity + push, 7 categories). `smoke:privacy` 95/95; push on a device still pending |
 
 ### Proof the whole stack works
 
@@ -1070,7 +1084,8 @@ Branch `ui-redesign`, which is now also `main` on GitHub (`sanskar-srm/UniConnec
   `app.json`). New `eas.json`: `preview` (internal APK for testers), `production` (AAB, auto-increment).
   Both bake in the Railway API URL, because EAS uploads skip the gitignored `.env`.
   Build a test APK with `npx eas build -p android --profile preview`. Android package
-  `com.sanskar0810.SRM_SocialNetwork` cannot change after the first Play Store upload.
+  `com.sanskar0810.SRM_SocialNetwork` cannot change after the first Play Store upload. **Renamed on 13 Oct 2026 to
+  `com.sanskar0810.uniconnect`** (before any store upload) - see phase 18b.
 
 #### OTP email delivery
 
@@ -1465,7 +1480,323 @@ Not committed. Suggested split: (1) migration + backend + suites, (2) mobile. Us
 `SRM_SocialNetwork/app.json` and the three `uniconnect-icon-*.png` files were already modified /
 untracked before this phase and are not part of it.
 
+### Phase 16b - API start-up checks (7 October 2026, uncommitted)
+
+Owner's change, recorded here so it is not lost (it was only in the project log book). `Backend/src/index.ts`
+now starts in four logged steps: `[1/4]` a real database round trip (`connectDatabase()` in `db/prisma.ts`
+runs `SELECT 1` and names the host when it fails - `$connect()` alone opens nothing with a driver adapter),
+`[2/4]` a Cloudinary Admin API ping (`pingCloudinary()` in `lib/cloudinary.ts`; a failure only warns, uploads
+are optional), `[3/4]` "Server started successfully", `[4/4]` a call to its own `/health`. A port already in
+use now exits with a clear message. Side effect fixed in phase 17: the self-hosting smoke suites waited for
+the old "listening" log line and would have timed out; they now accept "Server started" too. Not committed.
+
+### Phase 17 - Legal & privacy, account deletion requests, push notifications (13 October 2026)
+
+Branch `main` (on top of `2742f80`). Backend, database and mobile. **Adds a native module**
+(`expo-notifications`) - push needs `expo prebuild` + a rebuild. A build without it still runs: `lib/push.ts`
+loads the package lazily and reports push as unavailable (a top-level import crashed the old dev client with
+"Cannot read property 'ErrorBoundary' of undefined" on every route - fixed). Uncommitted user edits that were already in the tree (`Backend/src/index.ts` start-up logging,
+`db/prisma.ts`, `lib/cloudinary.ts`, `Working.pdf`, the log-book files) were left as they were; phase 17
+adds three lines to `index.ts` (push dispatch + retention sweeper).
+
+#### What was built
+
+- **Legal documents** - one reusable `components/LegalDocumentScreen.tsx` (title, version, last-updated
+  date, summary, table of contents that jumps to and opens a section, collapse / expand all, collapsible
+  sections, data-item cards, package lists, unfilled `[PLACEHOLDER]`s highlighted, light + dark,
+  accessibility roles / states) behind one route `app/legal/[doc].tsx`: `privacy`, `terms`, `data`
+  (Data We Collect & Why) and `legal-notice` (IP, usage restrictions, infringement reporting, disclaimers,
+  open-source attributions). Content is data in `content/legal/` (`entity.ts` holds the placeholders,
+  versions, minimum age; `dataInventory.ts` is the audited list of every piece of personal data and feeds
+  both the Data screen and the Privacy Policy; `openSourceLicenses.ts` is generated by
+  `scripts/generate-licenses.js`). The documents are readable signed out, during the consent gate and in
+  registration.
+- **Consent** - sign-in screen checkbox ("I am 18 or older and agree to the Terms & Conditions and Privacy
+  Policy", links to both, unticked by default, also gates Google sign-in). The accepted versions travel with
+  the OTP verify and are recorded server-side (`user_consents`: versions, age confirmation, source, IP,
+  user-agent, time; append-only by trigger). `/auth/me` carries `consent { required, current, accepted }`;
+  the root navigator holds any account with `required` on `app/consent.tsx` (all accounts created before
+  today, older builds, and everyone after a version bump). Signed-out / setup / consent states can all open
+  the documents.
+- **Minimum age 18** (was 15) on both sides (`MINIMUM_AGE_YEARS`), because India's DPDP Act needs verifiable
+  parental consent for under-18s. 0 dev accounts are under 18. **Decision to confirm.**
+- **Account deletion requests** - Settings -> Account -> Delete my account: what is deleted vs. kept and why
+  -> emailed re-authentication code (`OtpPurpose.REAUTH`, refused by the sign-in endpoint) -> optional reason
+  -> final confirmation -> `deletion_requests` row (PENDING). One open request per user (database-enforced),
+  status shown in the app and in Settings ("Pending"), cancel while pending, acknowledgement email (every
+  email provider gained a generic `sendEmail`). Nothing is hard-deleted.
+- **Admin API for the deletion dashboard** (`/admin/deletion-requests`, admins = `config/admin.ts`, others
+  404): list (filter by status, oldest first, cursor), get, `approve`, `reject` (note required, shown to the
+  user), `complete` (deactivates the account, revokes sessions, removes push tokens). Transitions are
+  conditional updates, so two admins cannot both succeed.
+- **Push notifications** - `expo-notifications` + Expo's push service (FCM / APNs behind it).
+  - App: `lib/push.ts` (permission states incl. permanently denied, Android channels `messages` /
+    `announcements` / `activity` created before the Android 13 prompt, Expo push token -> server, token
+    rotation, foreground handler that hides banners for the chat on screen, tap routing, badge) and
+    `context/PushContext.tsx` (registers on launch when allowed, token listener, refreshes Activity on
+    receipt, routes taps incl. the one that launched the app, badge = unread Activity). Permission is
+    **never asked on first launch**: an explainer card on the Activity tab ("Turn on" / "Not now") and
+    Settings -> Notifications ask for it. Sign-out removes the device token first.
+  - `app/notification-settings.tsx`: permission card (on / turn on / open phone settings when blocked /
+    unavailable on web), six per-category switches saved server-side (messages, announcements,
+    connections, likes, teams, post reminders), "Send a test notification".
+  - Server: `services/push.service.ts` derives every push from the realtime events the services already
+    publish (`onPublish` hook in `realtime/hub.ts`): `notification.created` (by type -> category),
+    `message.created` ("Sent you a message" - **never the text**), `request.created`. Respects preferences,
+    batches 100 per call, deletes tokens Expo reports as `DeviceNotRegistered`. Logout-all removes all tokens.
+- **Retention sweeper** (`services/retention.service.ts`, hourly): OTP codes deleted after 24 h, session
+  rows 30 days after expiry - so the retention the Privacy Policy states is real.
+- **Settings** rewritten around real data: the two fake notification toggles (local state, never saved) and
+  the dead "Campus Domain Verification" row are gone; sections Notifications, Legal & Privacy, Account
+  (Delete my account); sign-out now works on web too (`confirmAction`).
+- **About** no longer claims peer moderation, RLS-guarded discussions or `.edu` domains; shows
+  `[COMPANY_LEGAL_NAME]` and links to the legal notice. Activity's "push not built" notice updated.
+- `LEGAL_AUDIT.md` (repo root): data vs. disclosure, SDKs, permissions, consent gaps, deletion compliance,
+  Play Data safety and Apple App Privacy answers, placeholders, risks ranked High / Medium / Low.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Where consent is recorded | At OTP verify (the first moment the user is identified), from the sign-in checkbox; never fails the sign-in (a stale version just leaves `required` on) | The code is already spent by then; the gate catches anything not recorded |
+| Version source of truth | `Backend/src/config/legal.ts`; the app's `content/legal/entity.ts` must match; the server refuses any other version (409) | An old build can never record consent to text it did not show; the consent screen tells an outdated app to update |
+| Re-authentication | Emailed one-time code with its own purpose; only the newest REAUTH code counts; sign-in codes untouched | The app has no passwords; the inbox is the identity |
+| One open request | `pendingKey` = userId while PENDING (UNIQUE) + CHECK tying it to status; service also refuses while APPROVED | Same Prisma-expressible pattern as `pairKey`; holds under races (tested) |
+| Deletion record after erasure | `deletion_requests.userId` is SET NULL with an email snapshot | Evidence that the request was honoured outlives the account |
+| What `complete` does | Deactivate + revoke sessions + remove push tokens; **no** data erasure | Brief: no hard deletes; erasure is an operator step (`LEGAL_AUDIT.md` R3) |
+| Push transport | Expo push service, Expo push tokens | Project is Expo/CNG; no Firebase SDK in the app; FCM / APNs credentials live in EAS |
+| Where pushes come from | Realtime events via `onPublish` | One integration point; a push can only describe a committed write |
+| Push content | Titles like "New message request", "Dr. X: <announcement title>"; never message text, emails or confession authors | Push text passes through Expo / Google / Apple and sits on lock screens |
+| Preferences | `notification_preferences` row, no row = all on; checked server-side before sending | Respected on every device; Activity unaffected |
+| Badge | Unread Activity count, set by the app | Exact without per-recipient server counts |
+
+#### Database - migration `20261013000000_legal_privacy_push`
+
+Enums `DeletionRequestStatus`, `ConsentSource`, `PushPlatform`; `OtpPurpose` + `REAUTH`. Tables
+`user_consents` (append-only trigger, versions CHECK), `deletion_requests` (pending-key, reason <= 500,
+notes <= 1000, cancelled / processed CHECKs, FKs SET NULL), `push_tokens` (token UNIQUE + length CHECK),
+`notification_preferences`. RLS enabled + forced on all four, grants revoked; `prisma/rls.sql` updated.
+Dry-run with its rollback in `BEGIN ... ROLLBACK`, applied `--whole`, recorded, drift empty.
+**Rollback:** `node scripts/apply-sql.cjs prisma/migrations/20261013000000_legal_privacy_push/rollback.sql --whole`
+(export `deletion_requests` first), delete its `_prisma_migrations` row, revert `schema.prisma`,
+`npm run prisma:generate`.
+
+#### API
+
+| Endpoint | Contract |
+|---|---|
+| `POST /auth/otp/verify`, `POST /auth/google` | + optional `consent { termsVersion, privacyVersion, ageConfirmed }` |
+| `GET /auth/me` | + `consent { required, current, accepted }` (also on every own-user payload) |
+| `GET /auth/config` | + `legal { termsVersion, privacyVersion, minimumAge }` |
+| `GET` / `POST /users/me/consent` | Status + history / accept current versions (409 stale, 400 no age) -> `{ user }` |
+| `GET /users/me/deletion-request` | Latest request or null |
+| `POST /users/me/deletion-request/code` | Email a REAUTH code (409 if a request is open; cooldown) |
+| `POST /users/me/deletion-request` `{ code, reason? }` | 201 PENDING; 409 open request; 400 bad code |
+| `DELETE /users/me/deletion-request` | Cancel while PENDING (404 otherwise) |
+| `PUT` / `DELETE /users/me/push-tokens` | Register `{ token, platform, appVersion? }` / remove `{ token }` (own only) |
+| `GET` / `PUT /users/me/notification-preferences` | Six booleans; PUT is partial |
+| `POST /users/me/push/test` | Push to the caller's devices (409 `no_device`) |
+| `GET /admin/deletion-requests[/:id]`, `POST /admin/deletion-requests/:id/{approve,reject,complete}` | Admin only (404 otherwise) |
+
+New limiters (per user): `pushLimiter`, `pushTestLimiter`, `deletionRequestLimiter`, `consentLimiter`.
+
+#### Files
+
+- Backend new: `prisma/migrations/20261013000000_legal_privacy_push/{migration,rollback}.sql`,
+  `src/config/legal.ts`, `src/services/{consent,deletion,push,retention}.service.ts`,
+  `src/routes/{privacy,admin}.routes.ts`, `src/schemas/privacy.schema.ts`,
+  `scripts/privacy-smoke-test.ts` (`npm run smoke:privacy`), generated models.
+- Backend changed: `schema.prisma`, `rls.sql`, `src/index.ts` (+3 lines), `config/env.ts`,
+  `realtime/hub.ts` (`onPublish`), `lib/serializers.ts` (`consent`), `services/auth.service.ts`,
+  `services/profile.service.ts` (include consent), `schemas/{auth,profile}.schema.ts` (18+),
+  `routes/{auth,index}.routes.ts`, `middleware/rateLimit.ts`, `services/email/*` (generic `sendEmail`,
+  REAUTH wording, deletion email), `scripts/clean-test-data.cjs` (deletion requests),
+  the four self-hosting suites (start-up probe also matches the new "Server started" log line),
+  `package.json`, `.env.example`.
+- Mobile new: `content/legal/{types,entity,dataInventory,privacyPolicy,terms,dataCollection,legalNotice,openSourceLicenses,index}.ts`,
+  `components/{LegalDocumentScreen,ConsentCheckbox}.tsx`, `app/legal/[doc].tsx`, `app/consent.tsx`,
+  `app/delete-account.tsx`, `app/notification-settings.tsx`, `lib/push.ts`, `context/PushContext.tsx`,
+  `scripts/generate-licenses.js`, `assets/images/notification-icon.png` (96 px white glyph).
+- Mobile changed: `app/_layout.tsx` (consent gate, legal routes, `PushProvider`), `app/settings.tsx`,
+  `app/about.tsx`, `app/(auth)/{sign-in,verify}.tsx`, `app/(tabs)/notifications.tsx` (explainer card),
+  `app/chat/[id].tsx` (active chat), `components/GoogleSignInButton.tsx`, `context/AuthContext.tsx`,
+  `hooks/useNotifications.ts`, `lib/{api,queryClient,profileValidation}.ts`, `types/index.ts`,
+  `app.json` (notifications plugin, `POST_NOTIFICATIONS`, blocked `SYSTEM_ALERT_WINDOW` / biometric /
+  camera / mic, photo-library purpose string), `package.json` (`expo-notifications`).
+- Root: `LEGAL_AUDIT.md`.
+
+#### Verification actually performed
+
+- `npm run smoke:privacy`: **67/67** (own API on :4600 + a local stand-in for Expo's push API on :4699) -
+  consent recorded / not recorded / not duplicated / stale 409 / no-age 400 / append-only by raw SQL; 17-year
+  DOB refused, 18 accepted; deletion: code to own email, REAUTH code refused by sign-in, wrong code, 201,
+  duplicate 409, no new code while open, raw-SQL second pending and pending-without-key refused, invisible
+  to others, acknowledgement email dispatched, cancel / cancel twice 404, nothing hard-deleted, 3 racing
+  submissions -> 1; admin: non-admin 404, list, reject needs a note, complete-from-pending 409, 3 racing
+  approvals -> 1, cannot cancel once approved, complete deactivates + revokes + removes tokens, /auth/me 403,
+  row kept, double complete 409; push: token validation, defaults, test push with / without device, like ->
+  push to the post, likes off -> none, message request -> push without the message text, token moves between
+  accounts, others cannot remove it, sign-out removes it, DeviceNotRegistered deletes it, logout-all clears all.
+- Regression, all green: `smoke` **37/37**, `smoke:chat` **102/102**, `smoke:admin-chat` **29/29**
+  (against :4500), `smoke:features` **171/171**, `smoke:sections` **112/112**, `smoke:connections` **153/153**, `smoke:profile` **50/50** (own instances, `DB_POOL_MAX=2`), `smoke:privacy` **67/67** again; `npm run db:clean-test` afterwards (real data unchanged: 10 users, 11 posts).
+- `tsc --noEmit` clean in both projects; `npx expo export --platform android` bundles (7.6 MB Hermes);
+  `expo config --type prebuild` resolves the new plugin and permissions.
+- Web build (390x844, light + dark) against :4500 with a throwaway account: sign-in refuses to send a code
+  without the box (error shown), the box toggles; Terms opens **signed out** from the checkbox link; contents
+  list, collapse (`aria-expanded`), placeholder highlight; sign-up records a `SIGNUP` consent and goes to
+  registration; with the consent row removed the app lands on the consent gate, which opens the Data screen,
+  refuses an unticked accept and then accepts -> Home; Settings shows Notifications "Unavailable" (web), the
+  four documents and Delete my account; Notifications screen: web notice, 6 switches, Likes off persisted
+  across reload; deletion: 4 steps, dev code, reason chip, submit -> "Deletion requested" + server PENDING,
+  cancel -> CANCELLED; Data screen in dark mode (25 data items); Legal Notice open-source section collapsed
+  by default and expands. Found and fixed: duplicate switch roles in the preference rows; `aria-checked` /
+  `aria-expanded` missing on web.
+- **Not verified:** anything push-related on a device (needs the rebuild and FCM / APNs credentials); the
+  table-of-contents jump scroll (the hidden pane runs no `requestAnimationFrame` / `ResizeObserver`, so
+  RN-web's `onLayout` never fires there - confirmed with a probe); iOS entirely.
+
+#### Manual setup required (owner)
+
+1. **Expo / EAS project** `@sanskar0810/UniConnect` (projectId already in `app.json`).
+2. **Android (FCM):** Firebase console -> create a project -> add an Android app with package
+   `com.sanskar0810.uniconnect` -> download **`google-services.json`** into `SRM_SocialNetwork/` and add
+   `"googleServicesFile": "./google-services.json"` under `expo.android` in `app.json` (**required**: the app gets its
+   push token through Firebase; without it token registration fails - corrected 13 Oct, an earlier note said it was not
+   needed). The file is not a secret and may be committed (EAS builds only upload tracked files). Then Firebase ->
+   Project settings -> Service accounts -> Generate new private key, and upload that JSON with `npx eas credentials`
+   (Android -> Google Service Account -> FCM V1) - this one **is** a secret: never commit it.
+3. **iOS (APNs):** Apple Developer account -> create an APNs key (.p8) -> `eas credentials` (iOS -> Push
+   Notifications) or let `eas build` create it. `GoogleService-Info.plist` is not needed. Set an
+   `ios.bundleIdentifier` in `app.json` before the first iOS build.
+4. **Expo push security (recommended):** EAS dashboard -> project -> Push -> enable enhanced security, then set
+   `EXPO_ACCESS_TOKEN` on Railway (secret; never commit).
+5. **Rebuild:** `subst W: <repo>\SRM_SocialNetwork`, `cd W:\`, `npx expo prebuild -p android`, `npx expo run:android`
+   (or `npx eas build -p android --profile preview`). Push does **not** work in Expo Go (Android, SDK 53+),
+   on the web, or on an iOS simulator without APNs; use a dev/release build on a real phone.
+6. **Test push:** sign in on the phone, allow notifications from Activity -> Turn on, then Settings ->
+   Notifications -> Send a test notification (or `POST /users/me/push/test` with the account's token).
+7. **Legal:** fill `content/legal/entity.ts`, lawyer review, host Privacy / Terms / deletion page, fill the
+   Play Data safety form and Apple App Privacy (answers in `LEGAL_AUDIT.md` section 6).
+
+#### Known issues / follow-ups
+
+- Erasure after `complete` is manual (no script yet) - `LEGAL_AUDIT.md` R3.
+- A session that expires on its own cannot unregister its push token (M3).
+- Every like sends a push (category can be switched off).
+- No report / block (Apple 1.2, IT Rules) - R5. No self-serve data export - M2.
+- `SRM_SocialNetwork/LICENSE` is Expo's template licence - R6.
+- Pre-existing, seen while testing: the Home tab (router anchor) stays mounted behind the signed-out screens on
+  web and polls `/posts` and `/notifications/unread-count` with no session (harmless 401s).
+
+#### Commit
+
+Not committed. Suggested split: (1) migration + backend + suites, (2) mobile (incl. `app.json`,
+`package.json`, lock file), (3) `LEGAL_AUDIT.md` + `Progress.md`. Leave out the files that were already
+modified before this phase (`Backend/src/db/prisma.ts`, `Backend/src/lib/cloudinary.ts`, most of
+`Backend/src/index.ts`, `Working.pdf`, the log-book `.docx` files) unless you mean to commit them too.
+
 ---
+
+### Phase 18 - Notifications for everything (13 October 2026)
+
+On top of phase 17, same day. Backend, database, mobile; no new native module.
+
+#### What notifies now
+
+| Event | Activity row (type) | Push | Category |
+|---|---|---|---|
+| Someone comments on your post | `POST_COMMENTED` (one row per post, latest commenter) | "X commented on ..." | Comments |
+| Someone comments after you on a post | `DISCUSSION_REPLY` (to earlier commenters, newest 100) | "X also commented ..." | Comments |
+| Up-rank on your post | `POST_UPRANKED` | yes | Likes & reactions |
+| Vote on your poll / answer to your quiz | `POLL_VOTED` | "voted on" / "answered" | Likes & reactions |
+| "I'm in" on your meetup | `MEETUP_JOINED` | yes | Teams, hackathons & meetups |
+| Your join request declined | `JOIN_DECLINED` | yes | Teams, hackathons & meetups |
+| An accepted member leaves your team | `TEAM_MEMBER_LEFT` | yes | Teams, hackathons & meetups |
+| An admin removes your post | `POST_REMOVED` (no actor) | yes | Post updates |
+| Your message request accepted | - (Chats shows it) | opens the new chat | Messages |
+| Someone puts you in a group | - (Chats shows it) | opens the group | Messages |
+| Already covered before | announcements, join requests / acceptances, team full, connections, likes, post expiry, messages, message requests | | |
+
+Deliberately still silent: rejected connection / message requests (the neutral "unavailable" rule from phase 16),
+your own actions, deleted messages / chats, and mentions (not built).
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Row model | Same `(recipient, type, post)` unique key as likes: a repeat refreshes the row (new actor, unread, to the top) | No flood of rows on a busy post; an existing, proven pattern |
+| Confessions | `actorId` is always NULL on confession rows (both "X commented on your confession" and "the author replied"), and pushes say "Someone" | A row must never unmask a commenter or the author; checked in the database by the suite |
+| Who gets discussion replies | Everyone who commented before, except the new commenter and the post author (who gets `POST_COMMENTED`), active accounts, newest 100 | Bounded fan-out, one set-based `INSERT ... SELECT ... ON CONFLICT ... RETURNING` |
+| Old installed builds | New `scope=everything`; `scope=all` is now an explicit list of the connections-era types | Builds from 6 Oct 2026 send `scope=all` and would word an unknown kind as "posted an announcement" |
+| "Added to a group" | New realtime event `conversation.added` sent only to the new members; old clients ignore unknown events | `conversation.updated` goes to everyone in the group and cannot tell who is new |
+| Admin named? | No - `POST_REMOVED` has no actor | Removal is a platform action, not a person's |
+
+#### Changes
+
+- Migration `20261013120000_notify_everything` (8 enum values, `notification_preferences.comments`; dry-run free -
+  additive; applied `--whole`, recorded, drift empty; `rollback.sql` in the folder). `DATABASE.md` updated.
+- Backend: `post.service.ts` (`notifyAuthor`, `notifyDiscussion`; comments, upranks, votes, answers, meetup joins,
+  declines, members leaving, admin removal), `push.service.ts` (wording for every type, `comments` category,
+  accepted requests, new groups), `notification.service.ts` + `routes/notification.routes.ts` (`everything` scope),
+  `realtime/hub.ts` + `chat.service.ts` (`conversation.added`), `schemas/privacy.schema.ts`,
+  `scripts/privacy-smoke-test.ts` (+28 checks).
+- Mobile: `types/index.ts`, `lib/api.ts` (`scope=everything`), `app/(tabs)/notifications.tsx` (icon, wording and
+  "Someone" for each new kind; Activity footer no longer says comment notifications are missing),
+  `app/notification-settings.tsx` (7 categories, clearer labels), `content/legal/dataInventory.ts` and
+  `privacyPolicy.ts` (notification categories listed).
+
+#### Verification actually performed
+
+- `npm run smoke:privacy` **95/95** (67 + 28 new): author + earlier commenters notified, one refreshed row per post,
+  no self-notification, author's own comment reaches the others, `scope=all` / `legacy` / unread counts hide the new
+  kinds, comments switched off -> no push, upranks, poll vote, quiz answer (quiz wording), meetup join (idempotent),
+  declined request (+ push), member leaving, confession rows and pushes name nobody (also no `actorId` in the
+  database), admin removal row without actor, accepted message request push opens the chat, group creation pushes
+  the new members.
+- Regression: `smoke` 37/37, `smoke:chat` 102/102, `smoke:admin-chat` 29/29, `smoke:features` 171/171,
+  `smoke:sections` 112/112, `smoke:connections` 153/153, `smoke:profile` 50/50; `db:clean-test` afterwards (10 users,
+  11 posts - unchanged).
+- `tsc --noEmit` clean in both projects.
+- **Not verified:** the new Activity rows and settings screen were not opened in the web build this time; push
+  delivery on a device (as phase 17).
+
+#### Documentation
+
+`Working.pdf` gained **Addendum A** (pages 35-41, 13 October 2026; cover revision lines updated): what changed since
+9 October, legal / consent / 18+, account deletion, how push notifications work end to end (pipeline, app states),
+exactly what each notification and the lock screen show, data model / API / security additions, status. The
+original ReportLab build script was not in the repository, so pages 1-34 were left as they were and the addendum
+was generated separately in the same style and appended. The project log book has rows 13-19.
+
+#### Deploy note
+
+Railway must run `npx prisma migrate deploy` (now two migrations: `20261013000000_legal_privacy_push` and
+`20261013120000_notify_everything`) before the new app build ships.
+
+---
+
+### Phase 18b - App identity renamed to UniConnect (13 October 2026)
+
+Owner's decision: every app identifier now says UniConnect; the **folder** `SRM_SocialNetwork/` keeps its name
+(paths in this file are unchanged).
+
+| Identifier | Before | Now |
+|---|---|---|
+| Android package / applicationId / namespace | `com.sanskar0810.SRM_SocialNetwork` | `com.sanskar0810.uniconnect` |
+| iOS bundle identifier | (not set) | `com.sanskar0810.uniconnect` |
+| Deep-link scheme | `srmsocialnetwork://` | `uniconnect://` |
+| npm package name (`package.json`, lock file) | `srm_socialnetwork` | `uniconnect` |
+| Native project name (`android/settings.gradle`) | `SRM_SocialNetwork` | `UniConnect` |
+| Display name, EAS slug / projectId | `UniConnect`, unchanged | unchanged |
+
+`android/` was regenerated with `npx expo prebuild -p android --clean` (it held only template defaults and the debug
+keystore); the result was checked: new applicationId, `uniconnect` scheme, notification permission and icon,
+blocked permissions, `edgeToEdgeEnabled=true`.
+
+Consequences: on a phone the renamed build is a **different app** - uninstall the old `SRM_SocialNetwork` build (its
+sign-in does not carry over). EAS creates a new Android keystore for the new package on the next build (nothing was
+on the Play Store). Register **`com.sanskar0810.uniconnect`** in Firebase (`google-services.json`) and, if Google
+sign-in is enabled later, in the Google Cloud OAuth client and with the `uniconnect` redirect scheme.
 
 ## 5. Backend file inventory
 
@@ -1834,6 +2165,8 @@ Names only — never commit real values. `Backend/.env.example` and
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (all three or none),
 `CLOUDINARY_AVATAR_FOLDER`, `PROFILE_PHOTO_MAX_BYTES`. (`CLOUDINARY_API_BASE_URL` exists only so
 the test suite can point a second instance at a local stand-in; leave it unset.)
+Phase 17: `PUSH_NOTIFICATIONS_ENABLED` (default `true`), `EXPO_ACCESS_TOKEN` (secret; only when Expo
+push "enhanced security" is on), `EXPO_PUSH_API_URL` (tests only - leave unset).
 
 **SRM_SocialNetwork/.env** — all optional: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_PREFIX`,
 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`,
@@ -1864,7 +2197,7 @@ The app auto-detects the API host from Metro, so a physical phone on the same Wi
 without configuration. The sign-in screen prints the resolved API URL. If the phone cannot
 reach the API, it is Windows Firewall on port 4000, not the app.
 
-Verification commands: `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile`,
+Verification commands: `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile`, `npm run smoke:privacy` (phase 17, own instance),
 `npm run smoke:features` and `npm run smoke:sections` (the last two start their own instance;
 add `DB_POOL_MAX=2` when the Supabase pooler is busy)
 (backend, server must be running; `smoke:profile` also starts its own second instance on port
@@ -1883,9 +2216,8 @@ Do not assume these exist; do not fake them in the UI.
 **Since phase 11 these DO exist:** photo posts (UniLife only, 1:1 / 4:5), meetups, anonymous
 confessions, teammate and hackathon join requests, the UniLearn department filter.
 
-**No endpoint, and intentionally absent from the UI:** saves/bookmarks, push notifications
-(Activity notifications exist for announcements, in-app only - nothing reaches a closed app,
-including new messages), mentions, notifications for comments (likes notify since phase 16), changing a poll vote or
+**No endpoint, and intentionally absent from the UI:** saves/bookmarks (push notifications exist
+since phase 17), mentions, notifications for comments (likes notify since phase 16), changing a poll vote or
 retaking a quiz, editing posts, full-text search of posts, follows (connections exist since phase 16; there is
 deliberately no way to list anyone's connections),
 blocking users, reporting (deliberately excluded from message requests by the user),
@@ -1902,6 +2234,27 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+00000. **Phase 17 follow-ups (legal, deletion, push).** In order:
+   (a) Deploy: Railway runs `npx prisma migrate deploy` for `20261013000000_legal_privacy_push` and
+   `20261013120000_notify_everything` (phase 18); deploy the
+   API **before** the new app build (the new app needs the consent / deletion / push endpoints; old builds keep
+   working, and their users meet the consent screen after updating).
+   (b) Fill the placeholders in `SRM_SocialNetwork/content/legal/entity.ts` and get the texts reviewed by a
+   lawyer (`LEGAL_AUDIT.md` sections 7 and 8).
+   (c) Host the Privacy Policy, Terms and an account-deletion page on a public website (Play requires the
+   deletion URL; both stores need the policy URL).
+   (d) Push setup (phase 17, "Manual setup required"), rebuild, and test on a real Android 13+ phone and an
+   iPhone: explainer -> permission -> `push_tokens` row -> "Send a test notification"; a message / like /
+   connection request from a second account while the app is foregrounded, backgrounded and killed; each tap
+   opens the right screen; the open chat shows no banner for itself; badge = unread Activity; sign-out
+   removes the token. Also the legal screens' table-of-contents jump.
+   (e) Write the erasure runbook / script and process deletion requests within 30 days (`LEGAL_AUDIT.md` R3);
+   build the admin dashboard on `/admin/deletion-requests`.
+   (f) Decide: 18+ (R4), report / block (R5), gender optional (M1), replace `SRM_SocialNetwork/LICENSE` (R6).
+   (g) Commit (see phase 17, "Commit").
+   (h) Project log book (`Project Log Book Record (1).docx`, repo root, untracked) has entries 13-19 for
+   13 October 2026; keep adding a row per working day.
 
 0000. **Phase 16 follow-ups.** (a) Deploy: make sure Railway's pre-deploy runs `npx prisma migrate deploy`,
    then push - the API must be live before an app build with phase 16 ships (older builds keep working).
@@ -1965,8 +2318,7 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    photo (existing phase-9 rule). If the Student/Faculty forms should be exactly the listed fields,
    drop the photo requirement in `isProfileComplete` and `saveProfile`.
 
-5. **Push notifications** for announcements (and messages): Expo push tokens per device, sent after
-   the notification rows commit. The Activity rows already exist to back them.
+5. ~~Push notifications~~ - built in phase 17 (device test pending, see 00000 (d)).
 
 6. **Faculty email domain** (`SEED_FACULTY_DOMAINS` = `srmuniversity.ac.in`) decides who can post
    announcements now, as well as the Faculty badge. It is confirmed by the phase-10 brief.
@@ -1974,7 +2326,7 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 7. **Google OAuth**: create the Google Cloud OAuth client, set `GOOGLE_CLIENT_IDS` and
    `GOOGLE_AUTH_ENABLED=true` on the server plus `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` in
    the app. The code is finished on both sides; only credentials are missing. Register the
-   redirect URI against the `srmsocialnetwork` scheme.
+   redirect URI against the `uniconnect` scheme (was `srmsocialnetwork` until 13 Oct 2026).
 
 8. **Real OTP email**: set `EMAIL_PROVIDER=resend` and `RESEND_API_KEY`. The provider is
    already written. Then set `OTP_EXPOSE_IN_RESPONSE=false`.
@@ -2051,5 +2403,24 @@ login (this app is OTP + Google only — there is no password field anywhere, by
   intersection with the caller's own) are the only things exposed.
 - **Anything that expires keeps its schedule on the row** (`autoDeleteAt` / `autoDeleteWarnAt`)
   and is acted on by `expiry.service.ts`; never by the client or an in-memory timer.
-- **New notification kinds must stay invisible to old clients** unless they can render them: add
-  them to the `all` scope only (`notification.service.ts`).
+- **New notification kinds must stay invisible to old clients** unless they can render them: since phase 18 a
+  new kind goes into `scope=everything` only (`notification.service.ts`); `all` and `legacy` are frozen lists.
+  Give it wording in the app (`describe()` in `app/(tabs)/notifications.tsx`) and in `push.service.ts`, map it to a
+  push category, and never store an actor on a confession row.
+- **Legal text lives in `SRM_SocialNetwork/content/legal/`, never in screens.** Placeholders are defined once
+  in `entity.ts`. Any new kind of personal data, SDK, permission or third party goes into
+  `dataInventory.ts` (which feeds the Data screen and the Privacy Policy) and `LEGAL_AUDIT.md`.
+- **Changing the Terms or Privacy Policy materially = bump the version in BOTH** `content/legal/entity.ts`
+  and `Backend/src/config/legal.ts`. Every account is then re-prompted; the server refuses other versions.
+- **Pushes are derived from realtime events** (`push.service.ts` subscribes via `onPublish` in
+  `realtime/hub.ts`). To push something new, publish an event after the commit and map it there - never
+  call the push API from a route. Push text never contains message content, emails or a confession's author.
+- **Never ask for notification permission on launch.** Use `usePush().enable()` from an explainer.
+- **Only `lib/push.ts` touches `expo-notifications`, and only through its lazy `require`.** A static import of
+  a native-module package from anything the root layout loads crashes every build that lacks the module.
+- **Deletion requests are never hard-deleted**, and nothing in the deletion flow erases user data
+  automatically - erasure is an explicit operator step.
+- **Minimum age is `MINIMUM_AGE_YEARS`** (`Backend/src/config/legal.ts`, `content/legal/entity.ts`); never a
+  literal.
+- **Regenerate open-source attributions** after any dependency change: `node scripts/generate-licenses.js`
+  in `SRM_SocialNetwork/`.
