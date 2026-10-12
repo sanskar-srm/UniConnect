@@ -5,10 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/UniConnectIcon.png",
-    "scheme": "srmsocialnetwork",
+    "scheme": "uniconnect",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sanskar0810.uniconnect"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,15 @@
         "monochromeImage": "./assets/images/uniconnect-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.sanskar0810.SRM_SocialNetwork"
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
+      "package": "com.sanskar0810.uniconnect"
     },
     "web": {
       "bundler": "metro",
@@ -44,12 +53,20 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "UniConnect needs access to your photos so you can choose a profile picture.",
+          "photosPermission": "UniConnect uses the photo you choose as your profile picture or in a post you share. Only the photo you pick is read.",
           "cameraPermission": false,
           "microphonePermission": false
         }
       ],
       "expo-image",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#D48B55",
+          "defaultChannel": "activity"
+        }
+      ],
       [
         "expo-font",
         {

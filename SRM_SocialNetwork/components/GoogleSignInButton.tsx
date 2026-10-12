@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig } from '../hooks/useMeta';
 import { ApiError } from '../lib/api';
+import type { ConsentInput } from '../types';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -32,7 +33,8 @@ const MISSING_ID_ENV_VAR = Platform.select({
   default: 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
 });
 
-function GoogleAuthButton() {
+/** `consent` is null until the sign-in screen's Terms / Privacy box is ticked. */
+function GoogleAuthButton({ consent }: { consent: ConsentInput | null }) {
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,12 +61,12 @@ function GoogleAuthButton() {
     }
 
     setBusy(true);
-    signInWithGoogle(idToken)
+    signInWithGoogle(idToken, consent ?? undefined)
       .catch((caught) => {
         setError(caught instanceof ApiError ? caught.message : 'Google sign-in failed.');
       })
       .finally(() => setBusy(false));
-  }, [response, signInWithGoogle]);
+  }, [response, signInWithGoogle, consent]);
 
   return (
     <View>
@@ -78,7 +80,7 @@ function GoogleAuthButton() {
         variant="outline"
         size="lg"
         className="bg-card h-12 rounded-xl"
-        disabled={!request}
+        disabled={!request || !consent}
         loading={busy}
         onPress={() => {
           setError(null);
@@ -102,7 +104,7 @@ function GoogleAuthButton() {
  * work is worse than no button, and the server flag is the only source of truth for whether
  * /auth/google will accept a token.
  */
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ consent }: { consent: ConsentInput | null }) {
   const { data: config } = useAuthConfig();
 
   if (!config?.googleAuthEnabled) return null;
@@ -116,5 +118,5 @@ export function GoogleSignInButton() {
     );
   }
 
-  return <GoogleAuthButton />;
+  return <GoogleAuthButton consent={consent} />;
 }

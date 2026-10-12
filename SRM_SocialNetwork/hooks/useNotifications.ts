@@ -29,11 +29,12 @@ export function useNotifications() {
   return { ...query, notifications };
 }
 
-export function useUnreadNotificationCount() {
+export function useUnreadNotificationCount(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.unreadNotifications,
     queryFn: () => api.unreadNotificationCount(),
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
+    enabled: options.enabled ?? true,
   });
 }
 

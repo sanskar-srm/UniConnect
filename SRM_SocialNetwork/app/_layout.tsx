@@ -13,6 +13,7 @@ import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-rean
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toaster } from 'sonner-native';
 import { AuthProvider, useAuth } from '../context/AuthContext';
+import { PushProvider } from '../context/PushContext';
 import { RealtimeProvider } from '../context/RealtimeContext';
 import { useReactQueryAppState } from '../hooks/useReactQueryNative';
 import { queryClient } from '../lib/queryClient';
@@ -43,6 +44,8 @@ function RootNavigator() {
   const segments = useSegments();
   const router = useRouter();
   const profileComplete = user?.profileComplete ?? false;
+  // Servers before 13 Oct 2026 send no consent status; treat that as nothing to ask.
+  const consentRequired = user?.consent?.required ?? false;
   // The animated splash stays over the app until the session is restored, then fades out.
   const [splashDone, setSplashDone] = useState(false);
   const hideSplash = useCallback(() => setSplashDone(true), []);
@@ -52,17 +55,23 @@ function RootNavigator() {
 
     const inAuthGroup = segments[0] === '(auth)';
     const inSetup = segments[0] === 'profile-setup';
+    const inConsent = segments[0] === 'consent';
+    // The legal documents are readable in every state (from sign-in, consent and setup).
+    if (segments[0] === 'legal') return;
 
     if (status === 'signedOut') {
       if (!inAuthGroup) router.replace('/(auth)/welcome');
+    } else if (consentRequired) {
+      // Terms / Privacy not accepted in their current version: nothing else until they are.
+      if (!inConsent) router.replace('/consent');
     } else if (!profileComplete) {
       // Signed in but not registered (new, half-finished, or missing a field its role now
       // requires): the Student / Faculty registration form is the only reachable screen.
       if (!inSetup) router.replace('/profile-setup');
-    } else if (inAuthGroup || inSetup) {
+    } else if (inAuthGroup || inSetup || inConsent) {
       router.replace('/(tabs)');
     }
-  }, [status, profileComplete, segments, router]);
+  }, [status, profileComplete, consentRequired, segments, router]);
 
   // Students registered before date of birth became required are asked once per launch, after
   // the splash - never blocked. The Profile tab keeps a button for it until it is added.
@@ -101,6 +110,10 @@ function RootNavigator() {
             />
             <Stack.Screen name="settings" options={{ animation: 'slide_from_left' }} />
             <Stack.Screen name="about" options={{ animation: 'slide_from_left' }} />
+            <Stack.Screen name="legal/[doc]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="consent" options={{ animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="delete-account" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="notification-settings" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="profile-setup" options={{ animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
@@ -139,22 +152,24 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RealtimeProvider>
-            <SafeAreaProvider>
-              <ThemeProvider>
-                {/* The app is edge-to-edge (safe-area insets are handled per screen), so the
-                    provider must not pad for the system bars itself. */}
-                <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
-                  <BottomSheetModalProvider>
-                    <RootKeyboardAvoidingView>
-                      <RootNavigator />
-                      {/* Dialogs and popovers from components/ui render here, above every screen. */}
-                      <PortalHost />
-                      <AppToaster />
-                    </RootKeyboardAvoidingView>
-                  </BottomSheetModalProvider>
-                </KeyboardProvider>
-              </ThemeProvider>
-            </SafeAreaProvider>
+            <PushProvider>
+              <SafeAreaProvider>
+                <ThemeProvider>
+                  {/* The app is edge-to-edge (safe-area insets are handled per screen), so the
+                      provider must not pad for the system bars itself. */}
+                  <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+                    <BottomSheetModalProvider>
+                      <RootKeyboardAvoidingView>
+                        <RootNavigator />
+                        {/* Dialogs and popovers from components/ui render here, above every screen. */}
+                        <PortalHost />
+                        <AppToaster />
+                      </RootKeyboardAvoidingView>
+                    </BottomSheetModalProvider>
+                  </KeyboardProvider>
+                </ThemeProvider>
+              </SafeAreaProvider>
+            </PushProvider>
           </RealtimeProvider>
         </AuthProvider>
       </QueryClientProvider>

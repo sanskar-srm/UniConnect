@@ -1,3 +1,4 @@
+import { MINIMUM_AGE_YEARS } from '../content/legal/entity';
 import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../types';
 
 /**
@@ -11,7 +12,8 @@ import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../typ
  *   Both: an optional bio of up to BIO_MAX_LENGTH characters
  */
 
-export const MIN_PROFILE_AGE_YEARS = 15;
+/** UniConnect is 18+ (content/legal/entity.ts, Backend/src/config/legal.ts). */
+export const MIN_PROFILE_AGE_YEARS = MINIMUM_AGE_YEARS;
 export const EARLIEST_BIRTH_YEAR = 1900;
 /** Same limit as the server (and the database CHECK). */
 export const BIO_MAX_LENGTH = 200;

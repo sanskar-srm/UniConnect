@@ -1,6 +1,14 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
+  ArrowUpCircle,
   BellOff,
+  BellRing,
+  CircleSlash,
+  DoorOpen,
+  MessageCircle,
+  PartyPopper,
+  ShieldX,
+  Vote,
   Check,
   Heart,
   Megaphone,
@@ -26,6 +34,7 @@ import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrappe
 import { LoadMoreRowSkeleton, NotificationsSkeleton } from '../../components/ListSkeletons';
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
+import { usePush } from '../../context/PushContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useAnswerConnection, useConnectionRequests } from '../../hooks/useConnections';
 import { useFeed } from '../../hooks/useFeed';
@@ -37,7 +46,7 @@ import { toast } from '../../lib/toast';
 import type { ActivityNotification, IncomingConnectionRequest, NotificationType, PostType } from '../../types';
 import { useTheme } from '../../theme';
 
-type Tone = 'faculty' | 'unilearn' | 'success' | 'brand' | 'like' | 'noticeForeground' | 'mutedForeground';
+type Tone = 'faculty' | 'unilearn' | 'success' | 'brand' | 'like' | 'noticeForeground' | 'mutedForeground' | 'destructive';
 
 /** How each kind of Activity row is marked. */
 const NOTIFICATION_KIND: Record<NotificationType, { icon: React.ComponentType<{ size: number; color: string }>; tone: Tone }> = {
@@ -50,6 +59,14 @@ const NOTIFICATION_KIND: Record<NotificationType, { icon: React.ComponentType<{ 
   TEAM_FULL: { icon: UsersRound, tone: 'unilearn' },
   POST_EXPIRING: { icon: Timer, tone: 'noticeForeground' },
   POST_EXPIRED: { icon: Trash2, tone: 'mutedForeground' },
+  POST_COMMENTED: { icon: MessageCircle, tone: 'brand' },
+  DISCUSSION_REPLY: { icon: MessageSquare, tone: 'brand' },
+  POST_UPRANKED: { icon: ArrowUpCircle, tone: 'success' },
+  POLL_VOTED: { icon: Vote, tone: 'unilearn' },
+  MEETUP_JOINED: { icon: PartyPopper, tone: 'success' },
+  JOIN_DECLINED: { icon: CircleSlash, tone: 'mutedForeground' },
+  TEAM_MEMBER_LEFT: { icon: DoorOpen, tone: 'noticeForeground' },
+  POST_REMOVED: { icon: ShieldX, tone: 'destructive' },
 };
 
 const ROW = 'bg-card border-border active:bg-secondary/60 mb-2.5 flex-row rounded-2xl border p-3.5 shadow-sm shadow-black/5';
@@ -113,6 +130,22 @@ function describe(item: ActivityNotification): string {
       return `Your full ${teamNoun(post?.type)} will be removed${removalAt ? ` at ${removalAt}` : ' soon'} unless someone leaves.`;
     case 'POST_EXPIRED':
       return `Your ${postNoun(post?.type)} was removed automatically.`;
+    case 'POST_COMMENTED':
+      return `commented on your ${postNoun(post?.type)}`;
+    case 'DISCUSSION_REPLY':
+      return `also commented on a ${postNoun(post?.type)} you commented on`;
+    case 'POST_UPRANKED':
+      return `up-ranked your ${postNoun(post?.type)}`;
+    case 'POLL_VOTED':
+      return post?.type === 'QUIZ' ? 'answered your quiz' : 'voted on your poll';
+    case 'MEETUP_JOINED':
+      return 'is in for your event';
+    case 'JOIN_DECLINED':
+      return `declined your request to join the ${teamNoun(post?.type)}`;
+    case 'TEAM_MEMBER_LEFT':
+      return `left your ${teamNoun(post?.type)} - a place is open again`;
+    case 'POST_REMOVED':
+      return `Your ${postNoun(post?.type)} was removed by an admin for breaking the community rules.`;
     default: {
       const audience = post?.audience ? audienceLabel(post.audience, post.audienceDepartment?.name).toLowerCase() : null;
       return `posted an announcement${audience ? ` for ${audience}` : ''}`;
@@ -121,7 +154,7 @@ function describe(item: ActivityNotification): string {
 }
 
 /** Rows written by the system (expiry) have no actor; their sentence stands on its own. */
-const SYSTEM_TYPES: NotificationType[] = ['POST_EXPIRING', 'POST_EXPIRED'];
+const SYSTEM_TYPES: NotificationType[] = ['POST_EXPIRING', 'POST_EXPIRED', 'POST_REMOVED'];
 
 /**
  * Activity: connection requests waiting for an answer, then notifications the server wrote for
@@ -132,6 +165,50 @@ const SYSTEM_TYPES: NotificationType[] = ['POST_EXPIRING', 'POST_EXPIRED'];
  */
 /** Room for the floating tab bar at the bottom. */
 const LIST_PADDING = { padding: 16, paddingBottom: 110 };
+
+/**
+ * The pre-permission explainer: shown on Activity (where notifications obviously belong) the
+ * first time it matters, never on first launch. "Turn on" opens the system dialog; "Not now"
+ * hides it for good (Settings -> Notifications can still turn them on).
+ */
+function PushPrimer() {
+  const { colors } = useTheme();
+  const { permission, primerDismissed, dismissPrimer, enable } = usePush();
+  if (permission !== 'undetermined' || primerDismissed) return null;
+
+  return (
+    <View className="bg-brand-soft border-border mb-4 rounded-2xl border p-3.5">
+      <View className="flex-row items-start gap-3">
+        <View className="bg-card h-[34px] w-[34px] items-center justify-center rounded-full">
+          <BellRing size={17} color={colors.brand} />
+        </View>
+        <View className="flex-1">
+          <Text className="text-[13.5px] font-bold">Know when someone reaches out</Text>
+          <Text className="mt-1 text-[12.5px] leading-[18px] text-subtle">
+            Get a notification for new messages, connection requests and faculty announcements - even when UniConnect
+            is closed. Choose exactly which ones in Settings.
+          </Text>
+        </View>
+      </View>
+      <View className="mt-3 flex-row gap-2">
+        <Button
+          size="sm"
+          className="flex-1 rounded-xl"
+          onPress={async () => {
+            const result = await enable();
+            if (result !== 'undetermined') dismissPrimer();
+            if (result === 'granted') toast.success('Notifications on');
+          }}
+        >
+          <Text className="font-semibold">Turn on</Text>
+        </Button>
+        <Button size="sm" variant="ghost" className="flex-1 rounded-xl" onPress={dismissPrimer}>
+          <Text className="text-muted-foreground font-semibold">Not now</Text>
+        </Button>
+      </View>
+    </View>
+  );
+}
 
 export default function ActivityScreen() {
   const { colors } = useTheme();
@@ -230,6 +307,9 @@ export default function ActivityScreen() {
             </View>
           ) : item.type === 'ANNOUNCEMENT' ? (
             <Text className="text-[13.5px] font-bold">A faculty member</Text>
+          ) : !SYSTEM_TYPES.includes(item.type) ? (
+            // Rows about a confession never name the other person.
+            <Text className="text-[13.5px] font-bold">Someone</Text>
           ) : null}
           <Text className={cn('text-[12.5px] text-subtle', actor && 'mt-px')}>{action}</Text>
           {post?.title ? (
@@ -251,6 +331,7 @@ export default function ActivityScreen() {
 
   const header = (
     <View>
+      <PushPrimer />
       {requests.length > 0 ? (
         <>
           <SectionTitle>Connection requests</SectionTitle>
@@ -297,8 +378,8 @@ export default function ActivityScreen() {
       <View className="mt-4 rounded-2xl border border-notice-border bg-notice p-3.5">
         <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-notice-foreground">Not built yet</Text>
         <Text className="mt-1.5 text-xs leading-[17px] text-notice-foreground">
-          Push notifications (alerts while the app is closed) and mentions are not part of this build.
-          Activity updates while the app is open. Messages and message requests live in Chats.
+          Mentions are not part of this build. Messages and message requests live in Chats; choose which push
+          notifications you get in Settings → Notifications.
         </Text>
       </View>
     </View>

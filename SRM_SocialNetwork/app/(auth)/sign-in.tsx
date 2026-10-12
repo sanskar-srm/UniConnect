@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { isAdminEmail } from '../../constants/admin';
 import { BrandMark } from '../../components/BrandMark';
 import { BackButton } from '../../components/BackButton';
+import { ConsentCheckbox, currentConsent } from '../../components/ConsentCheckbox';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
@@ -34,6 +35,8 @@ export default function SignInScreen() {
   const { data: universities } = useUniversities();
 
   const [email, setEmail] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +65,11 @@ export default function SignInScreen() {
       );
       return;
     }
+    if (!agreed) {
+      setConsentMissing(true);
+      setError('Tick the box to confirm your age and accept the Terms and Privacy Policy.');
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -76,6 +84,8 @@ export default function SignInScreen() {
           purpose: result.purpose,
           resendAfter: String(result.resendAfterSeconds),
           devCode: result.devCode ?? '',
+          // The verify step sends the accepted versions with the code (recorded server-side).
+          consent: '1',
         },
       });
     } catch (caught) {
@@ -136,13 +146,27 @@ export default function SignInScreen() {
                 />
               </View>
 
+              <View className="mt-4">
+                <ConsentCheckbox
+                  checked={agreed}
+                  onChange={(value) => {
+                    setAgreed(value);
+                    if (value) {
+                      setConsentMissing(false);
+                      setError(null);
+                    }
+                  }}
+                  error={consentMissing}
+                />
+              </View>
+
               {error && <Text className="text-destructive mt-2 text-xs">{error}</Text>}
 
               <Button size="lg" className="mt-4 h-12 rounded-xl" onPress={handleContinue} loading={submitting}>
                 <Text className="font-bold">Send verification code</Text>
               </Button>
 
-              <GoogleSignInButton />
+              <GoogleSignInButton consent={agreed ? currentConsent() : null} />
             </CardContent>
           </Card>
 

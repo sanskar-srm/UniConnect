@@ -25,6 +25,7 @@ import {
 } from '../../hooks/useChat';
 import { ApiError } from '../../lib/api';
 import { haptics } from '../../lib/haptics';
+import { setActiveConversation } from '../../lib/push';
 import { useOutbox } from '../../lib/chatCache';
 import { toast } from '../../lib/toast';
 import { AdminBadge } from '../../components/AdminBadge';
@@ -128,8 +129,11 @@ export default function ChatScreen() {
       focused.current = true;
       lastMarked.current = undefined;
       markIfNeeded();
+      // Pushes for this chat are not shown as banners while it is on screen.
+      setActiveConversation(conversationId);
       return () => {
         focused.current = false;
+        setActiveConversation(null);
       };
       // Re-run only when the conversation changes; newer messages are handled by the effect below.
     }, [conversationId]),

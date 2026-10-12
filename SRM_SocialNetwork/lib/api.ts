@@ -9,6 +9,8 @@ import type {
   ConnectionState,
   ConnectionSummary,
   ConnectOutcome,
+  ConsentInput,
+  DeletionRequest,
   ConversationDetail,
   ConversationSummary,
   CreatePostInput,
@@ -21,6 +23,7 @@ import type {
   IncomingConnectionRequest,
   JoinRequest,
   MessageRequest,
+  NotificationPreferences,
   OtpRequestResult,
   Paginated,
   PhotoUploadTicket,
@@ -28,6 +31,7 @@ import type {
   PostCategory,
   PostSection,
   PostType,
+  ReauthCodeResult,
   SaveProfileInput,
   SessionTokens,
   University,
@@ -228,19 +232,20 @@ export const api = {
     return res.data;
   },
 
-  async verifyOtp(email: string, code: string): Promise<AuthSession> {
+  /** `consent`: what the user ticked on the sign-in screen; recorded once the code is accepted. */
+  async verifyOtp(email: string, code: string, consent?: ConsentInput): Promise<AuthSession> {
     const res = await request<Envelope<AuthSession>>('/auth/otp/verify', {
       method: 'POST',
-      body: { email, code },
+      body: { email, code, ...(consent ? { consent } : {}) },
       auth: false,
     });
     return res.data;
   },
 
-  async loginWithGoogle(idToken: string): Promise<AuthSession> {
+  async loginWithGoogle(idToken: string, consent?: ConsentInput): Promise<AuthSession> {
     const res = await request<Envelope<AuthSession>>('/auth/google', {
       method: 'POST',
-      body: { idToken },
+      body: { idToken, ...(consent ? { consent } : {}) },
       auth: false,
     });
     return res.data;
@@ -381,15 +386,16 @@ export const api = {
   async listNotifications(params: { cursor?: string | null; limit?: number } = {}): Promise<
     Paginated<ActivityNotification>
   > {
-    // scope=all: this build understands every kind of row, including connection rows (no post).
-    const search = new URLSearchParams({ scope: 'all' });
+    // scope=everything: this build words every kind of row (connections, comments, upranks,
+    // votes, meetup joins, declined requests, members leaving, admin removal).
+    const search = new URLSearchParams({ scope: 'everything' });
     if (params.limit) search.set('limit', String(params.limit));
     if (params.cursor) search.set('cursor', params.cursor);
     return request<Paginated<ActivityNotification>>(`/notifications?${search.toString()}`);
   },
 
   async unreadNotificationCount(): Promise<number> {
-    const res = await request<Envelope<{ count: number }>>('/notifications/unread-count?scope=all');
+    const res = await request<Envelope<{ count: number }>>('/notifications/unread-count?scope=everything');
     return res.data.count;
   },
 
@@ -440,6 +446,66 @@ export const api = {
       body: input,
     });
     return res.data.user;
+  },
+
+  // ------------------------------------------------------- consent + privacy
+  /** The consent screen. Returns the user with `consent.required` false on success. */
+  async acceptConsent(input: ConsentInput): Promise<CurrentUser> {
+    const res = await request<Envelope<{ user: CurrentUser }>>('/users/me/consent', { method: 'POST', body: input });
+    return res.data.user;
+  },
+
+  async getDeletionRequest(): Promise<DeletionRequest | null> {
+    const res = await request<Envelope<{ request: DeletionRequest | null }>>('/users/me/deletion-request');
+    return res.data.request;
+  },
+
+  /** Re-authentication: emails a code to the account's own address. */
+  async sendDeletionCode(): Promise<ReauthCodeResult> {
+    const res = await request<Envelope<ReauthCodeResult>>('/users/me/deletion-request/code', { method: 'POST' });
+    return res.data;
+  },
+
+  async createDeletionRequest(input: { code: string; reason?: string }): Promise<DeletionRequest> {
+    const res = await request<Envelope<{ request: DeletionRequest }>>('/users/me/deletion-request', {
+      method: 'POST',
+      body: input,
+    });
+    return res.data.request;
+  },
+
+  async cancelDeletionRequest(): Promise<DeletionRequest> {
+    const res = await request<Envelope<{ request: DeletionRequest }>>('/users/me/deletion-request', {
+      method: 'DELETE',
+    });
+    return res.data.request;
+  },
+
+  // ---------------------------------------------------------- notifications
+  async registerPushToken(input: { token: string; platform: 'IOS' | 'ANDROID'; appVersion?: string }): Promise<void> {
+    await request('/users/me/push-tokens', { method: 'PUT', body: input });
+  },
+
+  async removePushToken(token: string): Promise<void> {
+    await request('/users/me/push-tokens', { method: 'DELETE', body: { token } });
+  },
+
+  async getNotificationPreferences(): Promise<NotificationPreferences> {
+    const res = await request<Envelope<{ preferences: NotificationPreferences }>>('/users/me/notification-preferences');
+    return res.data.preferences;
+  },
+
+  async updateNotificationPreferences(changes: Partial<NotificationPreferences>): Promise<NotificationPreferences> {
+    const res = await request<Envelope<{ preferences: NotificationPreferences }>>('/users/me/notification-preferences', {
+      method: 'PUT',
+      body: changes,
+    });
+    return res.data.preferences;
+  },
+
+  async sendTestPush(): Promise<{ devices: number; sent: number }> {
+    const res = await request<Envelope<{ devices: number; sent: number }>>('/users/me/push/test', { method: 'POST' });
+    return res.data;
   },
 
   // --------------------------------------------------------------- people

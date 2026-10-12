@@ -1,21 +1,40 @@
-import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, GraduationCap, Lock, LogOut, Moon, Shield, Smartphone, Sun } from 'lucide-react-native';
-import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter, type Href } from 'expo-router';
+import {
+  Bell,
+  ChevronRight,
+  Database,
+  FileText,
+  GraduationCap,
+  LogOut,
+  Moon,
+  Scale,
+  Shield,
+  Smartphone,
+  Sun,
+  Trash2,
+} from 'lucide-react-native';
+import React from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
+import { LEGAL_DOCUMENT_ORDER, LEGAL_DOCUMENTS, type LegalDocumentId } from '../content/legal';
 import { useAuth } from '../context/AuthContext';
+import { usePush } from '../context/PushContext';
+import { api } from '../lib/api';
+import { confirmAction } from '../lib/confirm';
 import { verificationLabel } from '../lib/format';
 import { haptics } from '../lib/haptics';
+import type { PushPermission } from '../lib/push';
+import { queryKeys } from '../lib/queryClient';
 import { useTheme, type ThemePreference } from '../theme';
 
 function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -30,38 +49,65 @@ function IconTile({ children }: { children: React.ReactNode }) {
   return <View className="bg-secondary h-8 w-8 items-center justify-center rounded-[10px]">{children}</View>;
 }
 
-function ToggleRow({
+function LinkRow({
   icon,
   label,
   description,
   value,
-  onChange,
+  href,
+  tone,
 }: {
   icon: React.ReactNode;
   label: string;
-  description: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
+  description?: string;
+  /** Short status on the right, e.g. "On". */
+  value?: string;
+  href: Href;
+  tone?: 'destructive';
 }) {
+  const router = useRouter();
+  const { colors } = useTheme();
   return (
     <Pressable
-      className="min-h-[48px] flex-row items-center justify-between py-1.5"
+      className="min-h-[48px] flex-row items-center justify-between py-1.5 active:opacity-70"
       onPress={() => {
         haptics.selection();
-        onChange(!value);
+        router.push(href);
       }}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
     >
       <View className="flex-1 flex-row items-center gap-3">
         <IconTile>{icon}</IconTile>
         <View className="flex-1">
-          <Text className="text-secondary-foreground text-[13.5px] font-medium">{label}</Text>
-          <Text className="text-muted-foreground mt-px text-[11px]">{description}</Text>
+          <Text
+            className={cn('text-[13.5px] font-medium', tone === 'destructive' ? 'text-destructive' : 'text-secondary-foreground')}
+          >
+            {label}
+          </Text>
+          {description ? <Text className="text-muted-foreground mt-px text-[11px]">{description}</Text> : null}
         </View>
       </View>
-      <Switch checked={value} onCheckedChange={onChange} accessibilityLabel={label} />
+      {value ? <Text className="text-muted-foreground mr-1 text-[12px] font-semibold">{value}</Text> : null}
+      <ChevronRight size={18} color={colors.mutedForeground} />
     </Pressable>
   );
 }
+
+const PERMISSION_LABEL: Record<PushPermission, string> = {
+  granted: 'On',
+  undetermined: 'Off',
+  denied: 'Off',
+  blocked: 'Off',
+  unsupported: 'Unavailable',
+};
+
+const LEGAL_ICON: Record<LegalDocumentId, typeof FileText> = {
+  privacy: Shield,
+  terms: FileText,
+  data: Database,
+  'legal-notice': Scale,
+};
 
 const APPEARANCE_OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
   { value: 'system', label: 'System', Icon: Smartphone },
@@ -108,18 +154,20 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [emailDigest, setEmailDigest] = useState(false);
+  const { permission } = usePush();
+  const deletion = useQuery({ queryKey: queryKeys.deletionRequest, queryFn: () => api.getDeletionRequest() });
+  const deletionPending = deletion.data?.status === 'PENDING' || deletion.data?.status === 'APPROVED';
 
   const handleSignOut = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of UniConnect?', [
-      { text: 'Cancel', style: 'cancel' },
+    confirmAction(
       {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: () => signOut(),
+        title: 'Sign Out',
+        message: 'Are you sure you want to sign out of UniConnect?',
+        confirmLabel: 'Sign Out',
+        destructive: true,
       },
-    ]);
+      () => void signOut(),
+    );
   };
 
   return (
@@ -162,38 +210,44 @@ export default function SettingsScreen() {
             </Text>
           </Card>
 
-          {/* Preferences Section */}
           <SectionTitle>NOTIFICATIONS</SectionTitle>
           <Card className="gap-0 rounded-2xl p-3.5">
-            <ToggleRow
+            <LinkRow
               icon={<Bell size={16} color={colors.secondaryForeground} />}
-              label="Discussion Alerts"
-              description="Replies on your posts & mentions"
-              value={pushEnabled}
-              onChange={setPushEnabled}
-            />
-            <Separator className="my-2.5" />
-            <ToggleRow
-              icon={<Shield size={16} color={colors.secondaryForeground} />}
-              label="Campus Weekly Digest"
-              description="Top trending research & announcements"
-              value={emailDigest}
-              onChange={setEmailDigest}
+              label="Push notifications"
+              description="Messages, announcements, connections and more"
+              value={PERMISSION_LABEL[permission]}
+              href="/notification-settings"
             />
           </Card>
 
-          {/* Privacy & Security */}
-          <SectionTitle>PRIVACY & SECURITY</SectionTitle>
+          <SectionTitle>LEGAL & PRIVACY</SectionTitle>
           <Card className="gap-0 rounded-2xl p-3.5">
-            <Pressable className="flex-row items-center justify-between py-1 active:opacity-70">
-              <View className="flex-1 flex-row items-center gap-3">
-                <IconTile>
-                  <Lock size={16} color={colors.secondaryForeground} />
-                </IconTile>
-                <Text className="text-secondary-foreground text-[13.5px] font-medium">Campus Domain Verification</Text>
-              </View>
-              <ChevronRight size={18} color={colors.mutedForeground} />
-            </Pressable>
+            {LEGAL_DOCUMENT_ORDER.map((id, index) => {
+              const Icon = LEGAL_ICON[id];
+              return (
+                <View key={id}>
+                  {index > 0 ? <Separator className="my-1.5" /> : null}
+                  <LinkRow
+                    icon={<Icon size={16} color={colors.secondaryForeground} />}
+                    label={LEGAL_DOCUMENTS[id].title}
+                    href={{ pathname: '/legal/[doc]', params: { doc: id } }}
+                  />
+                </View>
+              );
+            })}
+          </Card>
+
+          <SectionTitle>ACCOUNT</SectionTitle>
+          <Card className="gap-0 rounded-2xl p-3.5">
+            <LinkRow
+              icon={<Trash2 size={16} color={colors.destructive} />}
+              label="Delete my account"
+              description={deletionPending ? 'Deletion requested - tap to view or cancel' : 'Request permanent deletion of your account'}
+              value={deletionPending ? 'Pending' : undefined}
+              href="/delete-account"
+              tone="destructive"
+            />
           </Card>
 
           {/* Danger Zone / Sign Out */}

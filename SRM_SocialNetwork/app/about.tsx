@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { BrandMark } from '../components/BrandMark';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { LEGAL_ENTITY } from '../content/legal';
 import { useTheme } from '../theme';
 
 function Feature({ title, children }: { title: string; children: React.ReactNode }) {
@@ -76,18 +77,31 @@ export default function AboutScreen() {
           {/* Highlights */}
           <SectionCard icon={<ShieldCheck size={18} color={colors.brand} />} title="SECURITY & TRUST">
             <Feature title="Domain Gated">
-              Only authenticated university email domains (.edu, .ac.in, srmist.edu.in) can publish.
+              Only addresses on a supported university's email domains can sign up; the domain decides Student or
+              Faculty.
             </Feature>
-            <Feature title="Zero Spam Policy">Strict academic categorization and campus-wide peer moderation.</Feature>
-            <Feature title="Row-Level Security">
-              Postings and private discussions guarded by PostgreSQL database policies.
+            <Feature title="Passwordless Sign-in">
+              One-time codes to your university inbox; sessions are rotated and kept in your phone's secure storage.
+            </Feature>
+            <Feature title="Private by Default">
+              Your email, date of birth and gender are never shown to other members. No ads, and your data is never
+              sold.
             </Feature>
           </SectionCard>
 
           {/* Credits */}
           <View className="items-center py-5">
             <Text className="text-muted-foreground text-xs">Designed & Built for SRM University Network</Text>
-            <Text className="text-muted-foreground mt-1 text-[11px]">© 2026 UniConnect. All rights reserved.</Text>
+            <Text className="text-muted-foreground mt-1 text-[11px]">
+              © 2026 {LEGAL_ENTITY.companyLegalName}. All rights reserved.
+            </Text>
+            <Text
+              className="text-brand mt-2 text-[11.5px] font-semibold"
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'legal-notice' } })}
+            >
+              Legal notice & open-source licences
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingWrapper>

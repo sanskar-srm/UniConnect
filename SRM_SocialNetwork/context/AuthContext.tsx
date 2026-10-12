@@ -9,8 +9,9 @@ import React, {
 } from 'react';
 import { ApiError, api, setSessionExpiredHandler } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
+import { unregisterPush } from '../lib/push';
 import { tokenStorage } from '../lib/storage';
-import type { AuthSession, CurrentUser, OtpRequestResult } from '../types';
+import type { AuthSession, ConsentInput, CurrentUser, OtpRequestResult } from '../types';
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -20,8 +21,9 @@ interface AuthContextValue {
   /** Set when the session ended on its own (expired/revoked) rather than by signing out. */
   sessionExpired: boolean;
   requestOtp: (input: { email: string; fullName?: string }) => Promise<OtpRequestResult>;
-  verifyOtp: (email: string, code: string) => Promise<CurrentUser>;
-  signInWithGoogle: (idToken: string) => Promise<CurrentUser>;
+  /** `consent`: the Terms / Privacy box ticked on the sign-in screen (recorded by the server). */
+  verifyOtp: (email: string, code: string, consent?: ConsentInput) => Promise<CurrentUser>;
+  signInWithGoogle: (idToken: string, consent?: ConsentInput) => Promise<CurrentUser>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
   /** Adopt the user object returned by a profile save, without another round trip. */
@@ -112,13 +114,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       requestOtp: (input) => api.requestOtp(input),
 
-      verifyOtp: async (email, code) => adoptSession(await api.verifyOtp(email, code)),
+      verifyOtp: async (email, code, consent) => adoptSession(await api.verifyOtp(email, code, consent)),
 
-      signInWithGoogle: async (idToken) => adoptSession(await api.loginWithGoogle(idToken)),
+      signInWithGoogle: async (idToken, consent) => adoptSession(await api.loginWithGoogle(idToken, consent)),
 
       signOut: async () => {
         const stored = await tokenStorage.read();
         if (stored) {
+          // While the session is still valid: this device stops getting the account's pushes.
+          await unregisterPush();
           // Best effort: even if the network call fails, the local session must end.
           try {
             await api.logout(stored.refreshToken);

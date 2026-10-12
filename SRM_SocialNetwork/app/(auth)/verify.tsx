@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { BackButton } from '../../components/BackButton';
+import { currentConsent } from '../../components/ConsentCheckbox';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAuth } from '../../context/AuthContext';
@@ -31,6 +32,8 @@ export default function VerifyScreen() {
     purpose?: string;
     resendAfter?: string;
     devCode?: string;
+    /** '1' when the Terms / Privacy box was ticked on the previous screen. */
+    consent?: string;
   }>();
 
   const { verifyOtp, requestOtp } = useAuth();
@@ -83,7 +86,7 @@ export default function VerifyScreen() {
     setError(null);
 
     try {
-      await verifyOtp(params.email, value);
+      await verifyOtp(params.email, value, params.consent === '1' ? currentConsent() : undefined);
       // The root navigator takes it from here: registration for an account that has not
       // finished it (Student or Faculty form, by email domain), otherwise the app.
     } catch (caught) {

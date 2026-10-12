@@ -114,6 +114,11 @@ export interface CurrentUser {
    * (they are not locked out). Absent from servers older than 6 Oct 2026.
    */
   needsDateOfBirth?: boolean;
+  /**
+   * The account's Terms / Privacy consent against the versions in force. `required` sends the app
+   * to the consent screen. Absent from servers older than 13 Oct 2026 (treated as not required).
+   */
+  consent?: ConsentStatus;
   createdAt: string;
   university: UniversityRef;
   department: DepartmentRef | null;
@@ -331,7 +336,16 @@ export type NotificationType =
   | 'POST_LIKED'
   | 'TEAM_FULL'
   | 'POST_EXPIRING'
-  | 'POST_EXPIRED';
+  | 'POST_EXPIRED'
+  // 13 Oct 2026 (scope=everything)
+  | 'POST_COMMENTED'
+  | 'DISCUSSION_REPLY'
+  | 'POST_UPRANKED'
+  | 'POLL_VOTED'
+  | 'MEETUP_JOINED'
+  | 'JOIN_DECLINED'
+  | 'TEAM_MEMBER_LEFT'
+  | 'POST_REMOVED';
 
 export interface ActivityNotification {
   id: string;
@@ -402,6 +416,52 @@ export interface OtpRequestResult {
   devCode?: string;
 }
 
+export interface ConsentStatus {
+  required: boolean;
+  current: { termsVersion: string; privacyVersion: string };
+  accepted: { termsVersion: string; privacyVersion: string; acceptedAt: string } | null;
+}
+
+/** What the sign-in checkbox and the consent screen send. */
+export interface ConsentInput {
+  termsVersion: string;
+  privacyVersion: string;
+  ageConfirmed: boolean;
+}
+
+export type DeletionRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+
+export interface DeletionRequest {
+  id: string;
+  status: DeletionRequestStatus;
+  reason: string | null;
+  requestedAt: string;
+  /** The date by which it will be processed. */
+  processBy: string;
+  cancelledAt: string | null;
+  processedAt: string | null;
+  /** Only set for a rejected request: the admin's explanation. */
+  rejectionNote: string | null;
+}
+
+export interface ReauthCodeResult {
+  email: string;
+  expiresAt: string;
+  resendAfterSeconds: number;
+  devCode?: string;
+}
+
+export type NotificationCategory =
+  | 'messages'
+  | 'announcements'
+  | 'connections'
+  | 'likes'
+  | 'comments'
+  | 'teams'
+  | 'postReminders';
+
+export type NotificationPreferences = Record<NotificationCategory, boolean>;
+
 export interface AuthConfig {
   googleAuthEnabled: boolean;
   otpLength: number;
@@ -411,6 +471,8 @@ export interface AuthConfig {
   /** False until the server has Cloudinary credentials. */
   photoUploadsEnabled: boolean;
   photoMaxBytes: number;
+  /** Legal document versions in force (absent before 13 Oct 2026). */
+  legal?: { termsVersion: string; privacyVersion: string; minimumAge: number };
 }
 
 /** A signed, single-use permission to upload one profile photo straight to Cloudinary. */

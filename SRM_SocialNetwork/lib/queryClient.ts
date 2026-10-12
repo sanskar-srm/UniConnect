@@ -70,4 +70,6 @@ export const queryKeys = {
   connectionRequests: ['connections', 'requests'] as const,
   connectionSummary: ['connections', 'summary'] as const,
   mutualConnections: (userId: string) => ['connections', 'mutual', userId] as const,
+  deletionRequest: ['deletion-request'] as const,
+  notificationPreferences: ['notification-preferences'] as const,
 };
