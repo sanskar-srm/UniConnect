@@ -17,6 +17,8 @@ export type RealtimeEvent =
   | { type: "message.deleted"; conversationId: string; messageId: string }
   | { type: "conversation.updated"; conversationId: string }
   | { type: "conversation.removed"; conversationId: string }
+  /** Sent only to people who were just put in a group (by its creator or owner). */
+  | { type: "conversation.added"; conversationId: string; addedById: string }
   | { type: "request.created"; request: ReturnType<typeof serializeMessageRequest> }
   | {
       type: "request.updated";
@@ -33,6 +35,22 @@ export type RealtimeEvent =
    * next manual refresh. Never sent for confessions (that would unmask their author).
    */
   | { type: "post.created"; postId: string; section: PostSection; authorId: string };
+
+/**
+ * Server-side observers of every published event (push notifications). They run after the
+ * sockets are written to and must never throw into the publisher - publish() is called after a
+ * committed write, so a failure here would surface as an error on a request that succeeded.
+ */
+type PublishListener = (userIds: string[], event: RealtimeEvent) => void;
+const listeners: PublishListener[] = [];
+
+export function onPublish(listener: PublishListener): () => void {
+  listeners.push(listener);
+  return () => {
+    const index = listeners.indexOf(listener);
+    if (index >= 0) listeners.splice(index, 1);
+  };
+}
 
 /** userId -> that user's open sockets (one per signed-in device). */
 const socketsByUser = new Map<string, Set<WebSocket>>();
@@ -61,13 +79,22 @@ export function unregisterSocket(userId: string, socket: WebSocket): void {
  */
 export function publish(userIds: Iterable<string>, event: RealtimeEvent): void {
   const payload = JSON.stringify(event);
+  const recipients = [...new Set(userIds)];
 
-  for (const userId of new Set(userIds)) {
+  for (const userId of recipients) {
     const sockets = socketsByUser.get(userId);
     if (!sockets) continue;
 
     for (const socket of sockets) {
       if (socket.readyState === WebSocket.OPEN) socket.send(payload);
+    }
+  }
+
+  for (const listener of listeners) {
+    try {
+      listener(recipients, event);
+    } catch {
+      /* observers are best effort; see onPublish */
     }
   }
 }

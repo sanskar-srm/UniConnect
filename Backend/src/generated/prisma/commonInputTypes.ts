@@ -613,6 +613,57 @@ export type EnumMessageRequestStatusWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumMessageRequestStatusFilter<$PrismaModel>
 }
 
+export type EnumConsentSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConsentSource | Prisma.EnumConsentSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel> | $Enums.ConsentSource
+}
+
+export type EnumConsentSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConsentSource | Prisma.EnumConsentSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConsentSourceWithAggregatesFilter<$PrismaModel> | $Enums.ConsentSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel>
+}
+
+export type EnumDeletionRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+}
+
+export type EnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+}
+
+export type EnumPushPlatformFilter<$PrismaModel = never> = {
+  equals?: $Enums.PushPlatform | Prisma.EnumPushPlatformFieldRefInput<$PrismaModel>
+  in?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel> | $Enums.PushPlatform
+}
+
+export type EnumPushPlatformWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PushPlatform | Prisma.EnumPushPlatformFieldRefInput<$PrismaModel>
+  in?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPushPlatformWithAggregatesFilter<$PrismaModel> | $Enums.PushPlatform
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1192,6 +1243,57 @@ export type NestedEnumMessageRequestStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumMessageRequestStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumMessageRequestStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumConsentSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConsentSource | Prisma.EnumConsentSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel> | $Enums.ConsentSource
+}
+
+export type NestedEnumConsentSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ConsentSource | Prisma.EnumConsentSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ConsentSource[] | Prisma.ListEnumConsentSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumConsentSourceWithAggregatesFilter<$PrismaModel> | $Enums.ConsentSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumConsentSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumDeletionRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+}
+
+export type NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DeletionRequestStatus | Prisma.EnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DeletionRequestStatus[] | Prisma.ListEnumDeletionRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDeletionRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.DeletionRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDeletionRequestStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPushPlatformFilter<$PrismaModel = never> = {
+  equals?: $Enums.PushPlatform | Prisma.EnumPushPlatformFieldRefInput<$PrismaModel>
+  in?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel> | $Enums.PushPlatform
+}
+
+export type NestedEnumPushPlatformWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PushPlatform | Prisma.EnumPushPlatformFieldRefInput<$PrismaModel>
+  in?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PushPlatform[] | Prisma.ListEnumPushPlatformFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPushPlatformWithAggregatesFilter<$PrismaModel> | $Enums.PushPlatform
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPushPlatformFilter<$PrismaModel>
 }
 
 

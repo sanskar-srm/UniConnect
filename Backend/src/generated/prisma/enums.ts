@@ -49,7 +49,8 @@ export type Gender = (typeof Gender)[keyof typeof Gender]
 
 export const OtpPurpose = {
   SIGNUP: 'SIGNUP',
-  LOGIN: 'LOGIN'
+  LOGIN: 'LOGIN',
+  REAUTH: 'REAUTH'
 } as const
 
 export type OtpPurpose = (typeof OtpPurpose)[keyof typeof OtpPurpose]
@@ -166,10 +167,45 @@ export const NotificationType = {
   POST_LIKED: 'POST_LIKED',
   TEAM_FULL: 'TEAM_FULL',
   POST_EXPIRING: 'POST_EXPIRING',
-  POST_EXPIRED: 'POST_EXPIRED'
+  POST_EXPIRED: 'POST_EXPIRED',
+  POST_COMMENTED: 'POST_COMMENTED',
+  DISCUSSION_REPLY: 'DISCUSSION_REPLY',
+  POST_UPRANKED: 'POST_UPRANKED',
+  POLL_VOTED: 'POLL_VOTED',
+  MEETUP_JOINED: 'MEETUP_JOINED',
+  JOIN_DECLINED: 'JOIN_DECLINED',
+  TEAM_MEMBER_LEFT: 'TEAM_MEMBER_LEFT',
+  POST_REMOVED: 'POST_REMOVED'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
+export const DeletionRequestStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type DeletionRequestStatus = (typeof DeletionRequestStatus)[keyof typeof DeletionRequestStatus]
+
+
+export const ConsentSource = {
+  SIGNUP: 'SIGNUP',
+  REPROMPT: 'REPROMPT'
+} as const
+
+export type ConsentSource = (typeof ConsentSource)[keyof typeof ConsentSource]
+
+
+export const PushPlatform = {
+  IOS: 'IOS',
+  ANDROID: 'ANDROID'
+} as const
+
+export type PushPlatform = (typeof PushPlatform)[keyof typeof PushPlatform]
 
 
 export const ConnectionStatus = {

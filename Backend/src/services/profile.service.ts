@@ -7,7 +7,13 @@ import type { SaveProfileBody } from "../schemas/profile.schema";
 import { UserRole, VerificationStatus } from "../generated/prisma/enums";
 import type { User } from "../generated/prisma/client";
 
-const userInclude = { university: true, department: true, branch: true } as const;
+const userInclude = {
+  university: true,
+  department: true,
+  branch: true,
+  // The newest consent decides whether the app must ask again (serializeUser -> consent).
+  consents: { orderBy: { acceptedAt: "desc" }, take: 1 },
+} as const;
 
 export function createPhotoUploadTicket(userId: string) {
   return createAvatarUploadTicket(userId);

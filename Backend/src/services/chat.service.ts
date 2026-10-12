@@ -301,6 +301,7 @@ export async function createGroup(input: { creatorId: string; name: string; memb
     type: "conversation.updated",
     conversationId: conversation.id,
   });
+  publish(memberIds, { type: "conversation.added", conversationId: conversation.id, addedById: input.creatorId });
 
   return getConversation(conversation.id, input.creatorId);
 }
@@ -338,6 +339,7 @@ export async function addGroupMembers(input: {
     type: "conversation.updated",
     conversationId: input.conversationId,
   });
+  publish(newIds, { type: "conversation.added", conversationId: input.conversationId, addedById: input.actorId });
 
   return getConversation(input.conversationId, input.actorId);
 }

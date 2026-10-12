@@ -153,3 +153,39 @@ export const reactionLimiter = rateLimit({
   keyGenerator: userKey,
   handler: rejectWith("You are reacting too quickly. Slow down."),
 });
+
+/** Push token registration / removal and preference saves (an app launch registers once). */
+export const pushLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 120,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many notification setting changes. Try again later."),
+});
+
+/** "Send a test notification" from Settings. */
+export const pushTestLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many test notifications. Try again later."),
+});
+
+/** Sending the re-authentication code and submitting / cancelling an account deletion request. */
+export const deletionRequestLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 15,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many attempts. Try again later."),
+});
+
+/** Consent saves from the consent screen. */
+export const consentLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many requests. Try again later."),
+});

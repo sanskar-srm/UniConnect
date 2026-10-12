@@ -79,6 +79,19 @@ const envSchema = z.object({
    */
   EXPIRY_SWEEP_INTERVAL_MS: z.coerce.number().int().min(0).default(60_000),
 
+  /**
+   * Push notifications through Expo's push service (services/push.service.ts). "false" stops all
+   * sends (tokens are still stored). EXPO_ACCESS_TOKEN is only needed once "Enhanced security for
+   * push notifications" is switched on in the EAS dashboard - it is a secret, never commit it.
+   */
+  PUSH_NOTIFICATIONS_ENABLED: z
+    .string()
+    .default("true")
+    .transform((v) => v === "true"),
+  EXPO_ACCESS_TOKEN: z.string().trim().default(""),
+  /** Only ever changed to point tests at a local stand-in for Expo's push API. */
+  EXPO_PUSH_API_URL: z.string().url().default("https://exp.host/--/api/v2/push/send"),
+
   CORS_ORIGINS: z.string().default("*"),
   TRUST_PROXY: z
     .string()

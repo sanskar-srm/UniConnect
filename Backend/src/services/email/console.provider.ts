@@ -1,5 +1,5 @@
 import { logger } from "../../lib/logger";
-import type { EmailProvider, OtpEmail } from "./types";
+import type { EmailMessage, EmailProvider, OtpEmail } from "./types";
 
 export const consoleEmailProvider: EmailProvider = {
   name: "console",
@@ -16,5 +16,8 @@ export const consoleEmailProvider: EmailProvider = {
     ].join("\n");
     console.log(banner);
     logger.info("OTP email dispatched via console provider", { to, purpose });
+  },
+  async sendEmail({ to, subject, kind }: EmailMessage) {
+    logger.info("Email dispatched via console provider", { kind, to, subject });
   },
 };

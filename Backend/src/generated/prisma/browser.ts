@@ -144,3 +144,32 @@ export type Message = Prisma.MessageModel
  * if the pair ever tries again.
  */
 export type MessageRequest = Prisma.MessageRequestModel
+/**
+ * Model UserConsent
+ * Append-only record of the user accepting the Terms and the Privacy Policy. The newest row is
+ * the user's current consent; a version below config/legal.ts's current one means the app asks
+ * again. Rows are never updated or deleted by the API (withdrawal = account deletion request).
+ */
+export type UserConsent = Prisma.UserConsentModel
+/**
+ * Model DeletionRequest
+ * A user's request to delete their account. Created by the user (after re-authenticating with
+ * an emailed code), processed later by an admin. userId is kept nullable with SET NULL so the
+ * record (with its email snapshot) outlives the account as evidence that the request was honoured.
+ * pendingKey = userId while PENDING, NULL otherwise: its unique index allows exactly one pending
+ * request per user (CHECK deletion_requests_pending_key_check keeps it in step with status).
+ */
+export type DeletionRequest = Prisma.DeletionRequestModel
+/**
+ * Model PushToken
+ * An Expo push token for one installation of the app. A token belongs to one user at a time:
+ * signing in as someone else on the same phone moves it. Removed on sign-out, on account
+ * deletion, and when Expo reports the device as unregistered.
+ */
+export type PushToken = Prisma.PushTokenModel
+/**
+ * Model NotificationPreference
+ * Per-category push preferences. No row = every category on. The server checks these before
+ * sending; in-app Activity rows are unaffected.
+ */
+export type NotificationPreference = Prisma.NotificationPreferenceModel

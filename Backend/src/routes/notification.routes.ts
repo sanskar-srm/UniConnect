@@ -14,7 +14,7 @@ import {
  * (rows without a post, removal notices). Without it the response is exactly what older
  * installed builds expect.
  */
-const scopeSchema = z.object({ scope: z.enum(["legacy", "all"]).default("legacy") });
+const scopeSchema = z.object({ scope: z.enum(["legacy", "all", "everything"]).default("legacy") });
 const listQuerySchema = commentsQuerySchema.extend(scopeSchema.shape);
 
 type ListQuery = z.infer<typeof listQuerySchema>;

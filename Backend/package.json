@@ -22,6 +22,7 @@
     "smoke:sections": "tsx scripts/section-smoke-test.ts",
     "smoke:admin-chat": "tsx scripts/admin-chat-smoke-test.ts",
     "smoke:connections": "tsx scripts/connections-smoke-test.ts",
+    "smoke:privacy": "tsx scripts/privacy-smoke-test.ts",
     "db:rls": "node scripts/apply-sql.cjs prisma/rls.sql --whole",
     "db:doctor": "node scripts/db-doctor.cjs",
     "db:apply": "node scripts/apply-sql.cjs",

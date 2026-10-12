@@ -46,6 +46,11 @@ ALTER TABLE public.notifications        FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.join_requests        FORCE ROW LEVEL SECURITY;
 -- Who is connected to whom is never readable outside the API.
 ALTER TABLE public.connections          FORCE ROW LEVEL SECURITY;
+-- Consent evidence, deletion requests, device push tokens, notification preferences.
+ALTER TABLE public.user_consents            FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.deletion_requests        FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.push_tokens              FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.notification_preferences FORCE ROW LEVEL SECURITY;
 
 -- No CREATE POLICY statements: with RLS enabled and zero policies, every row is invisible
 -- and every write is rejected for any role that does not bypass RLS. That is exactly the
@@ -62,7 +67,8 @@ BEGIN
     'public.message_requests', 'public.branches', 'public.post_likes', 'public.post_upranks',
     'public.post_options', 'public.quiz_keys', 'public.poll_votes', 'public.quiz_attempts',
     'public.notifications', 'public.post_participants', 'public.join_requests',
-    'public.connections'
+    'public.connections', 'public.user_consents', 'public.deletion_requests',
+    'public.push_tokens', 'public.notification_preferences'
   ]
   LOOP
     BEGIN

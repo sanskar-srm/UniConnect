@@ -11,6 +11,7 @@ import type {
   PostOption,
   University,
   User,
+  UserConsent,
 } from "../generated/prisma/client";
 import crypto from "node:crypto";
 import { env } from "../config/env";
@@ -25,12 +26,38 @@ import {
   type JoinRequestStatus,
 } from "../generated/prisma/enums";
 import { isAdminEmail } from "../config/admin";
+import { LEGAL_VERSIONS } from "../config/legal";
 
 type UserWithRelations = User & {
   university?: University | null;
   department?: Department | null;
   branch?: Branch | null;
+  /** Newest first; only the first row is read. Load it wherever the own user is serialized. */
+  consents?: UserConsent[];
 };
+
+/**
+ * The account's newest Terms / Privacy consent against the versions currently in force. `required`
+ * sends the app to its consent screen (never shown to anyone but the account itself).
+ */
+export function serializeConsent(latest: UserConsent | null | undefined) {
+  const upToDate =
+    !!latest &&
+    latest.termsVersion === LEGAL_VERSIONS.terms &&
+    latest.privacyVersion === LEGAL_VERSIONS.privacy &&
+    latest.ageConfirmed;
+  return {
+    required: !upToDate,
+    current: { termsVersion: LEGAL_VERSIONS.terms, privacyVersion: LEGAL_VERSIONS.privacy },
+    accepted: latest
+      ? {
+          termsVersion: latest.termsVersion,
+          privacyVersion: latest.privacyVersion,
+          acceptedAt: latest.acceptedAt.toISOString(),
+        }
+      : null,
+  };
+}
 
 function serializeBranch(branch: Branch | null | undefined) {
   return branch ? { id: branch.id, name: branch.name, shortName: branch.shortName } : null;
@@ -85,6 +112,7 @@ export function serializeUser(user: UserWithRelations) {
      */
     needsDateOfBirth: needsDateOfBirth(user),
     isAdmin: isAdminEmail(user.email),
+    consent: serializeConsent(user.consents?.[0]),
     createdAt: user.createdAt.toISOString(),
     university: user.university
       ? { id: user.university.id, name: user.university.name, shortName: user.university.shortName }

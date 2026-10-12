@@ -25,8 +25,32 @@ export const prisma = new PrismaClient({
   log: env.isDevelopment ? ["warn", "error"] : ["error"],
 });
 
-export async function connectDatabase(): Promise<void> {
-  await prisma.$connect();
+/**
+ * With a driver adapter $connect() does not open a connection, so a wrong URL or a paused
+ * Supabase project would only surface on the first request. A real round trip proves it now.
+ */
+export async function connectDatabase(): Promise<{ latencyMs: number; host: string }> {
+  const host = safeHost(env.DATABASE_URL);
+  const started = Date.now();
+  try {
+    await prisma.$connect();
+    await prisma.$queryRaw`SELECT 1`;
+  } catch (error) {
+    throw new Error(
+      `Could not reach the database at ${host}: ${(error as Error).message}. ` +
+        "Check DATABASE_URL, and that the Supabase project is not paused.",
+    );
+  }
+  return { latencyMs: Date.now() - started, host };
+}
+
+function safeHost(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.hostname}:${parsed.port || "5432"}`;
+  } catch {
+    return "(unparseable DATABASE_URL)";
+  }
 }
 
 export async function disconnectDatabase(): Promise<void> {

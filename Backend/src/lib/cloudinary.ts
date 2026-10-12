@@ -263,6 +263,27 @@ export async function confirmPostImageUpload(
   return { url: resource.secure_url, publicId: resource.public_id, width, height, format: format! };
 }
 
+/**
+ * Startup check: the Admin API ping only answers 200 when the cloud name, key and secret are
+ * all right, so it catches a bad credential before the first upload does.
+ */
+export async function pingCloudinary(): Promise<{ latencyMs: number; cloudName: string }> {
+  if (!env.photoUploadsEnabled) {
+    throw new Error("Cloudinary is not configured (CLOUDINARY_* variables are empty)");
+  }
+  const auth = Buffer.from(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`).toString("base64");
+  const started = Date.now();
+  const response = await fetch(apiUrl("ping"), {
+    headers: { Authorization: `Basic ${auth}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Cloudinary ping rejected with HTTP ${response.status} ${detail.slice(0, 200)}`.trim());
+  }
+  return { latencyMs: Date.now() - started, cloudName: env.CLOUDINARY_CLOUD_NAME };
+}
+
 /** Best effort: a failed delete leaves an orphaned asset, never a broken profile. */
 export async function destroyImage(publicId: string): Promise<void> {
   if (!env.photoUploadsEnabled) return;

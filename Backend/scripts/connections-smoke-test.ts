@@ -615,7 +615,7 @@ async function main() {
   await db.connect();
 
   try {
-    const up = await waitFor(() => log.includes("listening"), 30_000);
+    const up = await waitFor(() => /listening|Server started/.test(log), 30_000);
     if (!up) throw new Error(`API instance did not start:\n${log}`);
     await run(db);
   } finally {

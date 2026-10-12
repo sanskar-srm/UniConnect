@@ -425,7 +425,7 @@ async function partB() {
 
   const photo = client(`http://localhost:${PHOTO_PORT}`);
   try {
-    const up = await waitFor(() => apiLog.includes("listening"), 30_000);
+    const up = await waitFor(() => /listening|Server started/.test(apiLog), 30_000);
     if (!up) throw new Error(`second API instance did not start:\n${apiLog}`);
 
     const config = await photo("GET", "/auth/config");

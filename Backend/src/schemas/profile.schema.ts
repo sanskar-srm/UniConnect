@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { MINIMUM_AGE_YEARS } from "../config/legal";
 import { FacultyDesignation, Gender, NamePrefix } from "../generated/prisma/enums";
 
 /** Bio length limit (also CHECK users_bio_check). */
 export const BIO_MAX_LENGTH = 200;
 
-/** Youngest age accepted on a profile; university members are older than this. */
-export const MIN_PROFILE_AGE_YEARS = 15;
+/** Youngest age accepted on a profile: the service is 18+ (see config/legal.ts). */
+export const MIN_PROFILE_AGE_YEARS = MINIMUM_AGE_YEARS;
 export const EARLIEST_BIRTH_DATE = "1900-01-01";
 
 function isRealCalendarDate(value: string): boolean {

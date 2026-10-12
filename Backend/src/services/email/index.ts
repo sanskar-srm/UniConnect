@@ -3,7 +3,7 @@ import { brevoEmailProvider } from "./brevo.provider";
 import { consoleEmailProvider } from "./console.provider";
 import { gmailEmailProvider } from "./gmail.provider";
 import { resendEmailProvider } from "./resend.provider";
-import type { EmailProvider, OtpEmail } from "./types";
+import type { EmailMessage, EmailProvider, OtpEmail } from "./types";
 
 const providers: Record<string, EmailProvider> = {
   console: consoleEmailProvider,
@@ -23,4 +23,9 @@ export async function sendOtpEmail(email: OtpEmail): Promise<void> {
   await getEmailProvider().sendOtpEmail(email);
 }
 
-export type { OtpEmail, EmailProvider };
+/** Any other transactional email. Callers treat failures as best effort. */
+export async function sendEmail(message: EmailMessage): Promise<void> {
+  await getEmailProvider().sendEmail(message);
+}
+
+export type { EmailMessage, OtpEmail, EmailProvider };

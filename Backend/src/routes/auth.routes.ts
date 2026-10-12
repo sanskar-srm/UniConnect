@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { env } from "../config/env";
+import { LEGAL_VERSIONS, MINIMUM_AGE_YEARS } from "../config/legal";
 import { currentUser, requestContext, requireAuth } from "../middleware/auth";
 import {
   authLimiter,
@@ -25,6 +26,7 @@ import {
   requestOtp,
   verifyOtp,
 } from "../services/auth.service";
+import { removeAllPushTokens } from "../services/push.service";
 import { revokeAllSessionsForUser, revokeSession, rotateSession } from "../services/session.service";
 
 export const authRouter: Router = Router();
@@ -52,7 +54,7 @@ authRouter.post(
   validate({ body: verifyOtpSchema }),
   async (req, res) => {
     const body = validatedBody<VerifyOtpBody>(req);
-    const result = await verifyOtp(body.email, body.code, requestContext(req));
+    const result = await verifyOtp(body.email, body.code, requestContext(req), body.consent);
     res.status(200).json({ data: result });
   },
 );
@@ -63,7 +65,7 @@ authRouter.post(
   validate({ body: googleLoginSchema }),
   async (req, res) => {
     const body = validatedBody<GoogleLoginBody>(req);
-    const result = await loginWithGoogle(body.idToken, requestContext(req));
+    const result = await loginWithGoogle(body.idToken, requestContext(req), body.consent);
     res.status(200).json({ data: result });
   },
 );
@@ -82,6 +84,8 @@ authRouter.post("/logout", validate({ body: refreshSchema }), async (req, res) =
 
 authRouter.post("/logout-all", requireAuth, async (req, res) => {
   await revokeAllSessionsForUser(currentUser(req).id);
+  // Signed out everywhere: no device should keep getting this account's notifications.
+  await removeAllPushTokens(currentUser(req).id);
   res.status(200).json({ data: { success: true } });
 });
 
@@ -101,6 +105,11 @@ authRouter.get("/config", (_req, res) => {
       otpExposedInResponse: env.exposeOtpInResponse,
       photoUploadsEnabled: env.photoUploadsEnabled,
       photoMaxBytes: env.PROFILE_PHOTO_MAX_BYTES,
+      legal: {
+        termsVersion: LEGAL_VERSIONS.terms,
+        privacyVersion: LEGAL_VERSIONS.privacy,
+        minimumAge: MINIMUM_AGE_YEARS,
+      },
     },
   });
 });

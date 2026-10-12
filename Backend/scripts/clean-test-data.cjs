@@ -29,6 +29,8 @@ const { Client } = require('pg');
     const posts = await client.query('DELETE FROM posts WHERE "authorId" = ANY($1::uuid[])', [ids]);
     const comments = await client.query('DELETE FROM comments WHERE "authorId" = ANY($1::uuid[])', [ids]);
     await client.query('DELETE FROM otp_codes WHERE email = ANY($1::text[])', [rows.map((r) => r.email)]);
+    // Deletion requests outlive their user on purpose (SET NULL); test ones go with the account.
+    await client.query('DELETE FROM deletion_requests WHERE "userId" = ANY($1::uuid[])', [ids]);
     // Memberships, messages and message requests cascade with the user rows.
     const users = await client.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [ids]);
     // A conversation whose every member was a test account is left with no members at all.

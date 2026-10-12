@@ -324,3 +324,43 @@ delete the migration's `_prisma_migrations` row, revert `schema.prisma` and the 
 The six enum values stay (PostgreSQL cannot drop them; unused values are harmless).
 
 `npm run smoke:connections` attacks each rule with raw SQL, with a positive control.
+
+## Consent, deletion requests, push (migration `20261013000000_legal_privacy_push`)
+
+| Object | Purpose | Rules enforced by the database |
+|---|---|---|
+| `user_consents` | Every acceptance of the Terms / Privacy Policy: versions, age confirmation, `SIGNUP` / `REPROMPT`, IP, user-agent, time. Newest row = current consent (`config/legal.ts` decides whether it is current) | **Append-only**: `user_consents_immutable` trigger refuses UPDATE; versions 1-20 chars |
+| `deletion_requests` | A user's account deletion request and its admin processing (`PENDING` -> `APPROVED` -> `COMPLETED`, or `REJECTED`; `CANCELLED` by the user). `userId` / `processedById` are SET NULL so the record (with its `email` snapshot) outlives the account | `pendingKey` UNIQUE and equal to `userId` exactly while PENDING (one pending request per user, also under races); `cancelledAt` iff CANCELLED; `processedAt` iff APPROVED / REJECTED / COMPLETED; reason <= 500, notes <= 1000 |
+| `push_tokens` | One Expo push token per app installation, owned by one user at a time | `token` UNIQUE, 10-255 chars; cascade with the user |
+| `notification_preferences` | Per-category push switches; no row = all on | PK `userId`; cascade with the user |
+| `OtpPurpose.REAUTH` | Re-authentication codes for deletion requests; the sign-in verify ignores them | - |
+
+RLS enabled and **forced** on all four tables, grants revoked (`prisma/rls.sql` updated). Nothing in the
+API hard-deletes a deletion request; erasing an account's data after `complete` is an operator step.
+
+**Retention sweeper** (`src/services/retention.service.ts`, hourly, started by `src/index.ts`): deletes
+`otp_codes` older than 24 hours and `refresh_tokens` that expired more than 30 days ago (they hold IP
+addresses and user agents). The Privacy Policy states these periods - change both together.
+
+**Rollback:** `node scripts/apply-sql.cjs prisma/migrations/20261013000000_legal_privacy_push/rollback.sql --whole`
+(export `deletion_requests` first - they are the record of users' requests), delete the migration's
+`_prisma_migrations` row, revert `schema.prisma` and the code, `npm run prisma:generate`. `REAUTH` stays in
+the enum (unused).
+
+`npm run smoke:privacy` attacks the pending-key, append-only and processed rules with raw SQL.
+
+## Notifications for everything (migration `20261013120000_notify_everything`)
+
+Eight `NotificationType` values: `POST_COMMENTED` (to the author), `DISCUSSION_REPLY` (to earlier
+commenters, newest 100), `POST_UPRANKED`, `POLL_VOTED` (poll votes and quiz answers), `MEETUP_JOINED`,
+`JOIN_DECLINED` (to the applicant), `TEAM_MEMBER_LEFT` (to the author), `POST_REMOVED` (admin removal, no
+actor). All reuse the existing unique key `(recipientId, type, postId)`: a repeat refreshes the row (latest
+actor, unread again) instead of adding one. On confessions `actorId` is always NULL, so a row can never
+unmask a commenter or the author. Plus `notification_preferences.comments` (default true).
+
+`GET /notifications?scope=everything` returns them; `scope=all` (builds from 6 Oct 2026) keeps the
+connections-era set and `legacy` the original three.
+
+**Rollback:** `node scripts/apply-sql.cjs prisma/migrations/20261013120000_notify_everything/rollback.sql --whole`
+(deletes rows of the eight types and the column; the enum values stay), delete the `_prisma_migrations` row,
+revert `schema.prisma`, `npm run prisma:generate`.

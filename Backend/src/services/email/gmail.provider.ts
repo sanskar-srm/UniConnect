@@ -2,7 +2,7 @@ import { OAuth2Client } from "google-auth-library";
 import { env } from "../../config/env";
 import { logger } from "../../lib/logger";
 import { otpSubject, renderOtpHtml } from "./template";
-import type { EmailProvider, OtpEmail } from "./types";
+import type { EmailMessage, EmailProvider, OtpEmail } from "./types";
 
 /**
  * Sends through the Gmail API over HTTPS rather than SMTP: Railway blocks outbound SMTP
@@ -43,29 +43,34 @@ function buildRawMessage(to: string, subject: string, html: string): string {
   return Buffer.from(message, "utf8").toString("base64url");
 }
 
+async function send(to: string, subject: string, html: string, kind: string) {
+  const { token } = await oauthClient().getAccessToken();
+  if (!token) throw new Error("Gmail API: could not obtain an access token");
+
+  const response = await fetch(GMAIL_SEND_ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ raw: buildRawMessage(to, subject, html) }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    logger.error("Gmail API rejected email", { kind, status: response.status, body });
+    throw new Error(`Gmail API error ${response.status}`);
+  }
+
+  logger.info("Email dispatched via Gmail", { kind, to });
+}
+
 export const gmailEmailProvider: EmailProvider = {
   name: "gmail",
-  async sendOtpEmail({ to, code, expiresInMinutes }: OtpEmail) {
-    const { token } = await oauthClient().getAccessToken();
-    if (!token) throw new Error("Gmail API: could not obtain an access token");
-
-    const response = await fetch(GMAIL_SEND_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        raw: buildRawMessage(to, otpSubject(code), renderOtpHtml(code, expiresInMinutes)),
-      }),
-    });
-
-    if (!response.ok) {
-      const body = await response.text();
-      logger.error("Gmail API rejected OTP email", { status: response.status, body });
-      throw new Error(`Gmail API error ${response.status}`);
-    }
-
-    logger.info("OTP email dispatched via Gmail", { to });
+  async sendOtpEmail({ to, code, expiresInMinutes, purpose }: OtpEmail) {
+    await send(to, otpSubject(code), renderOtpHtml(code, expiresInMinutes, purpose), "otp");
+  },
+  async sendEmail({ to, subject, html, kind }: EmailMessage) {
+    await send(to, subject, html, kind);
   },
 };

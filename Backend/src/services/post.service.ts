@@ -518,6 +518,8 @@ export async function deletePost(postId: string, requesterId: string) {
     if (!isAdminEmail(requester?.email)) throw ApiError.forbidden("You can only delete your own posts");
     if (post.removedByAdminAt) return;
     await prisma.post.update({ where: { id: postId }, data: { removedByAdminAt: new Date() } });
+    // The author learns why their post shows "Deleted by Admin". No actor: the admin is not named.
+    await notifyAuthor(post, null, NotificationType.POST_REMOVED);
   }
 
   // Posts are soft-deleted, but a deleted photo should not stay online. Best effort: a failed
@@ -611,7 +613,8 @@ export async function setUprank(postId: string, viewer: Viewer, upranked: boolea
 
   if (upranked) {
     if (post.authorId === viewer.id) throw ApiError.forbidden("You cannot uprank your own post");
-    await prisma.postUprank.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+    const created = await prisma.postUprank.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+    if (created.count > 0) await notifyAuthor(post, viewer.id, NotificationType.POST_UPRANKED);
   } else {
     await prisma.postUprank.deleteMany({ where: { postId, userId: viewer.id } });
   }
@@ -647,6 +650,7 @@ export async function votePoll(postId: string, viewer: Viewer, optionId: string)
     if (isUniqueViolation(error)) throw ApiError.conflict("You have already voted on this poll");
     throw error;
   }
+  await notifyAuthor(post, viewer.id, NotificationType.POLL_VOTED);
 
   return getPost(postId, viewer);
 }
@@ -669,6 +673,7 @@ export async function answerQuiz(postId: string, viewer: Viewer, optionId: strin
     if (isUniqueViolation(error)) throw ApiError.conflict("You have already answered this quiz");
     throw error;
   }
+  await notifyAuthor(post, viewer.id, NotificationType.POLL_VOTED);
 
   return getPost(postId, viewer);
 }
@@ -750,6 +755,7 @@ export async function createComment(input: { postId: string; viewer: Viewer; con
     }),
   ]);
 
+  await notifyDiscussion(post, input.viewer.id);
   return serializeComment(comment, commentContext(post, input.viewer));
 }
 
@@ -797,11 +803,16 @@ export async function setParticipation(postId: string, viewer: Viewer, joined: b
       if (post.spotsTotal !== null && post.participantCount >= post.spotsTotal) {
         throw ApiError.conflict("This meetup is full");
       }
+      let created = 0;
       try {
-        await prisma.postParticipant.createMany({ data: [{ postId, userId: viewer.id }], skipDuplicates: true });
+        ({ count: created } = await prisma.postParticipant.createMany({
+          data: [{ postId, userId: viewer.id }],
+          skipDuplicates: true,
+        }));
       } catch (error) {
         throw asTriggerConflict(error) ?? error;
       }
+      if (created > 0) await notifyAuthor(post, viewer.id, NotificationType.MEETUP_JOINED);
     }
   } else {
     await prisma.postParticipant.deleteMany({ where: { postId, userId: viewer.id } });
@@ -816,15 +827,20 @@ export async function setParticipation(postId: string, viewer: Viewer, joined: b
  * reopens it and cancels its pending automatic removal. Idempotent.
  */
 async function leaveTeam(postId: string, viewer: Viewer) {
-  await prisma.$transaction(async (tx) => {
-    const left = await tx.postParticipant.deleteMany({ where: { postId, userId: viewer.id } });
-    if (left.count > 0) {
+  const left = await prisma.$transaction(async (tx) => {
+    const removed = await tx.postParticipant.deleteMany({ where: { postId, userId: viewer.id } });
+    if (removed.count > 0) {
       await tx.joinRequest.updateMany({
         where: { postId, applicantId: viewer.id, status: JoinRequestStatus.ACCEPTED },
         data: { status: JoinRequestStatus.WITHDRAWN },
       });
     }
+    return removed.count > 0;
   }, TX_OPTIONS);
+  if (left) {
+    const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true, type: true } });
+    if (post) await notifyAuthor(post, viewer.id, NotificationType.TEAM_MEMBER_LEFT);
+  }
   return getPost(postId, viewer);
 }
 
@@ -855,6 +871,62 @@ export async function upsertNotification(
             ${input.type}::"NotificationType", ${input.postId}::uuid, CURRENT_TIMESTAMP)
     ON CONFLICT ("recipientId", "type", "postId")
     DO UPDATE SET "actorId" = EXCLUDED."actorId", "createdAt" = EXCLUDED."createdAt", "readAt" = NULL`;
+}
+
+/**
+ * Tell a post's author about something someone did to it (one refreshed row per post and type,
+ * like likes). Nobody is notified about their own action. On a confession the actor is never
+ * stored, so the row cannot unmask who interacted - or, from the other side, who wrote it.
+ */
+async function notifyAuthor(
+  post: { id: string; authorId: string; type: PostType },
+  actorId: string | null,
+  type: NotificationType,
+) {
+  if (actorId === post.authorId) return;
+  await upsertNotification(prisma, {
+    recipientId: post.authorId,
+    actorId: isAnonymousType(post.type) ? null : actorId,
+    type,
+    postId: post.id,
+  });
+  publish([post.authorId], { type: "notification.created", notificationType: type, postId: post.id });
+}
+
+/** How many earlier commenters a new comment notifies (most recent first). */
+const DISCUSSION_NOTIFY_LIMIT = 100;
+
+/**
+ * A new comment: the author gets POST_COMMENTED, and everyone else who already commented gets
+ * DISCUSSION_REPLY (one refreshed row per post each). Set-based, one statement.
+ */
+async function notifyDiscussion(post: { id: string; authorId: string; type: PostType }, commenterId: string) {
+  await notifyAuthor(post, commenterId, NotificationType.POST_COMMENTED);
+
+  const actorId = isAnonymousType(post.type) ? null : commenterId;
+  const rows = await prisma.$queryRaw<{ recipientId: string }[]>`
+    INSERT INTO "notifications" ("id", "recipientId", "actorId", "type", "postId", "createdAt")
+    SELECT gen_random_uuid(), c."authorId", ${actorId}::uuid, ${NotificationType.DISCUSSION_REPLY}::"NotificationType",
+           ${post.id}::uuid, CURRENT_TIMESTAMP
+      FROM (
+        SELECT "authorId", max("createdAt") AS last
+          FROM "comments"
+         WHERE "postId" = ${post.id}::uuid AND "isDeleted" = false
+           AND "authorId" <> ${commenterId}::uuid AND "authorId" <> ${post.authorId}::uuid
+         GROUP BY "authorId"
+         ORDER BY last DESC
+         LIMIT ${DISCUSSION_NOTIFY_LIMIT}
+      ) c
+      JOIN "users" u ON u."id" = c."authorId" AND u."isActive" = true
+    ON CONFLICT ("recipientId", "type", "postId")
+    DO UPDATE SET "actorId" = EXCLUDED."actorId", "createdAt" = EXCLUDED."createdAt", "readAt" = NULL
+    RETURNING "recipientId"`;
+  if (rows.length > 0) {
+    publish(
+      rows.map((row) => row.recipientId),
+      { type: "notification.created", notificationType: NotificationType.DISCUSSION_REPLY, postId: post.id },
+    );
+  }
 }
 
 async function assertRequestablePost(postId: string, viewer: Viewer) {
@@ -995,6 +1067,18 @@ export async function respondToJoinRequest(requestId: string, viewer: Viewer, ac
     publish([request.applicantId], {
       type: "notification.created",
       notificationType: NotificationType.JOIN_ACCEPTED,
+      postId: request.postId,
+    });
+  } else {
+    await upsertNotification(prisma, {
+      recipientId: request.applicantId,
+      actorId: viewer.id,
+      type: NotificationType.JOIN_DECLINED,
+      postId: request.postId,
+    });
+    publish([request.applicantId], {
+      type: "notification.created",
+      notificationType: NotificationType.JOIN_DECLINED,
       postId: request.postId,
     });
   }

@@ -39,6 +39,9 @@ enum Gender {
 enum OtpPurpose {
   SIGNUP
   LOGIN
+  /// Re-authentication of a signed-in user before a sensitive action (account deletion).
+  /// Never accepted by the sign-in verify endpoint.
+  REAUTH
 }
 
 enum ConversationType {
@@ -139,6 +142,46 @@ enum NotificationType {
   POST_EXPIRING
   /// To a post's author: it was removed automatically.
   POST_EXPIRED
+  /// To a post's author: someone commented. One row per post, refreshed by the latest comment;
+  /// no actor on confessions (commenters there are anonymous).
+  POST_COMMENTED
+  /// To earlier commenters of a post: someone else joined the discussion. One row per post.
+  DISCUSSION_REPLY
+  /// To a post's author: someone upranked it. One row per post, refreshed.
+  POST_UPRANKED
+  /// To a poll / quiz author: someone voted / answered. One row per post, refreshed.
+  POLL_VOTED
+  /// To a meetup's author: someone tapped "I'm in". One row per post, refreshed.
+  MEETUP_JOINED
+  /// To an applicant: the author declined their join request.
+  JOIN_DECLINED
+  /// To a team / hackathon author: an accepted member left.
+  TEAM_MEMBER_LEFT
+  /// To a post's author: an admin removed it ("Deleted by Admin"). No actor.
+  POST_REMOVED
+}
+
+/// Lifecycle of an account deletion request. Users create (PENDING) and cancel (CANCELLED);
+/// everything else is an admin decision. Nothing is ever hard-deleted by this table.
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+/// Where a consent record was captured.
+enum ConsentSource {
+  /// The checkbox on the sign-in / sign-up screen, recorded when the code is verified.
+  SIGNUP
+  /// The consent screen shown to an existing account whose accepted versions are out of date.
+  REPROMPT
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
 }
 
 /// A connection between two members. One row per unordered pair (pairKey), like message requests.
@@ -281,6 +324,12 @@ model User {
   receivedMessageRequests MessageRequest[]     @relation("MessageRequestReceiver")
   sentConnections         Connection[]         @relation("ConnectionRequester")
   receivedConnections     Connection[]         @relation("ConnectionReceiver")
+
+  consents                UserConsent[]
+  deletionRequests        DeletionRequest[]    @relation("DeletionRequestUser")
+  processedDeletions      DeletionRequest[]    @relation("DeletionRequestProcessor")
+  pushTokens              PushToken[]
+  notificationPreference  NotificationPreference?
 
   @@index([universityId])
   @@index([departmentId])
@@ -701,4 +750,91 @@ model MessageRequest {
   @@index([receiverId, status, createdAt(sort: Desc)])
   @@index([senderId, status, createdAt(sort: Desc)])
   @@map("message_requests")
+}
+
+/// Append-only record of the user accepting the Terms and the Privacy Policy. The newest row is
+/// the user's current consent; a version below config/legal.ts's current one means the app asks
+/// again. Rows are never updated or deleted by the API (withdrawal = account deletion request).
+model UserConsent {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  termsVersion   String
+  privacyVersion String
+  /// The user declared they meet the minimum age (config/legal.ts) when accepting.
+  ageConfirmed   Boolean
+  source         ConsentSource
+  ipAddress      String?
+  userAgent      String?
+  acceptedAt     DateTime      @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, acceptedAt(sort: Desc)])
+  @@map("user_consents")
+}
+
+/// A user's request to delete their account. Created by the user (after re-authenticating with
+/// an emailed code), processed later by an admin. userId is kept nullable with SET NULL so the
+/// record (with its email snapshot) outlives the account as evidence that the request was honoured.
+/// pendingKey = userId while PENDING, NULL otherwise: its unique index allows exactly one pending
+/// request per user (CHECK deletion_requests_pending_key_check keeps it in step with status).
+model DeletionRequest {
+  id            String                @id @default(uuid()) @db.Uuid
+  userId        String?               @db.Uuid
+  /// Snapshot of the account email at request time (the account may be gone when processed).
+  email         String
+  reason        String?
+  status        DeletionRequestStatus @default(PENDING)
+  pendingKey    String?               @unique
+  requestedAt   DateTime              @default(now()) @db.Timestamptz(6)
+  cancelledAt   DateTime?             @db.Timestamptz(6)
+  /// The admin who approved / rejected / completed it.
+  processedById String?               @db.Uuid
+  processedAt   DateTime?             @db.Timestamptz(6)
+  /// Admin notes; shown to the user only for a rejection.
+  notes         String?
+  updatedAt     DateTime              @updatedAt @db.Timestamptz(6)
+
+  user        User? @relation("DeletionRequestUser", fields: [userId], references: [id], onDelete: SetNull)
+  processedBy User? @relation("DeletionRequestProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([userId, requestedAt(sort: Desc)])
+  @@map("deletion_requests")
+}
+
+/// An Expo push token for one installation of the app. A token belongs to one user at a time:
+/// signing in as someone else on the same phone moves it. Removed on sign-out, on account
+/// deletion, and when Expo reports the device as unregistered.
+model PushToken {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  token      String       @unique
+  platform   PushPlatform
+  appVersion String?
+  createdAt  DateTime     @default(now()) @db.Timestamptz(6)
+  lastSeenAt DateTime     @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+/// Per-category push preferences. No row = every category on. The server checks these before
+/// sending; in-app Activity rows are unaffected.
+model NotificationPreference {
+  userId        String   @id @db.Uuid
+  messages      Boolean  @default(true)
+  announcements Boolean  @default(true)
+  connections   Boolean  @default(true)
+  likes         Boolean  @default(true)
+  comments      Boolean  @default(true)
+  teams         Boolean  @default(true)
+  postReminders Boolean  @default(true)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }

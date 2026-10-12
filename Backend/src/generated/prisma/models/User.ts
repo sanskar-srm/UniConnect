@@ -335,6 +335,11 @@ export type UserWhereInput = {
   receivedMessageRequests?: Prisma.MessageRequestListRelationFilter
   sentConnections?: Prisma.ConnectionListRelationFilter
   receivedConnections?: Prisma.ConnectionListRelationFilter
+  consents?: Prisma.UserConsentListRelationFilter
+  deletionRequests?: Prisma.DeletionRequestListRelationFilter
+  processedDeletions?: Prisma.DeletionRequestListRelationFilter
+  pushTokens?: Prisma.PushTokenListRelationFilter
+  notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
 }
 
 export type UserOrderByWithRelationInput = {
@@ -381,6 +386,11 @@ export type UserOrderByWithRelationInput = {
   receivedMessageRequests?: Prisma.MessageRequestOrderByRelationAggregateInput
   sentConnections?: Prisma.ConnectionOrderByRelationAggregateInput
   receivedConnections?: Prisma.ConnectionOrderByRelationAggregateInput
+  consents?: Prisma.UserConsentOrderByRelationAggregateInput
+  deletionRequests?: Prisma.DeletionRequestOrderByRelationAggregateInput
+  processedDeletions?: Prisma.DeletionRequestOrderByRelationAggregateInput
+  pushTokens?: Prisma.PushTokenOrderByRelationAggregateInput
+  notificationPreference?: Prisma.NotificationPreferenceOrderByWithRelationInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -430,6 +440,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   receivedMessageRequests?: Prisma.MessageRequestListRelationFilter
   sentConnections?: Prisma.ConnectionListRelationFilter
   receivedConnections?: Prisma.ConnectionListRelationFilter
+  consents?: Prisma.UserConsentListRelationFilter
+  deletionRequests?: Prisma.DeletionRequestListRelationFilter
+  processedDeletions?: Prisma.DeletionRequestListRelationFilter
+  pushTokens?: Prisma.PushTokenListRelationFilter
+  notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
 }, "id" | "email" | "googleSub">
 
 export type UserOrderByWithAggregationInput = {
@@ -529,6 +544,11 @@ export type UserCreateInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -572,6 +592,11 @@ export type UserUncheckedCreateInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -615,6 +640,11 @@ export type UserUpdateInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -658,6 +688,11 @@ export type UserUncheckedUpdateInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1248,6 +1283,80 @@ export type UserUpdateOneRequiredWithoutReceivedMessageRequestsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReceivedMessageRequestsInput, Prisma.UserUpdateWithoutReceivedMessageRequestsInput>, Prisma.UserUncheckedUpdateWithoutReceivedMessageRequestsInput>
 }
 
+export type UserCreateNestedOneWithoutConsentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConsentsInput, Prisma.UserUncheckedCreateWithoutConsentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConsentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutConsentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConsentsInput, Prisma.UserUncheckedCreateWithoutConsentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConsentsInput
+  upsert?: Prisma.UserUpsertWithoutConsentsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutConsentsInput, Prisma.UserUpdateWithoutConsentsInput>, Prisma.UserUncheckedUpdateWithoutConsentsInput>
+}
+
+export type UserCreateNestedOneWithoutDeletionRequestsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutProcessedDeletionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProcessedDeletionsInput, Prisma.UserUncheckedCreateWithoutProcessedDeletionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProcessedDeletionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutDeletionRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDeletionRequestsInput
+  upsert?: Prisma.UserUpsertWithoutDeletionRequestsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDeletionRequestsInput, Prisma.UserUpdateWithoutDeletionRequestsInput>, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+}
+
+export type UserUpdateOneWithoutProcessedDeletionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProcessedDeletionsInput, Prisma.UserUncheckedCreateWithoutProcessedDeletionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProcessedDeletionsInput
+  upsert?: Prisma.UserUpsertWithoutProcessedDeletionsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProcessedDeletionsInput, Prisma.UserUpdateWithoutProcessedDeletionsInput>, Prisma.UserUncheckedUpdateWithoutProcessedDeletionsInput>
+}
+
+export type UserCreateNestedOneWithoutPushTokensInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushTokensInput, Prisma.UserUncheckedCreateWithoutPushTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPushTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushTokensInput, Prisma.UserUncheckedCreateWithoutPushTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushTokensInput
+  upsert?: Prisma.UserUpsertWithoutPushTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushTokensInput, Prisma.UserUpdateWithoutPushTokensInput>, Prisma.UserUncheckedUpdateWithoutPushTokensInput>
+}
+
+export type UserCreateNestedOneWithoutNotificationPreferenceInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationPreferenceInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationPreferenceNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationPreferenceInput
+  upsert?: Prisma.UserUpsertWithoutNotificationPreferenceInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationPreferenceInput, Prisma.UserUpdateWithoutNotificationPreferenceInput>, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
+}
+
 export type UserCreateWithoutUniversityInput = {
   id?: string
   email: string
@@ -1288,6 +1397,11 @@ export type UserCreateWithoutUniversityInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUniversityInput = {
@@ -1330,6 +1444,11 @@ export type UserUncheckedCreateWithoutUniversityInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUniversityInput = {
@@ -1426,6 +1545,11 @@ export type UserCreateWithoutDepartmentInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDepartmentInput = {
@@ -1468,6 +1592,11 @@ export type UserUncheckedCreateWithoutDepartmentInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDepartmentInput = {
@@ -1536,6 +1665,11 @@ export type UserCreateWithoutBranchInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBranchInput = {
@@ -1577,6 +1711,11 @@ export type UserUncheckedCreateWithoutBranchInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBranchInput = {
@@ -1645,6 +1784,11 @@ export type UserCreateWithoutRefreshTokensInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1687,6 +1831,11 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1745,6 +1894,11 @@ export type UserUpdateWithoutRefreshTokensInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1787,6 +1941,11 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPostsInput = {
@@ -1829,6 +1988,11 @@ export type UserCreateWithoutPostsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPostsInput = {
@@ -1871,6 +2035,11 @@ export type UserUncheckedCreateWithoutPostsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPostsInput = {
@@ -1929,6 +2098,11 @@ export type UserUpdateWithoutPostsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostsInput = {
@@ -1971,6 +2145,11 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPostLikesInput = {
@@ -2013,6 +2192,11 @@ export type UserCreateWithoutPostLikesInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPostLikesInput = {
@@ -2055,6 +2239,11 @@ export type UserUncheckedCreateWithoutPostLikesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPostLikesInput = {
@@ -2113,6 +2302,11 @@ export type UserUpdateWithoutPostLikesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostLikesInput = {
@@ -2155,6 +2349,11 @@ export type UserUncheckedUpdateWithoutPostLikesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPostUpranksInput = {
@@ -2197,6 +2396,11 @@ export type UserCreateWithoutPostUpranksInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPostUpranksInput = {
@@ -2239,6 +2443,11 @@ export type UserUncheckedCreateWithoutPostUpranksInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPostUpranksInput = {
@@ -2297,6 +2506,11 @@ export type UserUpdateWithoutPostUpranksInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostUpranksInput = {
@@ -2339,6 +2553,11 @@ export type UserUncheckedUpdateWithoutPostUpranksInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutParticipationsInput = {
@@ -2381,6 +2600,11 @@ export type UserCreateWithoutParticipationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutParticipationsInput = {
@@ -2423,6 +2647,11 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutParticipationsInput = {
@@ -2481,6 +2710,11 @@ export type UserUpdateWithoutParticipationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParticipationsInput = {
@@ -2523,6 +2757,11 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutJoinRequestsInput = {
@@ -2565,6 +2804,11 @@ export type UserCreateWithoutJoinRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutJoinRequestsInput = {
@@ -2607,6 +2851,11 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutJoinRequestsInput = {
@@ -2665,6 +2914,11 @@ export type UserUpdateWithoutJoinRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutJoinRequestsInput = {
@@ -2707,6 +2961,11 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPollVotesInput = {
@@ -2749,6 +3008,11 @@ export type UserCreateWithoutPollVotesInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPollVotesInput = {
@@ -2791,6 +3055,11 @@ export type UserUncheckedCreateWithoutPollVotesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPollVotesInput = {
@@ -2849,6 +3118,11 @@ export type UserUpdateWithoutPollVotesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPollVotesInput = {
@@ -2891,6 +3165,11 @@ export type UserUncheckedUpdateWithoutPollVotesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutQuizAttemptsInput = {
@@ -2933,6 +3212,11 @@ export type UserCreateWithoutQuizAttemptsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutQuizAttemptsInput = {
@@ -2975,6 +3259,11 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutQuizAttemptsInput = {
@@ -3033,6 +3322,11 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
@@ -3075,6 +3369,11 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -3117,6 +3416,11 @@ export type UserCreateWithoutNotificationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -3159,6 +3463,11 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -3206,6 +3515,11 @@ export type UserCreateWithoutNotificationsActedInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsActedInput = {
@@ -3248,6 +3562,11 @@ export type UserUncheckedCreateWithoutNotificationsActedInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsActedInput = {
@@ -3306,6 +3625,11 @@ export type UserUpdateWithoutNotificationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -3348,6 +3672,11 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutNotificationsActedInput = {
@@ -3401,6 +3730,11 @@ export type UserUpdateWithoutNotificationsActedInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsActedInput = {
@@ -3443,6 +3777,11 @@ export type UserUncheckedUpdateWithoutNotificationsActedInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSentConnectionsInput = {
@@ -3485,6 +3824,11 @@ export type UserCreateWithoutSentConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSentConnectionsInput = {
@@ -3527,6 +3871,11 @@ export type UserUncheckedCreateWithoutSentConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSentConnectionsInput = {
@@ -3574,6 +3923,11 @@ export type UserCreateWithoutReceivedConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReceivedConnectionsInput = {
@@ -3616,6 +3970,11 @@ export type UserUncheckedCreateWithoutReceivedConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReceivedConnectionsInput = {
@@ -3674,6 +4033,11 @@ export type UserUpdateWithoutSentConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentConnectionsInput = {
@@ -3716,6 +4080,11 @@ export type UserUncheckedUpdateWithoutSentConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutReceivedConnectionsInput = {
@@ -3769,6 +4138,11 @@ export type UserUpdateWithoutReceivedConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedConnectionsInput = {
@@ -3811,6 +4185,11 @@ export type UserUncheckedUpdateWithoutReceivedConnectionsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommentsInput = {
@@ -3853,6 +4232,11 @@ export type UserCreateWithoutCommentsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommentsInput = {
@@ -3895,6 +4279,11 @@ export type UserUncheckedCreateWithoutCommentsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommentsInput = {
@@ -3953,6 +4342,11 @@ export type UserUpdateWithoutCommentsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommentsInput = {
@@ -3995,6 +4389,11 @@ export type UserUncheckedUpdateWithoutCommentsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCreatedConversationsInput = {
@@ -4037,6 +4436,11 @@ export type UserCreateWithoutCreatedConversationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCreatedConversationsInput = {
@@ -4079,6 +4483,11 @@ export type UserUncheckedCreateWithoutCreatedConversationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCreatedConversationsInput = {
@@ -4137,6 +4546,11 @@ export type UserUpdateWithoutCreatedConversationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
@@ -4179,6 +4593,11 @@ export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationMembershipsInput = {
@@ -4221,6 +4640,11 @@ export type UserCreateWithoutConversationMembershipsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationMembershipsInput = {
@@ -4263,6 +4687,11 @@ export type UserUncheckedCreateWithoutConversationMembershipsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationMembershipsInput = {
@@ -4321,6 +4750,11 @@ export type UserUpdateWithoutConversationMembershipsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
@@ -4363,6 +4797,11 @@ export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMessagesInput = {
@@ -4405,6 +4844,11 @@ export type UserCreateWithoutMessagesInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMessagesInput = {
@@ -4447,6 +4891,11 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMessagesInput = {
@@ -4505,6 +4954,11 @@ export type UserUpdateWithoutMessagesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMessagesInput = {
@@ -4547,6 +5001,11 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSentMessageRequestsInput = {
@@ -4589,6 +5048,11 @@ export type UserCreateWithoutSentMessageRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
@@ -4631,6 +5095,11 @@ export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSentMessageRequestsInput = {
@@ -4678,6 +5147,11 @@ export type UserCreateWithoutReceivedMessageRequestsInput = {
   sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
   sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
@@ -4720,6 +5194,11 @@ export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
   sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
   receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReceivedMessageRequestsInput = {
@@ -4778,6 +5257,11 @@ export type UserUpdateWithoutSentMessageRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
@@ -4820,6 +5304,11 @@ export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutReceivedMessageRequestsInput = {
@@ -4873,6 +5362,11 @@ export type UserUpdateWithoutReceivedMessageRequestsInput = {
   sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
@@ -4915,6 +5409,1031 @@ export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
   sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutConsentsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutConsentsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutConsentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutConsentsInput, Prisma.UserUncheckedCreateWithoutConsentsInput>
+}
+
+export type UserUpsertWithoutConsentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutConsentsInput, Prisma.UserUncheckedUpdateWithoutConsentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutConsentsInput, Prisma.UserUncheckedCreateWithoutConsentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutConsentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutConsentsInput, Prisma.UserUncheckedUpdateWithoutConsentsInput>
+}
+
+export type UserUpdateWithoutConsentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutConsentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDeletionRequestsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDeletionRequestsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDeletionRequestsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+}
+
+export type UserCreateWithoutProcessedDeletionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutProcessedDeletionsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutProcessedDeletionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutProcessedDeletionsInput, Prisma.UserUncheckedCreateWithoutProcessedDeletionsInput>
+}
+
+export type UserUpsertWithoutDeletionRequestsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDeletionRequestsInput, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDeletionRequestsInput, Prisma.UserUncheckedCreateWithoutDeletionRequestsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDeletionRequestsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDeletionRequestsInput, Prisma.UserUncheckedUpdateWithoutDeletionRequestsInput>
+}
+
+export type UserUpdateWithoutDeletionRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDeletionRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutProcessedDeletionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutProcessedDeletionsInput, Prisma.UserUncheckedUpdateWithoutProcessedDeletionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutProcessedDeletionsInput, Prisma.UserUncheckedCreateWithoutProcessedDeletionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutProcessedDeletionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutProcessedDeletionsInput, Prisma.UserUncheckedUpdateWithoutProcessedDeletionsInput>
+}
+
+export type UserUpdateWithoutProcessedDeletionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutProcessedDeletionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPushTokensInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPushTokensInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPushTokensInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushTokensInput, Prisma.UserUncheckedCreateWithoutPushTokensInput>
+}
+
+export type UserUpsertWithoutPushTokensInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPushTokensInput, Prisma.UserUncheckedUpdateWithoutPushTokensInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushTokensInput, Prisma.UserUncheckedCreateWithoutPushTokensInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPushTokensInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPushTokensInput, Prisma.UserUncheckedUpdateWithoutPushTokensInput>
+}
+
+export type UserUpdateWithoutPushTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPushTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutNotificationPreferenceInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutNotificationPreferenceInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+}
+
+export type UserUpsertWithoutNotificationPreferenceInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationPreferenceInput, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationPreferenceInput, Prisma.UserUncheckedCreateWithoutNotificationPreferenceInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationPreferenceInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationPreferenceInput, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
+}
+
+export type UserUpdateWithoutNotificationPreferenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyUniversityInput = {
@@ -4981,6 +6500,11 @@ export type UserUpdateWithoutUniversityInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUniversityInput = {
@@ -5023,6 +6547,11 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutUniversityInput = {
@@ -5113,6 +6642,11 @@ export type UserUpdateWithoutDepartmentInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDepartmentInput = {
@@ -5155,6 +6689,11 @@ export type UserUncheckedUpdateWithoutDepartmentInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutDepartmentInput = {
@@ -5244,6 +6783,11 @@ export type UserUpdateWithoutBranchInput = {
   receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBranchInput = {
@@ -5285,6 +6829,11 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
   sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
   receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutBranchInput = {
@@ -5334,6 +6883,10 @@ export type UserCountOutputType = {
   receivedMessageRequests: number
   sentConnections: number
   receivedConnections: number
+  consents: number
+  deletionRequests: number
+  processedDeletions: number
+  pushTokens: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5355,6 +6908,10 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   receivedMessageRequests?: boolean | UserCountOutputTypeCountReceivedMessageRequestsArgs
   sentConnections?: boolean | UserCountOutputTypeCountSentConnectionsArgs
   receivedConnections?: boolean | UserCountOutputTypeCountReceivedConnectionsArgs
+  consents?: boolean | UserCountOutputTypeCountConsentsArgs
+  deletionRequests?: boolean | UserCountOutputTypeCountDeletionRequestsArgs
+  processedDeletions?: boolean | UserCountOutputTypeCountProcessedDeletionsArgs
+  pushTokens?: boolean | UserCountOutputTypeCountPushTokensArgs
 }
 
 /**
@@ -5493,6 +7050,34 @@ export type UserCountOutputTypeCountReceivedConnectionsArgs<ExtArgs extends runt
   where?: Prisma.ConnectionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountConsentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserConsentWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDeletionRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DeletionRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountProcessedDeletionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DeletionRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPushTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PushTokenWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5538,6 +7123,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   receivedMessageRequests?: boolean | Prisma.User$receivedMessageRequestsArgs<ExtArgs>
   sentConnections?: boolean | Prisma.User$sentConnectionsArgs<ExtArgs>
   receivedConnections?: boolean | Prisma.User$receivedConnectionsArgs<ExtArgs>
+  consents?: boolean | Prisma.User$consentsArgs<ExtArgs>
+  deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
+  processedDeletions?: boolean | Prisma.User$processedDeletionsArgs<ExtArgs>
+  pushTokens?: boolean | Prisma.User$pushTokensArgs<ExtArgs>
+  notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5645,6 +7235,11 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   receivedMessageRequests?: boolean | Prisma.User$receivedMessageRequestsArgs<ExtArgs>
   sentConnections?: boolean | Prisma.User$sentConnectionsArgs<ExtArgs>
   receivedConnections?: boolean | Prisma.User$receivedConnectionsArgs<ExtArgs>
+  consents?: boolean | Prisma.User$consentsArgs<ExtArgs>
+  deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
+  processedDeletions?: boolean | Prisma.User$processedDeletionsArgs<ExtArgs>
+  pushTokens?: boolean | Prisma.User$pushTokensArgs<ExtArgs>
+  notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5682,6 +7277,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     receivedMessageRequests: Prisma.$MessageRequestPayload<ExtArgs>[]
     sentConnections: Prisma.$ConnectionPayload<ExtArgs>[]
     receivedConnections: Prisma.$ConnectionPayload<ExtArgs>[]
+    consents: Prisma.$UserConsentPayload<ExtArgs>[]
+    deletionRequests: Prisma.$DeletionRequestPayload<ExtArgs>[]
+    processedDeletions: Prisma.$DeletionRequestPayload<ExtArgs>[]
+    pushTokens: Prisma.$PushTokenPayload<ExtArgs>[]
+    notificationPreference: Prisma.$NotificationPreferencePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6140,6 +7740,11 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   receivedMessageRequests<T extends Prisma.User$receivedMessageRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedMessageRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessageRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sentConnections<T extends Prisma.User$sentConnectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentConnectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   receivedConnections<T extends Prisma.User$receivedConnectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedConnectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConnectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  consents<T extends Prisma.User$consentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$consentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserConsentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deletionRequests<T extends Prisma.User$deletionRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deletionRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  processedDeletions<T extends Prisma.User$processedDeletionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$processedDeletionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pushTokens<T extends Prisma.User$pushTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notificationPreference<T extends Prisma.User$notificationPreferenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationPreferenceArgs<ExtArgs>>): Prisma.Prisma__NotificationPreferenceClient<runtime.Types.Result.GetResult<Prisma.$NotificationPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7059,6 +8664,121 @@ export type User$receivedConnectionsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.ConnectionScalarFieldEnum | Prisma.ConnectionScalarFieldEnum[]
+}
+
+/**
+ * User.consents
+ */
+export type User$consentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserConsent
+   */
+  select?: Prisma.UserConsentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserConsent
+   */
+  omit?: Prisma.UserConsentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserConsentInclude<ExtArgs> | null
+  where?: Prisma.UserConsentWhereInput
+  orderBy?: Prisma.UserConsentOrderByWithRelationInput | Prisma.UserConsentOrderByWithRelationInput[]
+  cursor?: Prisma.UserConsentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserConsentScalarFieldEnum | Prisma.UserConsentScalarFieldEnum[]
+}
+
+/**
+ * User.deletionRequests
+ */
+export type User$deletionRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DeletionRequest
+   */
+  select?: Prisma.DeletionRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DeletionRequest
+   */
+  omit?: Prisma.DeletionRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DeletionRequestInclude<ExtArgs> | null
+  where?: Prisma.DeletionRequestWhereInput
+  orderBy?: Prisma.DeletionRequestOrderByWithRelationInput | Prisma.DeletionRequestOrderByWithRelationInput[]
+  cursor?: Prisma.DeletionRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DeletionRequestScalarFieldEnum | Prisma.DeletionRequestScalarFieldEnum[]
+}
+
+/**
+ * User.processedDeletions
+ */
+export type User$processedDeletionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DeletionRequest
+   */
+  select?: Prisma.DeletionRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DeletionRequest
+   */
+  omit?: Prisma.DeletionRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DeletionRequestInclude<ExtArgs> | null
+  where?: Prisma.DeletionRequestWhereInput
+  orderBy?: Prisma.DeletionRequestOrderByWithRelationInput | Prisma.DeletionRequestOrderByWithRelationInput[]
+  cursor?: Prisma.DeletionRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DeletionRequestScalarFieldEnum | Prisma.DeletionRequestScalarFieldEnum[]
+}
+
+/**
+ * User.pushTokens
+ */
+export type User$pushTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PushToken
+   */
+  select?: Prisma.PushTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PushToken
+   */
+  omit?: Prisma.PushTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PushTokenInclude<ExtArgs> | null
+  where?: Prisma.PushTokenWhereInput
+  orderBy?: Prisma.PushTokenOrderByWithRelationInput | Prisma.PushTokenOrderByWithRelationInput[]
+  cursor?: Prisma.PushTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PushTokenScalarFieldEnum | Prisma.PushTokenScalarFieldEnum[]
+}
+
+/**
+ * User.notificationPreference
+ */
+export type User$notificationPreferenceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the NotificationPreference
+   */
+  select?: Prisma.NotificationPreferenceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the NotificationPreference
+   */
+  omit?: Prisma.NotificationPreferenceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationPreferenceInclude<ExtArgs> | null
+  where?: Prisma.NotificationPreferenceWhereInput
 }
 
 /**

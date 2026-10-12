@@ -12,12 +12,24 @@ const LEGACY_TYPES: NotificationType[] = [
   NotificationType.JOIN_ACCEPTED,
 ];
 
+/** What builds from 6 to 13 Oct 2026 ask for with scope=all and know how to word. */
+const CONNECTIONS_ERA_TYPES: NotificationType[] = [
+  ...LEGACY_TYPES,
+  NotificationType.CONNECTION_REQUEST,
+  NotificationType.CONNECTION_ACCEPTED,
+  NotificationType.POST_LIKED,
+  NotificationType.TEAM_FULL,
+  NotificationType.POST_EXPIRING,
+  NotificationType.POST_EXPIRED,
+];
+
 /**
  * "legacy": an installed build from before connections - only the types it can render (a row
- * without a post would crash it). "all": every type, including connection rows (no post) and
- * the "your post was removed" row, which outlives its post.
+ * without a post would crash it). "all": the connections-era set (builds from 6 Oct 2026; they
+ * would word a newer kind as an announcement). "everything": every type - comments, upranks,
+ * votes, meetup joins, declined requests, members leaving, admin removal (13 Oct 2026 on).
  */
-export type NotificationScope = "legacy" | "all";
+export type NotificationScope = "legacy" | "all" | "everything";
 
 function visibleRows(recipientId: string, scope: NotificationScope): Prisma.NotificationWhereInput {
   if (scope === "legacy") {
@@ -25,6 +37,7 @@ function visibleRows(recipientId: string, scope: NotificationScope): Prisma.Noti
   }
   return {
     recipientId,
+    ...(scope === "all" ? { type: { in: CONNECTIONS_ERA_TYPES } } : {}),
     OR: [
       { postId: null },
       { post: { is: { isDeleted: false } } },

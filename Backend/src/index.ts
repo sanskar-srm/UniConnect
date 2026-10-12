@@ -1,34 +1,82 @@
 import { createApp } from "./app";
 import { env } from "./config/env";
 import { connectDatabase, disconnectDatabase } from "./db/prisma";
+import { pingCloudinary } from "./lib/cloudinary";
 import { logger } from "./lib/logger";
 import { attachRealtime } from "./realtime/server";
 import { getEmailProvider } from "./services/email";
 import { startExpirySweeper } from "./services/expiry.service";
+import { startPushDispatch } from "./services/push.service";
+import { startRetentionSweeper } from "./services/retention.service";
+
+async function checkCloudinary() {
+  try {
+    const { cloudName, latencyMs } = await pingCloudinary();
+    logger.info("[2/4] Cloudinary connected and started successfully", { cloudName, latencyMs });
+  } catch (error) {
+    // Photo upload is optional, so the API still starts; only uploads will be refused.
+    logger.warn("[2/4] Cloudinary NOT connected - photo uploads will fail", { error: (error as Error).message });
+  }
+}
+
+/** Calls our own /health over HTTP, so this confirms the whole request path, not just listen(). */
+async function checkHealth() {
+  try {
+    const response = await fetch(`http://127.0.0.1:${env.PORT}/health`, { signal: AbortSignal.timeout(10_000) });
+    const body = (await response.json()) as Record<string, unknown>;
+    const log = response.ok ? logger.info : logger.warn;
+    log(`[4/4] Server health status: ${String(body.status).toUpperCase()}`, {
+      http: response.status,
+      database: body.database,
+      url: `http://localhost:${env.PORT}/health`,
+    });
+  } catch (error) {
+    logger.error("[4/4] Server health check failed", { error: (error as Error).message });
+  }
+}
 
 async function main() {
-  await connectDatabase();
+  const db = await connectDatabase();
+  logger.info("[1/4] Database (PostgreSQL) connected and started successfully", db);
+
+  await checkCloudinary();
 
   const app = createApp();
 
   const server = app.listen(env.PORT, () => {
-    logger.info("UniConnect API listening", {
+    logger.info("[3/4] Server started successfully", {
       url: `http://localhost:${env.PORT}${env.API_PREFIX}`,
       env: env.NODE_ENV,
       emailProvider: getEmailProvider().name,
       googleAuth: env.GOOGLE_AUTH_ENABLED ? "enabled" : "disabled",
       realtime: `ws://localhost:${env.PORT}${env.API_PREFIX}/realtime`,
     });
+    void checkHealth();
+  });
+
+  server.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EADDRINUSE") {
+      logger.error(`Port ${env.PORT} is already in use - stop the other server or change PORT in .env`);
+    } else {
+      logger.error("Server failed to start", { error: error.message });
+    }
+    process.exit(1);
   });
 
   const realtime = attachRealtime(server);
   // Posts that remove themselves (events, polls, full teams). State is in the database, so this
   // is safe to run on every instance and picks up where it left off after a restart.
   const stopSweeper = startExpirySweeper(env.EXPIRY_SWEEP_INTERVAL_MS);
+  // Push notifications follow the same realtime events the sockets get (services/push.service.ts).
+  const stopPush = startPushDispatch();
+  // Old OTP codes and long-expired sessions (with their IP / user agent) are deleted on schedule.
+  const stopRetention = startRetentionSweeper();
 
   const shutdown = async (signal: string) => {
     logger.info(`Received ${signal}, shutting down`);
     stopSweeper();
+    stopPush();
+    stopRetention();
     // Open sockets would otherwise keep server.close() from ever completing.
     await realtime.close();
     server.close(async () => {

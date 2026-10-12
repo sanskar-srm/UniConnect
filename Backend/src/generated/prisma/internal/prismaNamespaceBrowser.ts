@@ -72,7 +72,11 @@ export const ModelName = {
   Conversation: 'Conversation',
   ConversationMember: 'ConversationMember',
   Message: 'Message',
-  MessageRequest: 'MessageRequest'
+  MessageRequest: 'MessageRequest',
+  UserConsent: 'UserConsent',
+  DeletionRequest: 'DeletionRequest',
+  PushToken: 'PushToken',
+  NotificationPreference: 'NotificationPreference'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -409,6 +413,67 @@ export const MessageRequestScalarFieldEnum = {
 } as const
 
 export type MessageRequestScalarFieldEnum = (typeof MessageRequestScalarFieldEnum)[keyof typeof MessageRequestScalarFieldEnum]
+
+
+export const UserConsentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  termsVersion: 'termsVersion',
+  privacyVersion: 'privacyVersion',
+  ageConfirmed: 'ageConfirmed',
+  source: 'source',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  acceptedAt: 'acceptedAt'
+} as const
+
+export type UserConsentScalarFieldEnum = (typeof UserConsentScalarFieldEnum)[keyof typeof UserConsentScalarFieldEnum]
+
+
+export const DeletionRequestScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  email: 'email',
+  reason: 'reason',
+  status: 'status',
+  pendingKey: 'pendingKey',
+  requestedAt: 'requestedAt',
+  cancelledAt: 'cancelledAt',
+  processedById: 'processedById',
+  processedAt: 'processedAt',
+  notes: 'notes',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DeletionRequestScalarFieldEnum = (typeof DeletionRequestScalarFieldEnum)[keyof typeof DeletionRequestScalarFieldEnum]
+
+
+export const PushTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  token: 'token',
+  platform: 'platform',
+  appVersion: 'appVersion',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type PushTokenScalarFieldEnum = (typeof PushTokenScalarFieldEnum)[keyof typeof PushTokenScalarFieldEnum]
+
+
+export const NotificationPreferenceScalarFieldEnum = {
+  userId: 'userId',
+  messages: 'messages',
+  announcements: 'announcements',
+  connections: 'connections',
+  likes: 'likes',
+  comments: 'comments',
+  teams: 'teams',
+  postReminders: 'postReminders',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NotificationPreferenceScalarFieldEnum = (typeof NotificationPreferenceScalarFieldEnum)[keyof typeof NotificationPreferenceScalarFieldEnum]
 
 
 export const SortOrder = {

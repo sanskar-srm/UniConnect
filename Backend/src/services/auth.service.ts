@@ -6,12 +6,19 @@ import { logger } from "../lib/logger";
 import { generateOtpCode, hashOtpCode, otpExpiryDate, verifyOtpCode } from "../lib/otp";
 import { serializeUser } from "../lib/serializers";
 import { sendOtpEmail } from "./email";
+import { recordConsent, type ConsentInput } from "./consent.service";
 import { createSession, type RequestContext, type SessionTokens } from "./session.service";
 import { normalizeEmail, requireSupportedDomain } from "./verification.service";
-import { AuthProvider, OtpPurpose, VerificationStatus } from "../generated/prisma/enums";
+import { AuthProvider, ConsentSource, OtpPurpose, VerificationStatus } from "../generated/prisma/enums";
 import type { User } from "../generated/prisma/client";
 
-const userInclude = { university: true, department: true, branch: true } as const;
+const userInclude = {
+  university: true,
+  department: true,
+  branch: true,
+  // The newest consent decides whether the app must ask again (serializeUser -> consent).
+  consents: { orderBy: { acceptedAt: "desc" }, take: 1 },
+} as const;
 
 /**
  * The name an account carries between its first code and registration. Names are collected
@@ -139,11 +146,13 @@ export async function verifyOtp(
   rawEmail: string,
   code: string,
   ctx: RequestContext,
+  consent?: ConsentInput,
 ): Promise<AuthSessionResult> {
   const email = normalizeEmail(rawEmail);
 
+  // Re-authentication codes (account deletion) are never a way to sign in.
   const otp = await prisma.otpCode.findFirst({
-    where: { email, consumedAt: null },
+    where: { email, consumedAt: null, purpose: { not: OtpPurpose.REAUTH } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -177,6 +186,7 @@ export async function verifyOtp(
   if (!user) throw ApiError.notFound("Account no longer exists");
 
   const updated = await settleVerification(user, AuthProvider.EMAIL);
+  await recordSignInConsent(updated.id, consent, ctx);
   const tokens = await createSession(updated, ctx);
 
   const withRelations = await prisma.user.findUniqueOrThrow({
@@ -222,6 +232,25 @@ async function settleVerification(user: User, provider: AuthProvider): Promise<U
   });
 }
 
+/**
+ * Consent ticked on the sign-in screen. The code has already been redeemed by now, so a stale
+ * version (an old build) or a missing age confirmation must not fail the sign-in: nothing is
+ * recorded, and the app's consent screen asks again because `consent.required` stays true.
+ */
+async function recordSignInConsent(
+  userId: string,
+  consent: ConsentInput | undefined,
+  ctx: RequestContext,
+): Promise<void> {
+  if (!consent) return;
+  try {
+    await recordConsent(userId, consent, ConsentSource.SIGNUP, ctx);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    logger.info("Sign-in consent not recorded", { userId, reason: error.message });
+  }
+}
+
 let googleClient: OAuth2Client | null = null;
 
 function getGoogleClient(): OAuth2Client {
@@ -252,6 +281,7 @@ async function verifyGoogleIdToken(idToken: string): Promise<TokenPayload> {
 export async function loginWithGoogle(
   idToken: string,
   ctx: RequestContext,
+  consent?: ConsentInput,
 ): Promise<AuthSessionResult> {
   if (!env.GOOGLE_AUTH_ENABLED) {
     throw ApiError.notImplemented(
@@ -300,6 +330,7 @@ export async function loginWithGoogle(
   }
 
   const updated = await settleVerification(user, AuthProvider.GOOGLE);
+  await recordSignInConsent(updated.id, consent, ctx);
   const tokens = await createSession(updated, ctx);
 
   const withRelations = await prisma.user.findUniqueOrThrow({
