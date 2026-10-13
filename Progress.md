@@ -139,9 +139,9 @@ C:\Projects\AppDev\oxiq\
 | Profile changes (phase 16) | **Built** - graduation year dropped, date of birth required for students (existing ones prompted), bio |
 | Legal documents + consent (phase 17) | **Built** - 4 documents from `content/legal/` (placeholders unfilled - see `LEGAL_AUDIT.md`), sign-in checkbox, consent gate, `user_consents`. Verified by `smoke:privacy` and in the web build |
 | Account deletion requests (phase 17) | **Built** - in-app flow + admin API (`/admin/deletion-requests`). Erasure itself is **manual** (no hard delete by design). `smoke:privacy` 67/67 |
-| Push notifications (phase 17) | **Built, not yet on a device** - needs a rebuild + FCM / APNs credentials in EAS. Server side verified against a push stand-in |
+| Push notifications (phase 17) | **Built, not yet on a device** - needs a rebuild + FCM / APNs credentials in EAS. Server side verified against a push stand-in. `pushLimiter` split into `pushTokenLimiter` (20/hr) + `preferencesLimiter` (30/hr) to fix 429 on `/push-tokens` (phase 18c). |
 | Minimum age (phase 17) | **18** (was 15), client + server; decision to confirm |
-| Notifications for everything (phase 18) | **Built** - every interaction on your posts, teams, meetups and chats notifies (Activity + push, 7 categories). `smoke:privacy` 95/95; push on a device still pending |
+| Notifications for everything (phase 18) | **Built** - every interaction on your posts, teams, meetups and chats notifies (Activity + push, 1 master toggle). `smoke:privacy` 95/95; push on a device still pending |
 
 ### Proof the whole stack works
 
@@ -1796,6 +1796,35 @@ Consequences: on a phone the renamed build is a **different app** - uninstall th
 sign-in does not carry over). EAS creates a new Android keystore for the new package on the next build (nothing was
 on the Play Store). Register **`com.sanskar0810.uniconnect`** in Firebase (`google-services.json`) and, if Google
 sign-in is enabled later, in the Google Cloud OAuth client and with the `uniconnect` redirect scheme.
+
+### Phase 18c - Fix 429 on push-tokens, single master notification toggle (13 October 2026)
+
+On top of phase 18b, same day. Backend and mobile only; no schema change, no migration.
+
+**Root cause of `429 Too many notification setting changes` on `PUT /push-tokens`:**
+`pushLimiter` (120/hr) was shared between device token registration (`/push-tokens`) and
+preference saves (`/notification-preferences`). Token registration happens on every app
+foreground (`AppState` active → `registerForPush()`). With enough foreground/background
+cycles in an hour, those calls alone exhausted the shared bucket before the user could
+save any preferences.
+
+**Changes:**
+
+- Backend `src/middleware/rateLimit.ts`: split `pushLimiter` into two named limiters:
+  - `pushTokenLimiter` (20/hr) — guards `PUT` and `DELETE /push-tokens`. An app launch
+    registers exactly once; 20 covers token rotation and any reasonable number of
+    sign-in/sign-out cycles in an hour.
+  - `preferencesLimiter` (30/hr) — guards `PUT /notification-preferences`. With the
+    single-toggle model below, at most one call is made per preference change.
+- Backend `src/routes/privacy.routes.ts`: `pushLimiter` references replaced with the
+  two new specific limiters.
+- Mobile `app/notification-settings.tsx`: replaced 7 per-category switches with a single
+  **master on/off toggle**. One `PUT /notification-preferences` with all 7 keys is sent
+  on each flip (instead of one call per individual switch, which could produce 7 sequential
+  requests in one screen visit). The preference-change API call count drops from up to 7
+  to exactly 1. The description updates live to show what is covered.
+
+`tsc --noEmit` clean in both projects. Committed and pushed to `main` (`2bd4cf7`).
 
 ## 5. Backend file inventory
 
