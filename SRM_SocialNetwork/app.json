@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.sanskar0810.uniconnect"
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/uniconnect-icon-foreground.png",

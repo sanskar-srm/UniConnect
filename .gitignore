@@ -25,18 +25,22 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# OS files
+# OS files & backups
 .DS_Store
 Thumbs.db
 *.pem
+*_backup.*
 
-# Native build artifacts
+# Native build artifacts & secrets
 *.orig.*
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
+*FCM*.json
+*service_account*.json
+*service-account*.json
 /SRM_SocialNetwork/ios/
 /SRM_SocialNetwork/android/
 

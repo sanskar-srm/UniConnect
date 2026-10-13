@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "960464308984",
+    "project_id": "uniconnect-12df4",
+    "storage_bucket": "uniconnect-12df4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:960464308984:android:e92124dee2b950b949090d",
+        "android_client_info": {
+          "package_name": "com.sanskar0810.uniconnect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCUbxW07Fvi22exbmbCkzcnVdWDQT8j6HU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

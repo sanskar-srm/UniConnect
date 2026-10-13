@@ -1658,13 +1658,12 @@ New limiters (per user): `pushLimiter`, `pushTestLimiter`, `deletionRequestLimit
 #### Manual setup required (owner)
 
 1. **Expo / EAS project** `@sanskar0810/UniConnect` (projectId already in `app.json`).
-2. **Android (FCM):** Firebase console -> create a project -> add an Android app with package
-   `com.sanskar0810.uniconnect` -> download **`google-services.json`** into `SRM_SocialNetwork/` and add
-   `"googleServicesFile": "./google-services.json"` under `expo.android` in `app.json` (**required**: the app gets its
-   push token through Firebase; without it token registration fails - corrected 13 Oct, an earlier note said it was not
-   needed). The file is not a secret and may be committed (EAS builds only upload tracked files). Then Firebase ->
-   Project settings -> Service accounts -> Generate new private key, and upload that JSON with `npx eas credentials`
-   (Android -> Google Service Account -> FCM V1) - this one **is** a secret: never commit it.
+2. **Android (FCM) [IN PROGRESS / CONFIGURED]:** Firebase console project `uniconnect-12df4` created with package
+   `com.sanskar0810.uniconnect`. `google-services.json` placed in `SRM_SocialNetwork/` and configured under
+   `expo.android.googleServicesFile` in `app.json`. `*FCM*.json` and `*service_account*.json` added to `.gitignore`
+   (root and mobile) so `FCM V1 key.json` is never committed. `expo prebuild -p android` verified (`android/app/google-services.json`
+   generated and gradle plugin applied). Next: upload `FCM V1 key.json` to EAS via `npx eas credentials`
+   (Android -> Google Service Account -> FCM V1).
 3. **iOS (APNs):** Apple Developer account -> create an APNs key (.p8) -> `eas credentials` (iOS -> Push
    Notifications) or let `eas build` create it. `GoogleService-Info.plist` is not needed. Set an
    `ios.bundleIdentifier` in `app.json` before the first iOS build.
@@ -2244,8 +2243,10 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    lawyer (`LEGAL_AUDIT.md` sections 7 and 8).
    (c) Host the Privacy Policy, Terms and an account-deletion page on a public website (Play requires the
    deletion URL; both stores need the policy URL).
-   (d) Push setup (phase 17, "Manual setup required"), rebuild, and test on a real Android 13+ phone and an
-   iPhone: explainer -> permission -> `push_tokens` row -> "Send a test notification"; a message / like /
+   (d) Push setup: `google-services.json` + `app.json` + `.gitignore` (FCM key protection) done and prebuild verified.
+   Next: upload `FCM V1 key.json` to EAS (`npx eas credentials` -> Android -> Google Service Account -> FCM V1),
+   rebuild (`npx expo prebuild -p android` + `run:android` or EAS preview build), and test on a real Android 13+ phone:
+   explainer -> permission -> `push_tokens` row -> "Send a test notification"; a message / like /
    connection request from a second account while the app is foregrounded, backgrounded and killed; each tap
    opens the right screen; the open chat shows no banner for itself; badge = unread Activity; sign-out
    removes the token. Also the legal screens' table-of-contents jump.
