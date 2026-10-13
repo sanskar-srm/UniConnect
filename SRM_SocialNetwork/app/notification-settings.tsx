@@ -1,25 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import {
-  Bell,
-  BellOff,
-  BellRing,
-  Heart,
-  Megaphone,
-  MessageCircle,
-  MessageSquare,
-  Send,
-  Settings2,
-  Timer,
-  UserPlus,
-  UsersRound,
-} from 'lucide-react-native';
+import { Bell, BellOff, BellRing, Send, Settings2 } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -30,28 +16,24 @@ import { haptics } from '../lib/haptics';
 import { openSystemNotificationSettings } from '../lib/push';
 import { queryKeys } from '../lib/queryClient';
 import { toast } from '../lib/toast';
-import type { NotificationCategory, NotificationPreferences } from '../types';
+import type { NotificationPreferences } from '../types';
 import { useTheme } from '../theme';
 
-const CATEGORIES: { key: NotificationCategory; label: string; description: string; Icon: typeof Bell }[] = [
-  {
-    key: 'messages',
-    label: 'Messages',
-    description: 'Messages, message requests, accepted requests and new groups (never the message text)',
-    Icon: MessageCircle,
-  },
-  { key: 'announcements', label: 'Announcements', description: 'Announcements from faculty', Icon: Megaphone },
-  { key: 'connections', label: 'Connections', description: 'Connection requests and accepted requests', Icon: UserPlus },
-  { key: 'likes', label: 'Likes & reactions', description: 'Likes, up-ranks, poll votes and quiz answers on your posts', Icon: Heart },
-  { key: 'comments', label: 'Comments', description: 'Comments on your posts and replies in discussions you joined', Icon: MessageSquare },
-  {
-    key: 'teams',
-    label: 'Teams, hackathons & meetups',
-    description: 'Join requests and answers, full teams, members leaving, people joining your events',
-    Icon: UsersRound,
-  },
-  { key: 'postReminders', label: 'Post updates', description: 'Posts ending, removed automatically or by an admin', Icon: Timer },
+/** All 7 category keys — used to build the "all on / all off" payload in one API call. */
+const ALL_KEYS: (keyof NotificationPreferences)[] = [
+  'messages',
+  'announcements',
+  'connections',
+  'likes',
+  'comments',
+  'teams',
+  'postReminders',
 ];
+
+/** True when every category is on, false when at least one is off (master toggle state). */
+function allEnabled(prefs: NotificationPreferences): boolean {
+  return ALL_KEYS.every((k) => prefs[k]);
+}
 
 function PermissionCard() {
   const { colors } = useTheme();
@@ -74,8 +56,8 @@ function PermissionCard() {
         <View className="flex-row items-start gap-3">
           <BellOff size={18} color={colors.mutedForeground} />
           <Text className="flex-1 text-[13px] leading-[19px] text-subtle">
-            Push notifications are not available here (the web version, or a build without notification support). Your
-            choices below are still saved and apply on your phone.
+            Push notifications are not available here (the web version, or a build without notification
+            support). Your choice below is still saved and applies on your phone.
           </Text>
         </View>
       </Card>
@@ -94,7 +76,7 @@ function PermissionCard() {
           <Text className="mt-1 text-[12.5px] leading-[18px] text-subtle">
             {blocked
               ? 'Notifications are turned off for UniConnect in your phone settings. Turn them on there to get messages and announcements while the app is closed.'
-              : 'We only notify you about messages, requests, announcements and the categories you keep on below. You can change this any time.'}
+              : 'We only notify you about messages, requests and announcements. You can change this any time.'}
           </Text>
         </View>
       </View>
@@ -109,7 +91,8 @@ function PermissionCard() {
           onPress={async () => {
             const result = await enable();
             if (result === 'granted') toast.success('Notifications on');
-            else if (result === 'blocked') toast.info('Notifications are off', 'You can turn them on in your phone settings.');
+            else if (result === 'blocked')
+              toast.info('Notifications are off', 'You can turn them on in your phone settings.');
           }}
         >
           <Text className="font-semibold">Turn on notifications</Text>
@@ -125,18 +108,30 @@ export default function NotificationSettingsScreen() {
   const queryClient = useQueryClient();
   const { permission } = usePush();
 
-  const prefs = useQuery({ queryKey: queryKeys.notificationPreferences, queryFn: () => api.getNotificationPreferences() });
+  const prefs = useQuery({
+    queryKey: queryKeys.notificationPreferences,
+    queryFn: () => api.getNotificationPreferences(),
+  });
 
+  /** Single mutation — always sends all 7 keys at once. */
   const update = useMutation({
-    mutationFn: (change: Partial<NotificationPreferences>) => api.updateNotificationPreferences(change),
-    onMutate: async (change) => {
+    mutationFn: (all: boolean) => {
+      const payload = Object.fromEntries(ALL_KEYS.map((k) => [k, all])) as NotificationPreferences;
+      return api.updateNotificationPreferences(payload);
+    },
+    onMutate: async (all) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.notificationPreferences });
       const previous = queryClient.getQueryData<NotificationPreferences>(queryKeys.notificationPreferences);
-      if (previous) queryClient.setQueryData(queryKeys.notificationPreferences, { ...previous, ...change });
+      if (previous) {
+        const next = { ...previous };
+        ALL_KEYS.forEach((k) => { next[k] = all; });
+        queryClient.setQueryData(queryKeys.notificationPreferences, next);
+      }
       return { previous };
     },
-    onError: (error, _change, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKeys.notificationPreferences, context.previous);
+    onError: (error, _all, context) => {
+      if (context?.previous)
+        queryClient.setQueryData(queryKeys.notificationPreferences, context.previous);
       toast.error('Not saved', error instanceof ApiError ? error.message : 'Check your connection and try again.');
     },
     onSuccess: (saved) => queryClient.setQueryData(queryKeys.notificationPreferences, saved),
@@ -152,6 +147,8 @@ export default function NotificationSettingsScreen() {
       toast.error('Could not send', error instanceof ApiError ? error.message : 'Check your connection and try again.'),
   });
 
+  const enabled = prefs.data ? allEnabled(prefs.data) : true;
+
   return (
     <SafeAreaView className="bg-background flex-1">
       <ScreenHeader title="Notifications" onBack={() => router.back()} titleClassName="text-secondary-foreground text-lg" />
@@ -159,50 +156,57 @@ export default function NotificationSettingsScreen() {
         <PermissionCard />
 
         <Text className="text-muted-foreground mb-2 mt-[18px] px-1 text-[11px] font-bold tracking-[0.8px]">
-          WHAT TO NOTIFY ME ABOUT
+          PUSH NOTIFICATIONS
         </Text>
+
         {prefs.isError ? (
           <ErrorState error={prefs.error} onRetry={() => void prefs.refetch()} />
         ) : (
           <Card className="gap-0 rounded-2xl p-3.5">
-            {CATEGORIES.map(({ key, label, description, Icon }, index) => {
-              const value = prefs.data?.[key] ?? true;
-              return (
-                <View key={key}>
-                  {index > 0 ? <Separator className="my-2" /> : null}
-                  <Pressable
-                    className="min-h-[48px] flex-row items-center justify-between py-1"
-                    disabled={!prefs.data}
-                    onPress={() => {
-                      haptics.selection();
-                      update.mutate({ [key]: !value });
-                    }}
-                    // The Switch is the accessible control; the row only widens the tap target.
-                    accessible={false}
-                  >
-                    <View className="flex-1 flex-row items-center gap-3 pr-2">
-                      <View className="bg-secondary h-8 w-8 items-center justify-center rounded-[10px]">
-                        <Icon size={16} color={colors.secondaryForeground} />
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-secondary-foreground text-[13.5px] font-medium">{label}</Text>
-                        <Text className="text-muted-foreground mt-px text-[11px] leading-[15px]">{description}</Text>
-                      </View>
-                    </View>
-                    <Switch
-                      checked={value}
-                      disabled={!prefs.data}
-                      onCheckedChange={(next) => update.mutate({ [key]: next })}
-                      accessibilityLabel={`${label}. ${description}`}
-                    />
-                  </Pressable>
+            <Pressable
+              className="min-h-[52px] flex-row items-center justify-between py-1"
+              disabled={!prefs.data || update.isPending}
+              onPress={() => {
+                if (!prefs.data) return;
+                haptics.selection();
+                update.mutate(!enabled);
+              }}
+              accessible={false}
+            >
+              <View className="flex-1 flex-row items-center gap-3 pr-2">
+                <View className="bg-secondary h-8 w-8 items-center justify-center rounded-[10px]">
+                  <Bell size={16} color={colors.secondaryForeground} />
                 </View>
-              );
-            })}
+                <View className="flex-1">
+                  <Text className="text-secondary-foreground text-[14px] font-semibold">
+                    {enabled ? 'Push notifications on' : 'Push notifications off'}
+                  </Text>
+                  <Text className="text-muted-foreground mt-px text-[11.5px] leading-[16px]">
+                    {enabled
+                      ? 'Messages, requests, announcements, likes, comments, teams and reminders'
+                      : 'No push alerts — activity still shows in the app'}
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                checked={enabled}
+                disabled={!prefs.data || update.isPending}
+                onCheckedChange={(next) => {
+                  haptics.selection();
+                  update.mutate(next);
+                }}
+                accessibilityLabel={
+                  enabled
+                    ? 'Push notifications on. Tap to turn off.'
+                    : 'Push notifications off. Tap to turn on.'
+                }
+              />
+            </Pressable>
           </Card>
         )}
+
         <Text className="text-muted-foreground mt-2 px-1 text-[11px] leading-[16px]">
-          These apply to every phone you are signed in on. Activity in the app always shows everything.
+          Applies to every phone you are signed in on. Activity in the app always shows everything.
         </Text>
 
         {permission === 'granted' ? (

@@ -154,11 +154,20 @@ export const reactionLimiter = rateLimit({
   handler: rejectWith("You are reacting too quickly. Slow down."),
 });
 
-/** Push token registration / removal and preference saves (an app launch registers once). */
-export const pushLimiter = rateLimit({
+/** Push token registration / removal: an app launch registers once, so 20/hr is plenty. */
+export const pushTokenLimiter = rateLimit({
   ...base,
   windowMs: 60 * 60 * 1000,
-  limit: 120,
+  limit: 20,
+  keyGenerator: userKey,
+  handler: rejectWith("Too many device token requests. Try again later."),
+});
+
+/** Notification preference saves: single master toggle, so very few calls expected. */
+export const preferencesLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
   keyGenerator: userKey,
   handler: rejectWith("Too many notification setting changes. Try again later."),
 });

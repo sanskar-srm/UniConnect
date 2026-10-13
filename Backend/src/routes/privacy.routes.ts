@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { currentUser, requestContext, requireAuth } from "../middleware/auth";
-import { consentLimiter, deletionRequestLimiter, pushLimiter, pushTestLimiter } from "../middleware/rateLimit";
+import { consentLimiter, deletionRequestLimiter, preferencesLimiter, pushTokenLimiter, pushTestLimiter } from "../middleware/rateLimit";
 import { validate, validatedBody } from "../middleware/validate";
 import type { ConsentBody } from "../schemas/auth.schema";
 import {
@@ -79,13 +79,13 @@ privacyRouter.delete("/deletion-request", deletionRequestLimiter, async (req, re
 });
 
 // ----------------------------------------------------------------- push + preferences
-privacyRouter.put("/push-tokens", pushLimiter, validate({ body: pushTokenSchema }), async (req, res) => {
+privacyRouter.put("/push-tokens", pushTokenLimiter, validate({ body: pushTokenSchema }), async (req, res) => {
   await registerPushToken(currentUser(req).id, validatedBody<PushTokenBody>(req));
   res.status(200).json({ data: { success: true } });
 });
 
 /** Called by the app before it signs out, so the device stops receiving this account's pushes. */
-privacyRouter.delete("/push-tokens", pushLimiter, validate({ body: pushTokenRemoveSchema }), async (req, res) => {
+privacyRouter.delete("/push-tokens", pushTokenLimiter, validate({ body: pushTokenRemoveSchema }), async (req, res) => {
   await removePushToken(currentUser(req).id, validatedBody<PushTokenRemoveBody>(req).token);
   res.status(200).json({ data: { success: true } });
 });
@@ -96,7 +96,7 @@ privacyRouter.get("/notification-preferences", async (req, res) => {
 
 privacyRouter.put(
   "/notification-preferences",
-  pushLimiter,
+  preferencesLimiter,
   validate({ body: preferencesSchema }),
   async (req, res) => {
     const preferences = await updatePreferences(currentUser(req).id, validatedBody<PreferencesBody>(req));
