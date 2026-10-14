@@ -43,13 +43,16 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details?: unknown;
+  /** From the Retry-After header of a 429: how long the server wants the client to wait. */
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
+  constructor(status: number, code: string, message: string, details?: unknown, retryAfterSeconds?: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    if (retryAfterSeconds !== undefined) this.retryAfterSeconds = retryAfterSeconds;
   }
 
   get isNetworkError() {
@@ -200,11 +203,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!response.ok) {
     const error = payload?.error ?? {};
+    const retryAfter = Number(response.headers.get('retry-after'));
     throw new ApiError(
       response.status,
       error.code ?? 'UNKNOWN',
       error.message ?? `Request failed with status ${response.status}`,
       error.details,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
     );
   }
 
@@ -482,7 +487,15 @@ export const api = {
   },
 
   // ---------------------------------------------------------- notifications
-  async registerPushToken(input: { token: string; platform: 'IOS' | 'ANDROID'; appVersion?: string }): Promise<void> {
+  /** Idempotent on the server. `previousToken` is removed in the same call (token rotation);
+   *  `notificationsEnabled` sets every notification category with the same request. */
+  async registerPushToken(input: {
+    token: string;
+    platform: 'IOS' | 'ANDROID';
+    appVersion?: string;
+    previousToken?: string;
+    notificationsEnabled?: boolean;
+  }): Promise<void> {
     await request('/users/me/push-tokens', { method: 'PUT', body: input });
   },
 

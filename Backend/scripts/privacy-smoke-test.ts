@@ -56,7 +56,7 @@ async function call(
   method: string,
   path: string,
   options: { body?: unknown; token?: string } = {},
-): Promise<{ status: number; json: any; text: string }> {
+): Promise<{ status: number; json: any; text: string; headers: Headers }> {
   const response = await fetch(`${BASE}${PREFIX}${path}`, {
     method,
     headers: {
@@ -72,7 +72,7 @@ async function call(
   } catch {
     json = { raw: text };
   }
-  return { status: response.status, json, text };
+  return { status: response.status, json, text, headers: response.headers };
 }
 
 // ------------------------------------------------------------- Expo push API stand-in
@@ -300,6 +300,23 @@ async function run(db: Client) {
   check("register a device token", (await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(1), platform: "ANDROID", appVersion: "1.0.0" } })).status === 200);
   check("registering again is idempotent", (await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(1), platform: "ANDROID" } })).status === 200);
   check("one row for the token", (await db.query(`SELECT count(*)::int AS n FROM push_tokens WHERE token = $1`, [token(1)])).rows[0].n === 1);
+  const seenBefore = (await db.query(`SELECT "lastSeenAt" FROM push_tokens WHERE token = $1`, [token(1)])).rows[0].lastSeenAt;
+  const repeat = await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(1), platform: "ANDROID" } });
+  const seenAfter = (await db.query(`SELECT "lastSeenAt" FROM push_tokens WHERE token = $1`, [token(1)])).rows[0].lastSeenAt;
+  check("an unchanged registration reports changed=false and writes nothing", repeat.json?.data?.changed === false && seenBefore.getTime() === seenAfter.getTime(), repeat.json);
+  const rotated = await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(5), platform: "ANDROID", previousToken: token(6) } });
+  check("a new token reports changed=true", rotated.status === 200 && rotated.json?.data?.changed === true, rotated.json);
+  await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(6), platform: "ANDROID", previousToken: token(5) } });
+  check("a rotation replaces the previous token (one row per device)", (await db.query(`SELECT token FROM push_tokens WHERE token = ANY($1)`, [[token(5), token(6)]])).rows.map((r) => r.token).join() === token(6));
+  check("previousToken never removes another account's token", (await call("PUT", "/users/me/push-tokens", { token: dave.token, body: { token: token(7), platform: "ANDROID", previousToken: token(6) } })).status === 200 && (await db.query(`SELECT 1 FROM push_tokens WHERE token = $1`, [token(6)])).rowCount === 1);
+  const masterOff = await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(6), platform: "ANDROID", notificationsEnabled: false } });
+  const prefsOff = (await call("GET", "/users/me/notification-preferences", { token: carol.token })).json?.data?.preferences ?? {};
+  check("notificationsEnabled=false on the registration turns every category off", masterOff.status === 200 && Object.values(prefsOff).length === 7 && Object.values(prefsOff).every((v) => v === false), prefsOff);
+  await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(6), platform: "ANDROID", notificationsEnabled: true } });
+  const prefsOn = (await call("GET", "/users/me/notification-preferences", { token: carol.token })).json?.data?.preferences ?? {};
+  check("notificationsEnabled=true turns every category back on", Object.values(prefsOn).every((v) => v === true), prefsOn);
+  await call("DELETE", "/users/me/push-tokens", { token: carol.token, body: { token: token(6) } });
+  await call("DELETE", "/users/me/push-tokens", { token: dave.token, body: { token: token(7) } });
 
   const test = await call("POST", "/users/me/push/test", { token: carol.token });
   check("test push reaches the device", test.status === 200 && test.json?.data?.sent === 1 && pushesTo(token(1)).some((p) => p.data?.kind === "test"), test.json);
@@ -346,6 +363,21 @@ async function run(db: Client) {
   await call("PUT", "/users/me/push-tokens", { token: carol.token, body: { token: token(4), platform: "ANDROID" } });
   await call("POST", "/auth/logout-all", { token: carol.token });
   check("sign out everywhere removes every device token", (await db.query(`SELECT count(*)::int AS n FROM push_tokens WHERE "userId" = $1`, [carol.id])).rows[0].n === 0);
+
+  // The token limiter is a safety net keyed by account (not IP - every caller here shares
+  // 127.0.0.1) and answers before any database read.
+  const erin = await member("erin");
+  const flood: number[] = [];
+  for (let i = 0; i < 21; i += 1) {
+    flood.push((await call("PUT", "/users/me/push-tokens", { token: erin.token, body: { token: token(30), platform: "ANDROID" } })).status);
+  }
+  const limited = await call("PUT", "/users/me/push-tokens", { token: erin.token, body: { token: token(30), platform: "ANDROID" } });
+  check("a flood of token registrations is cut off with 429 after 20", flood.slice(0, 20).every((st) => st === 200) && flood[20] === 429 && limited.status === 429, flood);
+  check("... with a Retry-After header", Number(limited.headers.get("retry-after")) > 0, limited.headers.get("retry-after"));
+  check("another account on the same IP is unaffected", (await call("PUT", "/users/me/push-tokens", { token: dave.token, body: { token: token(31), platform: "ANDROID" } })).status === 200);
+  check("an anonymous call is still refused by auth (401), not the account's bucket", (await call("PUT", "/users/me/push-tokens", { body: { token: token(32), platform: "ANDROID" } })).status === 401);
+  check("other endpoints for the limited account still work", (await call("GET", "/users/me/notification-preferences", { token: erin.token })).status === 200);
+  await call("DELETE", "/users/me/push-tokens", { token: dave.token, body: { token: token(31) } });
 
   await notificationsForEverything(db);
 }

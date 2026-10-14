@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import rateLimit, { ipKeyGenerator, type Options } from "express-rate-limit";
 import { ApiError } from "../lib/errors";
+import { verifyAccessToken } from "../lib/jwt";
 
 function rejectWith(message: string) {
   return (_req: Request, _res: Response, next: (error: unknown) => void) => {
@@ -74,18 +75,36 @@ export const writeLimiter = rateLimit({
   handler: rejectWith("You are posting too quickly. Slow down."),
 });
 
+/**
+ * The account a request's bearer token names, checked by signature only (no database round
+ * trip), so a limiter can turn away a flood before requireAuth reads the user row. Null when
+ * there is no valid token - those requests are keyed by IP instead.
+ */
+function bearerSubject(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (!header?.toLowerCase().startsWith("bearer ")) return null;
+  try {
+    return verifyAccessToken(header.slice(7).trim()).sub;
+  } catch {
+    return null;
+  }
+}
+
+/** Keyed per account rather than per IP: a campus Wi-Fi NAT (or a proxy without trust proxy)
+ *  puts many students on one IP. Works before and after requireAuth. */
+function userKey(req: Request): string {
+  const id = req.currentUser?.id ?? bearerSubject(req);
+  return id ? `user:${id}` : `ip:${ipKeyGenerator(req.ip ?? "")}`;
+}
+
+/** Signed-in callers get their own bucket; anonymous ones share their IP's. */
 export const globalLimiter = rateLimit({
   ...base,
   windowMs: 60 * 1000,
   limit: 300,
+  keyGenerator: userKey,
   handler: rejectWith("Too many requests."),
 });
-
-/** Keyed per account rather than per IP: a campus Wi-Fi NAT puts many students on one IP.
- *  These limiters run after requireAuth, so currentUser is always set. */
-function userKey(req: Request): string {
-  return req.currentUser?.id ?? ipKeyGenerator(req.ip ?? "");
-}
 
 export const messageLimiter = rateLimit({
   ...base,
@@ -154,7 +173,9 @@ export const reactionLimiter = rateLimit({
   handler: rejectWith("You are reacting too quickly. Slow down."),
 });
 
-/** Push token registration / removal: an app launch registers once, so 20/hr is plenty. */
+/** Push token registration / removal. The app registers once per sign-in (and again only if the
+ *  token rotates), so a real user never gets near this - it is a safety net against a client
+ *  bug. Mounted before requireAuth (privacy.routes.ts), so a flood costs no database reads. */
 export const pushTokenLimiter = rateLimit({
   ...base,
   windowMs: 60 * 60 * 1000,

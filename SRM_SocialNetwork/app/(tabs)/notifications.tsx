@@ -167,9 +167,9 @@ const SYSTEM_TYPES: NotificationType[] = ['POST_EXPIRING', 'POST_EXPIRED', 'POST
 const LIST_PADDING = { padding: 16, paddingBottom: 110 };
 
 /**
- * The pre-permission explainer: shown on Activity (where notifications obviously belong) the
- * first time it matters, never on first launch. "Turn on" opens the system dialog; "Not now"
- * hides it for good (Settings -> Notifications can still turn them on).
+ * The pre-permission explainer on Activity: a fallback for anyone who has not answered the
+ * one-time prompt shown after sign-in (PushProvider). "Turn on" opens the system dialog; "Not
+ * now" hides it for good (Settings -> Notifications can still turn them on).
  */
 function PushPrimer() {
   const { colors } = useTheme();
@@ -186,7 +186,7 @@ function PushPrimer() {
           <Text className="text-[13.5px] font-bold">Know when someone reaches out</Text>
           <Text className="mt-1 text-[12.5px] leading-[18px] text-subtle">
             Get a notification for new messages, connection requests and faculty announcements - even when UniConnect
-            is closed. Choose exactly which ones in Settings.
+            is closed. You can turn them off any time in Settings.
           </Text>
         </View>
       </View>

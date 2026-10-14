@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { pushTokenLimiter } from "../middleware/rateLimit";
 import { adminRouter } from "./admin.routes";
 import { authRouter } from "./auth.routes";
 import { conversationRouter, messageRequestRouter, userRouter } from "./chat.routes";
@@ -18,6 +19,9 @@ apiRouter.use("/join-requests", joinRequestRouter);
 apiRouter.use("/universities", universityRouter);
 apiRouter.use("/meta", metaRouter);
 // Before /users so "/users/me/..." never reaches the "/users/:id" route.
+// Ahead of every requireAuth on /users/me: a client stuck in a registration loop is turned away
+// by user id (from the token's signature) without a database read.
+apiRouter.use("/users/me/push-tokens", pushTokenLimiter);
 apiRouter.use("/users/me", profileRouter);
 apiRouter.use("/users/me", privacyRouter);
 apiRouter.use("/users", userRouter);

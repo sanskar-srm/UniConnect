@@ -80,30 +80,58 @@ const EXPO_BATCH_LIMIT = 100;
 
 // ------------------------------------------------------------------------------- tokens
 
+/** A stored token is re-stamped at most this often, so `lastSeenAt` stays meaningful without
+ *  turning every registration into a write. */
+const LAST_SEEN_REFRESH_MS = 24 * 60 * 60 * 1000;
+
+const ALL_CATEGORIES_OFF = Object.fromEntries(PUSH_CATEGORIES.map((key) => [key, false])) as Record<PushCategory, boolean>;
+const ALL_CATEGORIES_ON = Object.fromEntries(PUSH_CATEGORIES.map((key) => [key, true])) as Record<PushCategory, boolean>;
+
+/**
+ * Idempotent upsert keyed by the token (one device, one owner). The same token for the same
+ * account with nothing changed is a read and no write; signing in as someone else on this phone
+ * moves the token, so the previous account stops receiving pushes here. `previousToken` (the
+ * token before a rotation) is removed in the same call so a device never holds two rows.
+ */
 export async function registerPushToken(
   userId: string,
-  input: { token: string; platform: PushPlatform; appVersion?: string | undefined },
-): Promise<void> {
+  input: {
+    token: string;
+    platform: PushPlatform;
+    appVersion?: string | undefined;
+    previousToken?: string | undefined;
+    notificationsEnabled?: boolean | undefined;
+  },
+): Promise<{ changed: boolean }> {
   if (!EXPO_TOKEN_PATTERN.test(input.token)) {
     throw ApiError.badRequest("Not an Expo push token");
   }
-  // One device, one owner: signing in as someone else on this phone moves the token, so the
-  // previous account stops receiving pushes here.
+  const appVersion = input.appVersion ?? null;
+
+  if (input.notificationsEnabled !== undefined) {
+    await updatePreferences(userId, input.notificationsEnabled ? ALL_CATEGORIES_ON : ALL_CATEGORIES_OFF);
+  }
+  if (input.previousToken && input.previousToken !== input.token) {
+    await prisma.pushToken.deleteMany({ where: { userId, token: input.previousToken } });
+  }
+
+  const existing = await prisma.pushToken.findUnique({ where: { token: input.token } });
+  if (
+    existing &&
+    existing.userId === userId &&
+    existing.platform === input.platform &&
+    existing.appVersion === appVersion &&
+    Date.now() - existing.lastSeenAt.getTime() < LAST_SEEN_REFRESH_MS
+  ) {
+    return { changed: false };
+  }
+
   await prisma.pushToken.upsert({
     where: { token: input.token },
-    create: {
-      userId,
-      token: input.token,
-      platform: input.platform,
-      appVersion: input.appVersion ?? null,
-    },
-    update: {
-      userId,
-      platform: input.platform,
-      appVersion: input.appVersion ?? null,
-      lastSeenAt: new Date(),
-    },
+    create: { userId, token: input.token, platform: input.platform, appVersion },
+    update: { userId, platform: input.platform, appVersion, lastSeenAt: new Date() },
   });
+  return { changed: true };
 }
 
 /** Sign-out on this device. Only the caller's own token can be removed. */

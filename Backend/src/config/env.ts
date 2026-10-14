@@ -93,10 +93,15 @@ const envSchema = z.object({
   EXPO_PUSH_API_URL: z.string().url().default("https://exp.host/--/api/v2/push/send"),
 
   CORS_ORIGINS: z.string().default("*"),
+  /**
+   * Behind a reverse proxy (Railway's edge) every request arrives from the proxy's address, so
+   * without this all users share one IP for the IP-keyed limiters. Unset = on when Railway's own
+   * RAILWAY_ENVIRONMENT variable is present, off locally; "true" / "false" always wins.
+   */
   TRUST_PROXY: z
     .string()
-    .default("false")
-    .transform((v) => v === "true"),
+    .optional()
+    .transform((v) => (v === undefined || v === "" ? Boolean(process.env.RAILWAY_ENVIRONMENT) : v === "true")),
 });
 
 const parsed = envSchema.safeParse(process.env);

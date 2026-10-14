@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { env } from "../config/env";
+import { logger } from "../lib/logger";
 
 /**
  * Prisma 7 requires an explicit driver adapter; node-postgres talks to Supabase over the
@@ -12,13 +13,19 @@ import { env } from "../config/env";
  * keeping the TCP socket alive makes that far less likely, and a small ceiling stays well
  * inside the session pooler's per-user connection budget.
  */
-const adapter = new PrismaPg({
-  connectionString: env.DATABASE_URL,
-  max: env.DB_POOL_MAX,
-  idleTimeoutMillis: 10_000,
-  connectionTimeoutMillis: 15_000,
-  keepAlive: true,
-});
+const adapter = new PrismaPg(
+  {
+    connectionString: env.DATABASE_URL,
+    max: env.DB_POOL_MAX,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    keepAlive: true,
+  },
+  {
+    // The pooler dropping an idle connection is routine; log it rather than lose it silently.
+    onPoolError: (error) => logger.warn("Database pool connection error", { error: error.message }),
+  },
+);
 
 export const prisma = new PrismaClient({
   adapter,

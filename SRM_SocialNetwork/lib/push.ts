@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import type * as NotificationsTypes from 'expo-notifications';
 import type { Href } from 'expo-router';
 import { Linking, Platform } from 'react-native';
-import { api } from './api';
+import { ApiError, api } from './api';
 import { preferenceStorage } from './storage';
 
 /**
@@ -43,7 +43,10 @@ export const PUSH_SUPPORTED = Notifications !== null;
  */
 export type PushPermission = 'granted' | 'undetermined' | 'denied' | 'blocked' | 'unsupported';
 
-const TOKEN_KEY = 'pushToken';
+/** The last registration the server accepted: { userId, token, deviceToken } as JSON. */
+const REGISTRATION_KEY = 'pushRegistration';
+/** Before 14 Oct 2026 only the Expo token was stored; still read so sign-out can remove it. */
+const LEGACY_TOKEN_KEY = 'pushToken';
 
 /** The chat currently on screen: its message pushes are not shown as banners. */
 let activeConversationId: string | null = null;
@@ -165,40 +168,146 @@ function projectId(): string | undefined {
   return fromConfig ?? Constants.easConfig?.projectId;
 }
 
-/**
- * Get this device's Expo push token and store it for the signed-in account. Safe to call on
- * every launch (the server upserts it). Returns false when push is unavailable here.
- */
-export async function registerForPush(): Promise<boolean> {
-  if (!Notifications) return false;
+interface Registration {
+  userId: string;
+  /** Expo push token (what the server stores). */
+  token: string;
+  /** FCM / APNs token the Expo token was derived from. */
+  deviceToken: string;
+  /** When the server last confirmed it (ms). */
+  at: number;
+}
+
+/** Re-confirmed this often even when nothing changed, so a token the server dropped (sign out
+ *  everywhere from another phone, an admin action) comes back: at most one request a week. */
+const RECONFIRM_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function readRegistration(): Promise<Registration | null> {
+  const raw = await preferenceStorage.read(REGISTRATION_KEY);
+  if (!raw) return null;
   try {
-    if ((await getPushPermission()) !== 'granted') return false;
-    await ensureChannels();
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data;
-    await api.registerPushToken({
-      token,
-      platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
-      ...(Constants.expoConfig?.version ? { appVersion: Constants.expoConfig.version } : {}),
-    });
-    await preferenceStorage.write(TOKEN_KEY, token);
-    return true;
+    const parsed = JSON.parse(raw) as Partial<Registration>;
+    return parsed.userId && parsed.token && parsed.deviceToken && typeof parsed.at === 'number'
+      ? (parsed as Registration)
+      : null;
   } catch {
-    // Offline, a simulator without push, or missing FCM / APNs credentials. The next launch
-    // tries again.
-    return false;
+    return null;
   }
 }
 
-/** Before signing out: stop this device receiving the account's notifications. Best effort. */
-export async function unregisterPush(): Promise<void> {
-  const token = await preferenceStorage.read(TOKEN_KEY);
-  if (!token) return;
-  try {
-    await api.removePushToken(token);
-  } catch {
-    /* the server also drops tokens Expo reports as unregistered */
+async function clearRegistration(): Promise<void> {
+  await preferenceStorage.write(REGISTRATION_KEY, '');
+  await preferenceStorage.write(LEGACY_TOKEN_KEY, '');
+}
+
+/**
+ * Why this is careful: fetching a token makes the native module emit the "new token" event too
+ * (expo-notifications PushTokenModule), so a token listener that fetched and registered again
+ * looped forever in release builds - a PUT /push-tokens per round trip until the server's
+ * limiter answered 429, and on regardless. Now:
+ * - the device token is fetched here and nowhere else, and remembered before anything else
+ *   happens, so the event it triggers is recognised as ours and ignored (onPushTokenChange);
+ * - the server is called only when the token or the signed-in account differs from the last
+ *   registration it accepted (stored on the device), to flip the master switch, or once a week
+ *   to re-confirm (RECONFIRM_MS);
+ * - one registration at a time (a second caller shares the one in flight);
+ * - no retries: a failure waits for the next launch / sign-in, and a 429 silences registration
+ *   for as long as Retry-After says.
+ */
+let lastDeviceToken: string | null = null;
+let inFlight: Promise<boolean> | null = null;
+let blockedUntil = 0;
+
+async function register(
+  userId: string,
+  options: { deviceToken?: string; notificationsEnabled?: boolean },
+): Promise<boolean> {
+  if (!Notifications) return false;
+  if (Date.now() < blockedUntil) return false;
+  if ((await getPushPermission()) !== 'granted') return false;
+  await ensureChannels();
+
+  const deviceToken = options.deviceToken ?? String((await Notifications.getDevicePushTokenAsync()).data);
+  lastDeviceToken = deviceToken;
+
+  const saved = await readRegistration();
+  const sameDevice = saved?.deviceToken === deviceToken;
+  const fresh = saved !== null && Date.now() - saved.at < RECONFIRM_MS;
+  if (sameDevice && fresh && saved?.userId === userId && options.notificationsEnabled === undefined) {
+    return true; // Nothing changed: no request.
   }
-  await preferenceStorage.write(TOKEN_KEY, '');
+
+  const token = sameDevice
+    ? saved!.token
+    : (
+        await Notifications.getExpoPushTokenAsync({
+          projectId: projectId(),
+          // Passing the device token stops getExpoPushTokenAsync fetching (and emitting) it again.
+          devicePushToken: { type: Platform.OS as 'ios' | 'android', data: deviceToken },
+        })
+      ).data;
+
+  await api.registerPushToken({
+    token,
+    platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+    ...(Constants.expoConfig?.version ? { appVersion: Constants.expoConfig.version } : {}),
+    ...(saved && saved.token !== token ? { previousToken: saved.token } : {}),
+    ...(options.notificationsEnabled !== undefined ? { notificationsEnabled: options.notificationsEnabled } : {}),
+  });
+  await preferenceStorage.write(REGISTRATION_KEY, JSON.stringify({ userId, token, deviceToken, at: Date.now() } satisfies Registration));
+  await preferenceStorage.write(LEGACY_TOKEN_KEY, '');
+  return true;
+}
+
+/**
+ * Make sure this device is registered for `userId`'s pushes. Cheap to call: when nothing changed
+ * since the last successful registration it makes no request at all. `notificationsEnabled`
+ * (the master switch) always sends, and sets the preference in the same request. Resolves false
+ * when push is unavailable, not allowed, or the request failed - it never throws or retries.
+ */
+export function syncPushRegistration(
+  userId: string,
+  options: { deviceToken?: string; notificationsEnabled?: boolean } = {},
+): Promise<boolean> {
+  // A plain sync while another is running would do the same work: share it.
+  if (inFlight && options.notificationsEnabled === undefined && !options.deviceToken) return inFlight;
+  const previous = inFlight ?? Promise.resolve(true);
+  const run: Promise<boolean> = previous
+    .catch(() => false)
+    .then(() => register(userId, options))
+    .catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 429) {
+        blockedUntil = Date.now() + (error.retryAfterSeconds ?? 60 * 60) * 1000;
+      }
+      // Offline, a simulator without push, missing FCM / APNs credentials: try again at the next
+      // launch or sign-in, never in a loop.
+      return false;
+    })
+    .finally(() => {
+      if (inFlight === run) inFlight = null;
+    });
+  inFlight = run;
+  return run;
+}
+
+/** Before signing out: one request to stop this device receiving the account's pushes. */
+let unregistering: Promise<void> | null = null;
+export function unregisterPush(): Promise<void> {
+  unregistering ??= (async () => {
+    const token = (await readRegistration())?.token ?? (await preferenceStorage.read(LEGACY_TOKEN_KEY));
+    // Cleared first: whatever happens to the request, the next account registers afresh.
+    await clearRegistration();
+    blockedUntil = 0;
+    if (!token) return;
+    try {
+      await api.removePushToken(token);
+    } catch {
+      /* the server also moves the token on the next sign-in and drops ones Expo rejects */
+    }
+  })().finally(() => {
+    unregistering = null;
+  });
+  return unregistering;
 }
 
 export async function setAppBadge(count: number): Promise<void> {
@@ -216,10 +325,19 @@ export function openSystemNotificationSettings(): void {
 
 const noop = () => undefined;
 
-/** The push service rotated this device's token. Returns the unsubscribe function. */
-export function onPushTokenChange(listener: () => void): () => void {
+/**
+ * The push service rotated this device's token. Only a token that differs from the newest one
+ * already seen gets through - fetching a token fires this event too (see register()).
+ * Returns the unsubscribe function.
+ */
+export function onPushTokenChange(listener: (deviceToken: string) => void): () => void {
   if (!Notifications) return noop;
-  const subscription = Notifications.addPushTokenListener(listener);
+  const subscription = Notifications.addPushTokenListener(({ data }) => {
+    const deviceToken = String(data);
+    if (deviceToken === lastDeviceToken) return;
+    lastDeviceToken = deviceToken;
+    listener(deviceToken);
+  });
   return () => subscription.remove();
 }
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Bell, BellOff, BellRing, Send, Settings2 } from 'lucide-react-native';
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
@@ -106,36 +106,72 @@ export default function NotificationSettingsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
-  const { permission } = usePush();
+  const { permission, requestPermission, syncDevice } = usePush();
 
   const prefs = useQuery({
     queryKey: queryKeys.notificationPreferences,
     queryFn: () => api.getNotificationPreferences(),
   });
 
-  /** Single mutation — always sends all 7 keys at once. */
-  const update = useMutation({
-    mutationFn: (all: boolean) => {
-      const payload = Object.fromEntries(ALL_KEYS.map((k) => [k, all])) as NotificationPreferences;
-      return api.updateNotificationPreferences(payload);
-    },
-    onMutate: async (all) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.notificationPreferences });
-      const previous = queryClient.getQueryData<NotificationPreferences>(queryKeys.notificationPreferences);
-      if (previous) {
-        const next = { ...previous };
-        ALL_KEYS.forEach((k) => { next[k] = all; });
-        queryClient.setQueryData(queryKeys.notificationPreferences, next);
+  const setAll = (on: boolean) => {
+    const previous = queryClient.getQueryData<NotificationPreferences>(queryKeys.notificationPreferences);
+    if (previous) {
+      const next = { ...previous };
+      ALL_KEYS.forEach((k) => { next[k] = on; });
+      queryClient.setQueryData(queryKeys.notificationPreferences, next);
+    }
+    return previous;
+  };
+
+  /**
+   * The one master switch. Every flip is at most one request:
+   * - on, push available: (system dialog if never asked) then PUT /push-tokens with
+   *   notificationsEnabled - registers this phone and turns everything on together. If everything
+   *   was already on server-side (only the phone permission was missing) and this phone is
+   *   already registered, no request at all.
+   * - on, blocked in the phone's settings: opens them; no request.
+   * - off, or a build without push (web): PUT /notification-preferences with all categories.
+   * Ignored while a flip is in flight, so rapid taps cannot queue requests.
+   */
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const flip = async (on: boolean) => {
+    if (busyRef.current || !prefs.data) return;
+    const wasAllOn = allEnabled(prefs.data);
+    if (on && permission === 'blocked') {
+      openSystemNotificationSettings();
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    haptics.selection();
+    let previous: NotificationPreferences | undefined;
+    try {
+      if (on && permission !== 'unsupported') {
+        const allowed = permission === 'granted' ? 'granted' : await requestPermission();
+        if (allowed !== 'granted') {
+          if (allowed === 'blocked') toast.info('Notifications are off', 'You can turn them on in your phone settings.');
+          return;
+        }
+        previous = setAll(true);
+        if (!(await syncDevice(wasAllOn ? undefined : true))) throw new Error('not registered');
+      } else {
+        previous = setAll(on);
+        queryClient.setQueryData(queryKeys.notificationPreferences, await api.updateNotificationPreferences(
+          Object.fromEntries(ALL_KEYS.map((k) => [k, on])) as NotificationPreferences,
+        ));
       }
-      return { previous };
-    },
-    onError: (error, _all, context) => {
-      if (context?.previous)
-        queryClient.setQueryData(queryKeys.notificationPreferences, context.previous);
-      toast.error('Not saved', error instanceof ApiError ? error.message : 'Check your connection and try again.');
-    },
-    onSuccess: (saved) => queryClient.setQueryData(queryKeys.notificationPreferences, saved),
-  });
+    } catch (error) {
+      if (previous) queryClient.setQueryData(queryKeys.notificationPreferences, previous);
+      toast.error(
+        'Not saved',
+        error instanceof ApiError && error.status !== 429 ? error.message : 'Please try again in a little while.',
+      );
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
 
   const test = useMutation({
     mutationFn: () => api.sendTestPush(),
@@ -147,7 +183,9 @@ export default function NotificationSettingsScreen() {
       toast.error('Could not send', error instanceof ApiError ? error.message : 'Check your connection and try again.'),
   });
 
-  const enabled = prefs.data ? allEnabled(prefs.data) : true;
+  // What the switch shows: on only when the server sends pushes AND this phone allows them.
+  const prefsOn = prefs.data ? allEnabled(prefs.data) : false;
+  const enabled = prefsOn && (permission === 'granted' || permission === 'unsupported');
 
   return (
     <SafeAreaView className="bg-background flex-1">
@@ -165,12 +203,8 @@ export default function NotificationSettingsScreen() {
           <Card className="gap-0 rounded-2xl p-3.5">
             <Pressable
               className="min-h-[52px] flex-row items-center justify-between py-1"
-              disabled={!prefs.data || update.isPending}
-              onPress={() => {
-                if (!prefs.data) return;
-                haptics.selection();
-                update.mutate(!enabled);
-              }}
+              disabled={!prefs.data || busy}
+              onPress={() => void flip(!enabled)}
               accessible={false}
             >
               <View className="flex-1 flex-row items-center gap-3 pr-2">
@@ -190,11 +224,8 @@ export default function NotificationSettingsScreen() {
               </View>
               <Switch
                 checked={enabled}
-                disabled={!prefs.data || update.isPending}
-                onCheckedChange={(next) => {
-                  haptics.selection();
-                  update.mutate(next);
-                }}
+                disabled={!prefs.data || busy}
+                onCheckedChange={(next) => void flip(next)}
                 accessibilityLabel={
                   enabled
                     ? 'Push notifications on. Tap to turn off.'

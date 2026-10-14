@@ -16,6 +16,10 @@ export const pushTokenSchema = z.object({
   token: z.string().trim().min(10).max(255),
   platform: z.enum([PushPlatform.IOS, PushPlatform.ANDROID]),
   appVersion: z.string().trim().max(40).optional(),
+  /** The token this device had before a rotation: removed in the same request. */
+  previousToken: z.string().trim().min(10).max(255).optional(),
+  /** Master switch: sets every notification category on / off together with the registration. */
+  notificationsEnabled: z.boolean().optional(),
 });
 
 export const pushTokenRemoveSchema = z.object({

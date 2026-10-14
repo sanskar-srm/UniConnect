@@ -18,7 +18,10 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 13 October 2026 (phase 18: **notifications for everything** - Activity rows + pushes for
+> Last updated: 14 October 2026 (phase 18d: **push-token request loop fixed** - release builds re-registered the
+> push token in an endless loop, flooding `PUT /push-tokens`; registration is now cached, single-flight and
+> idempotent, permission asked once after sign-in, one master switch, per-user limiter ahead of the database,
+> trust proxy on Railway - see phase 18d). Previously 13 October 2026 (phase 18: **notifications for everything** - Activity rows + pushes for
 > comments, discussion replies, up-ranks, poll votes / quiz answers, meetup joins, declined join requests,
 > members leaving a team and admin removal; pushes for accepted message requests and new groups; a Comments
 > category; `scope=everything`; migration `20261013120000_notify_everything`). Earlier the same day (phase 17: **legal & privacy** - Privacy Policy, Terms, Data We Collect &
@@ -1593,7 +1596,7 @@ Dry-run with its rollback in `BEGIN ... ROLLBACK`, applied `--whole`, recorded, 
 | `POST /users/me/deletion-request/code` | Email a REAUTH code (409 if a request is open; cooldown) |
 | `POST /users/me/deletion-request` `{ code, reason? }` | 201 PENDING; 409 open request; 400 bad code |
 | `DELETE /users/me/deletion-request` | Cancel while PENDING (404 otherwise) |
-| `PUT` / `DELETE /users/me/push-tokens` | Register `{ token, platform, appVersion? }` / remove `{ token }` (own only) |
+| `PUT` / `DELETE /users/me/push-tokens` | Register `{ token, platform, appVersion?, previousToken?, notificationsEnabled? }` -> `{ success, changed }`, idempotent (phase 18d) / remove `{ token }` (own only) |
 | `GET` / `PUT /users/me/notification-preferences` | Six booleans; PUT is partial |
 | `POST /users/me/push/test` | Push to the caller's devices (409 `no_device`) |
 | `GET /admin/deletion-requests[/:id]`, `POST /admin/deletion-requests/:id/{approve,reject,complete}` | Admin only (404 otherwise) |
@@ -1825,6 +1828,132 @@ save any preferences.
   to exactly 1. The description updates live to show what is covered.
 
 `tsc --noEmit` clean in both projects. Committed and pushed to `main` (`2bd4cf7`).
+
+### Phase 18d - Push-token request loop, crash hardening, one master switch (14 October 2026)
+
+On top of phase 18c. Backend and mobile; **no schema change, no migration**. The mobile half needs a **new
+release build** to reach phones (the loop lives in the installed app).
+
+#### Root cause of the excess calls (client) - an infinite loop
+
+`PushContext` subscribed `Notifications.addPushTokenListener(() => registerForPush())`, and `registerForPush()`
+called `getExpoPushTokenAsync()`, which fetches the device (FCM / APNs) token. In expo-notifications 57 fetching
+the token **also emits the "new token" event** (`PushTokenModule.kt`: `promise.resolve(token); onNewToken(token)`;
+iOS `didRegister` does the same - the library's own docs warn about this loop). So every registration fired the
+listener, which registered again: one `PUT /users/me/push-tokens` per network round trip, forever, from every
+signed-in phone with permission. It only appeared in the **release build** because that is the first build where
+FCM works (`google-services.json`); before, the token fetch failed, so the event never fired. Errors were
+swallowed (`catch { return false }`) and the listener fired regardless of the HTTP result, so 429s did not stop
+it. Phase 18c's limiter split and single toggle could not help: the toggle was never the source, it only changed
+which limiter message the loop ran into ("notification setting changes" -> "device token requests").
+
+#### Why the server went down
+
+The 429s themselves are harmless. What the flood did: every looping request first ran `requireAuth` - a user
+read with two joins - and on `/users/me/*` it ran **twice** (the profile router and the privacy router each had
+`requireAuth`), all before the limiter answered. With `DB_POOL_MAX=5` on the Supabase pooler, a few looping
+phones keep the pool saturated; other requests and `/health` queue for up to 15 s (`connectionTimeoutMillis`),
+plus two log lines per request (morgan + the 429 warning). Railway's logs / metrics were not available here, so
+**which** symptom Railway acted on (failed health check, memory, restart) is not confirmed - check the
+deployment's restart reason and metrics around the incident. There is **no firebase-admin** in this project
+(pushes go through Expo's push service, `services/push.service.ts`), so service-account / private-key newline
+problems cannot apply. Route handlers are async on Express 5 (rejections reach the error handler) and the push
+dispatcher already catches everything; no unhandled rejection was found in the push path.
+
+Also found: `TRUST_PROXY` defaulted to `false`. Unless it was set on Railway, `req.ip` was Railway's proxy, so the
+IP-keyed `globalLimiter` (300/min) was **one bucket for every user** - one looping phone could get everyone
+`429 Too many requests`.
+
+#### Changes
+
+Backend:
+- `routes/index.ts`: `pushTokenLimiter` mounted on `/users/me/push-tokens` **ahead of every `requireAuth`**, so a
+  flood is refused without a database read. `middleware/auth.ts`: `requireAuth` skips when the request already
+  has `currentUser` (one user read per request on `/users/me/*`, was two).
+- `middleware/rateLimit.ts`: `userKey` = user id from `req.currentUser` or, before auth, from the bearer JWT
+  (signature checked, no DB); IP only for anonymous callers. `globalLimiter` is now keyed the same way. Limits
+  unchanged (push tokens 20/hr - a real user makes about 1 per sign-in). `Retry-After` was already sent on 429s.
+- `config/env.ts`: `TRUST_PROXY` unset -> on when `RAILWAY_ENVIRONMENT` exists (Railway sets it), else off;
+  explicit `true` / `false` still wins. `trust proxy` = 1 hop.
+- `services/push.service.ts` `registerPushToken`: idempotent - reads first; same token + same account + same
+  platform / version and `lastSeenAt` < 24 h -> **no write**, returns `{ changed: false }`. New optional
+  `previousToken` (deleted in the same call, own tokens only: one row per device after a rotation) and
+  `notificationsEnabled` (sets all 7 categories, so master switch + registration is one request).
+  `DeviceNotRegistered` tokens are still deleted on send (Expo's equivalent of firebase-admin's
+  `registration-token-not-registered`).
+- `index.ts`: `unhandledRejection` -> logged, process keeps serving; `uncaughtException` -> logged with stack,
+  exit 1 so Railway restarts it visibly. `db/prisma.ts`: pool `onPoolError` now logged (was silent).
+- `schemas/privacy.schema.ts` (`previousToken`, `notificationsEnabled`), `routes/privacy.routes.ts`,
+  `.env.example` (TRUST_PROXY note), `scripts/privacy-smoke-test.ts` (+11 checks).
+
+Mobile:
+- `lib/push.ts`: `registerForPush` replaced by `syncPushRegistration(userId, options)`:
+  - the last accepted registration `{ userId, token, deviceToken, at }` is stored (`pushRegistration`); when the
+    device token and account are unchanged -> **zero requests** (re-confirmed at most once a week so a token the
+    server dropped - logout-all elsewhere, admin action - comes back);
+  - the device token is fetched once and remembered **before** anything else, and `getExpoPushTokenAsync` is given
+    it (`devicePushToken`) so it does not fetch / emit again; `onPushTokenChange` passes on only a token different
+    from the newest one seen -> the loop cannot recur;
+  - single-flight (a second caller shares the in-flight promise; master-switch calls queue behind it);
+  - no retries; a 429 blocks registration for `Retry-After` (default 1 h); errors never reach the UI from here;
+  - token rotation sends `previousToken`; `unregisterPush` (sign-out) is single-flight, clears the cache first,
+    one `DELETE`. The legacy `pushToken` key is still read for sign-out.
+- `lib/api.ts`: `ApiError.retryAfterSeconds` (from `Retry-After`); `registerPushToken` takes the new fields.
+- `context/PushContext.tsx`: registers on sign-in / launch / account switch only (no-op when cached);
+  foregrounding sends nothing unless permission was just granted in system settings. **Permission is asked once
+  right after sign-in** (when ready and never asked on this device): a short explainer alert -> system dialog
+  (`POST_NOTIFICATIONS` on Android 13+, channels created first; iOS prompt). Any answer is remembered (same flag as
+  the Activity explainer) and never re-asked; the Activity card stays as a fallback. New `requestPermission`,
+  `syncDevice(notificationsEnabled?)`.
+- `app/notification-settings.tsx`: one master switch, shown **on** only when preferences are on **and** the OS
+  permission is granted. Each flip is at most one request: on -> (system dialog if never asked) then
+  `PUT /push-tokens` with `notificationsEnabled: true` (no request if only the permission was missing and the phone
+  is already registered); on while blocked -> opens system settings, no request; off (or web) ->
+  `PUT /notification-preferences` all false. Optimistic, reverts with "Not saved" on failure, ignored while one is
+  in flight (rapid taps cannot queue). The sender already skips users whose categories are off.
+- `app/(tabs)/notifications.tsx`: explainer copy (no per-category choice any more).
+
+Decisions (ambiguities resolved): the preference stays **per account** (`notification_preferences`, all the
+user's phones) rather than per device - the existing model, and what the screen already says. Turning the switch
+off does **not** unregister the token (the server stops sending; on again is still one request). The limiter is
+keyed per user, not per device (no device id is sent; one user's phones share 20/hr, about 10x normal use).
+
+#### Verification actually performed
+
+- `npm run smoke:privacy` **106/106** (95 + 11 new): unchanged registration -> `changed: false` and `lastSeenAt`
+  untouched (no write); new token -> `changed: true`; rotation with `previousToken` leaves one row;
+  `previousToken` cannot delete another account's token; `notificationsEnabled` false / true sets all 7
+  categories; 21 rapid registrations -> 20 x 200 then 429 with `Retry-After`; another account from the **same IP**
+  unaffected (per-user keying); anonymous -> 401; the limited account's other endpoints still work; no internal
+  errors / unhandled rejections in the API log.
+- Regression: `smoke` 37/37, `smoke:chat` 102/102, `smoke:admin-chat` 29/29 (against an instance on :4500),
+  `smoke:features` 171/171, `smoke:sections` 112/112, `smoke:profile` 75/75. `smoke:connections` 151/153 - the 2
+  failures are the cooldown-expiry checks: the suite sets `cooldownUntil = now() - 1s` with the **database** clock
+  and this PC's clock was more than 1 s behind Supabase's (the 409's `retryAfter` shows it);
+  `connection.service.ts` is untouched by this phase. Rerun after a clock sync. `db:clean-test` afterwards
+  (10 users, 11 posts - unchanged).
+- `TRUST_PROXY` resolution: Railway + unset -> true; Railway + "false" -> false; local unset -> false.
+- `tsc --noEmit` clean in both projects.
+- Release config checked: `POST_NOTIFICATIONS` + FCM metadata in `AndroidManifest.xml`, `google-services.json`
+  package `com.sanskar0810.uniconnect` matches, gms plugin applied, `expo-notifications` plugin, channels created
+  before the permission request, nothing debug-only in the push path.
+- **Not verified (needs a phone + release build):** one `PUT` after fresh install + sign-in and none on reopen /
+  foreground / Settings; token rotation; the sign-in prompt; end-to-end delivery. See owner steps.
+
+#### Owner steps
+
+1. **Deploy the backend** (push `main`; Railway redeploys). Railway variables: leave `TRUST_PROXY` **unset** (or
+   `true`); keep `NODE_ENV=production`. No migration.
+2. **Ship a new app build** (`npx eas build -p android --profile preview`, or production) and install it on every
+   test phone - **old builds keep looping until replaced**. The server now turns them away cheaply (429 before any
+   database read), so they can no longer take the API down.
+3. Test on a phone with the Railway logs open: fresh install -> sign in -> prompt once -> exactly one
+   `PUT /api/v1/users/me/push-tokens`; reopen / background / Settings -> none; switch off / on -> one request each;
+   Send a test notification arrives; sign out -> one `DELETE`; sign in as another account -> one `PUT`.
+4. FCM V1 key uploaded to EAS (`npx eas credentials`, phase 17 step 2) if not done yet - without it Expo accepts
+   the push but delivery to Android fails.
+5. Check the Railway deployment's restart reason / memory graph for 13-14 Oct to confirm which symptom took it
+   down (pool saturation, memory or health check); the fixes cover all three paths.
 
 ## 5. Backend file inventory
 
@@ -2193,6 +2322,7 @@ Names only — never commit real values. `Backend/.env.example` and
 `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (all three or none),
 `CLOUDINARY_AVATAR_FOLDER`, `PROFILE_PHOTO_MAX_BYTES`. (`CLOUDINARY_API_BASE_URL` exists only so
 the test suite can point a second instance at a local stand-in; leave it unset.)
+Phase 18d: `TRUST_PROXY` unset = on when Railway's `RAILWAY_ENVIRONMENT` is present, off elsewhere.
 Phase 17: `PUSH_NOTIFICATIONS_ENABLED` (default `true`), `EXPO_ACCESS_TOKEN` (secret; only when Expo
 push "enhanced security" is on), `EXPO_PUSH_API_URL` (tests only - leave unset).
 

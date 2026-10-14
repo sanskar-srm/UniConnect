@@ -9,6 +9,21 @@ import { startExpirySweeper } from "./services/expiry.service";
 import { startPushDispatch } from "./services/push.service";
 import { startRetentionSweeper } from "./services/retention.service";
 
+/**
+ * Last line of defence. A stray rejected promise (a fire-and-forget call without .catch) is
+ * logged and the server keeps serving - by default Node would exit on it. An uncaught exception
+ * leaves the process in an unknown state, so it is logged with its stack and the process exits
+ * non-zero for Railway to restart it, instead of disappearing without a trace.
+ */
+process.on("unhandledRejection", (reason) => {
+  const error = reason instanceof Error ? reason : new Error(String(reason));
+  logger.error("Unhandled promise rejection", { error: error.message, stack: error.stack });
+});
+process.on("uncaughtException", (error) => {
+  logger.error("Uncaught exception - exiting", { error: error.message, stack: error.stack });
+  process.exit(1);
+});
+
 async function checkCloudinary() {
   try {
     const { cloudName, latencyMs } = await pingCloudinary();

@@ -19,6 +19,12 @@ function readBearerToken(req: Request): string | null {
  * immediately instead of waiting out the access token's TTL.
  */
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
+  // Already resolved for this request by an earlier router (e.g. /users/me runs the profile and
+  // privacy routers in turn): one user read per request is enough.
+  if (req.currentUser) {
+    next();
+    return;
+  }
   try {
     const token = readBearerToken(req);
     if (!token) throw ApiError.unauthorized("Missing Bearer token");
