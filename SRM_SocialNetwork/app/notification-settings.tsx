@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Bell, BellOff, BellRing, Send, Settings2 } from 'lucide-react-native';
+import { Bell, BellOff, BellRing, Settings2 } from 'lucide-react-native';
 import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -56,8 +56,7 @@ function PermissionCard() {
         <View className="flex-row items-start gap-3">
           <BellOff size={18} color={colors.mutedForeground} />
           <Text className="flex-1 text-[13px] leading-[19px] text-subtle">
-            Push notifications are not available here (the web version, or a build without notification
-            support). Your choice below is still saved and applies on your phone.
+            Push notifications are not available on this device.
           </Text>
         </View>
       </Card>
@@ -71,12 +70,12 @@ function PermissionCard() {
         <Bell size={18} color={colors.brand} />
         <View className="flex-1">
           <Text className="text-[13.5px] font-semibold">
-            {permission === 'undetermined' ? 'Get notified when it matters' : 'Notifications are off'}
+            {permission === 'undetermined' ? 'Notifications' : 'Notifications are off'}
           </Text>
           <Text className="mt-1 text-[12.5px] leading-[18px] text-subtle">
             {blocked
-              ? 'Notifications are turned off for UniConnect in your phone settings. Turn them on there to get messages and announcements while the app is closed.'
-              : 'We only notify you about messages, requests and announcements. You can change this any time.'}
+              ? 'Notifications are turned off in your phone settings.'
+              : 'Get notified about messages, requests and announcements.'}
           </Text>
         </View>
       </View>
@@ -173,16 +172,6 @@ export default function NotificationSettingsScreen() {
     }
   };
 
-  const test = useMutation({
-    mutationFn: () => api.sendTestPush(),
-    onSuccess: (result) =>
-      result.sent > 0
-        ? toast.success('Test notification sent', 'It should arrive in a few seconds.')
-        : toast.error('Not delivered', 'The push service did not accept it. Try again later.'),
-    onError: (error) =>
-      toast.error('Could not send', error instanceof ApiError ? error.message : 'Check your connection and try again.'),
-  });
-
   // What the switch shows: on only when the server sends pushes AND this phone allows them.
   const prefsOn = prefs.data ? allEnabled(prefs.data) : false;
   const enabled = prefsOn && (permission === 'granted' || permission === 'unsupported');
@@ -216,9 +205,7 @@ export default function NotificationSettingsScreen() {
                     {enabled ? 'Push notifications on' : 'Push notifications off'}
                   </Text>
                   <Text className="text-muted-foreground mt-px text-[11.5px] leading-[16px]">
-                    {enabled
-                      ? 'Messages, requests, announcements, likes, comments, teams and reminders'
-                      : 'No push alerts — activity still shows in the app'}
+                    {enabled ? 'All notification types' : 'Off'}
                   </Text>
                 </View>
               </View>
@@ -236,22 +223,6 @@ export default function NotificationSettingsScreen() {
           </Card>
         )}
 
-        <Text className="text-muted-foreground mt-2 px-1 text-[11px] leading-[16px]">
-          Applies to every phone you are signed in on. Activity in the app always shows everything.
-        </Text>
-
-        {permission === 'granted' ? (
-          <Button
-            variant="outline"
-            className="mt-5 h-11 rounded-xl"
-            loading={test.isPending}
-            onPress={() => test.mutate()}
-            accessibilityLabel="Send a test notification to this account's devices"
-          >
-            <Send size={15} color={colors.foreground} />
-            <Text className="font-semibold">Send a test notification</Text>
-          </Button>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

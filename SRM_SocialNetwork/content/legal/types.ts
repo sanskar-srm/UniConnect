@@ -12,22 +12,14 @@ export type LegalDocumentId = 'privacy' | 'terms' | 'data' | 'legal-notice';
 export interface DataItem {
   /** What it is, e.g. "University email address". */
   name: string;
-  /** Data type / category, e.g. "Contact info". */
-  category: string;
   /** What it is used for. */
   purpose: string;
-  /** Why the app needs it (what breaks without it). */
-  why: string;
-  /** Where it is stored. */
-  storage: string;
   /** Who it is shared with (other members and/or service providers). */
   sharedWith: string;
   /** How long it is kept. */
   retention: string;
   /** Whether the user can decline it. */
   requirement: 'Required' | 'Optional' | 'Conditional';
-  /** Extra explanation of the requirement (e.g. "Students only"). */
-  requirementNote?: string;
 }
 
 export interface OpenSourcePackage {

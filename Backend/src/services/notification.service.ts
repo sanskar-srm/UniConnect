@@ -31,12 +31,22 @@ const CONNECTIONS_ERA_TYPES: NotificationType[] = [
  */
 export type NotificationScope = "legacy" | "all" | "everything";
 
+/** Activity rows are shown for this long, then deleted by the retention sweeper. */
+export const NOTIFICATION_RETENTION_DAYS = 7;
+
+export function notificationCutoff(now = new Date()): Date {
+  return new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * 86_400_000);
+}
+
 function visibleRows(recipientId: string, scope: NotificationScope): Prisma.NotificationWhereInput {
+  // Older rows are hidden straight away, not only once the hourly sweep has deleted them.
+  const createdAt = { gte: notificationCutoff() };
   if (scope === "legacy") {
-    return { recipientId, type: { in: LEGACY_TYPES }, post: { is: { isDeleted: false } } };
+    return { recipientId, createdAt, type: { in: LEGACY_TYPES }, post: { is: { isDeleted: false } } };
   }
   return {
     recipientId,
+    createdAt,
     ...(scope === "all" ? { type: { in: CONNECTIONS_ERA_TYPES } } : {}),
     OR: [
       { postId: null },
@@ -50,7 +60,8 @@ function visibleRows(recipientId: string, scope: NotificationScope): Prisma.Noti
 /**
  * The Activity tab. Notifications are written server-side when their event happens (an
  * announcement writes one row per recipient in the same transaction as the post), so every
- * device sees the same list. Rows for deleted posts are hidden rather than deleted.
+ * device sees the same list. Rows for deleted posts are hidden rather than deleted; rows older
+ * than NOTIFICATION_RETENTION_DAYS are hidden and then deleted (retention.service.ts).
  */
 export async function listNotifications(query: {
   recipientId: string;

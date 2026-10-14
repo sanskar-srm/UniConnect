@@ -29,7 +29,7 @@ export const LEGAL_VERSIONS = {
 } as const;
 
 /** Date the current texts took effect (YYYY-MM-DD). */
-export const LEGAL_LAST_UPDATED = '2026-10-13';
+export const LEGAL_LAST_UPDATED = '2026-10-15';
 
 /** Youngest age allowed (Backend/src/config/legal.ts). */
 export const MINIMUM_AGE_YEARS = 18;

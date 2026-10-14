@@ -17,7 +17,6 @@ import { KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollVie
 import { useAuth } from '../../context/AuthContext';
 import { useAuthConfig, useUniversities } from '../../hooks/useMeta';
 import { ApiError } from '../../lib/api';
-import { API_URL } from '../../lib/config';
 import { useTheme } from '../../theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -185,7 +184,6 @@ export default function SignInScreen() {
             </View>
           )}
 
-          <Text className="text-muted-foreground mt-2.5 text-center text-[10px] opacity-70">API: {API_URL}</Text>
         </KeyboardAwareScrollView>
       </KeyboardAvoidingWrapper>
     </SafeAreaView>

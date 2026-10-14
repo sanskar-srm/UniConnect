@@ -224,7 +224,7 @@ export function ConnectionNote({
   if (state.status === 'none' && !canConnect) {
     return (
       <Text className="text-muted-foreground -mt-2 mb-4 text-center text-[11.5px]">
-        Connecting is open between verified university members only.
+        Available to verified university members only.
       </Text>
     );
   }

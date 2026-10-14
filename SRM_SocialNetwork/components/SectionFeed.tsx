@@ -211,7 +211,7 @@ export const SectionFeed = memo(function SectionFeed({
           {!myDepartment ? (
             <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="link">
               <Text className="text-unilearn mx-4 mt-2 text-[11.5px] underline">
-                Showing all departments. Add your department to your profile to see your own first.
+                Showing all departments. Add your department to your profile.
               </Text>
             </Pressable>
           ) : null}

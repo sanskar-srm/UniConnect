@@ -92,9 +92,6 @@ function GoogleAuthButton({ consent }: { consent: ConsentInput | null }) {
 
       {error && <Text className="text-destructive mt-2 text-center text-xs">{error}</Text>}
 
-      <Text className="text-muted-foreground mt-2.5 text-center text-[10px] leading-[14px]">
-        Google is a sign-in method only - your university email still decides verification.
-      </Text>
     </View>
   );
 }

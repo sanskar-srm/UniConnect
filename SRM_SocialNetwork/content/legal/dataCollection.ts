@@ -8,8 +8,7 @@ import type { LegalDocument } from './types';
 export const DATA_WE_COLLECT: LegalDocument = {
   id: 'data',
   title: 'Data We Collect & Why',
-  summary:
-    'Every piece of personal data UniConnect handles: what it is, why we need it, where it lives, who sees it, how long we keep it, and whether you can say no.',
+  summary: 'The personal data UniConnect handles, why, and for how long.',
   version: LEGAL_VERSIONS.privacy,
   lastUpdated: LEGAL_LAST_UPDATED,
   sections: [
@@ -18,17 +17,8 @@ export const DATA_WE_COLLECT: LegalDocument = {
       title: 'What we never collect',
       blocks: [
         {
-          kind: 'bullets',
-          items: [
-            'Your location (precise or approximate)',
-            'Your contacts, camera, microphone, or any photo other than the one you pick',
-            'Advertising identifiers, analytics or crash-reporting data - there are no such SDKs in the app',
-            'Payment details',
-          ],
-        },
-        {
-          kind: 'callout',
-          text: 'We do not sell your data and there are no ads.',
+          kind: 'paragraph',
+          text: 'Location, contacts, camera or microphone input, advertising or analytics identifiers, and payment details. No ads; we never sell data.',
         },
       ],
     },
@@ -43,7 +33,7 @@ export const DATA_WE_COLLECT: LegalDocument = {
       blocks: [
         {
           kind: 'definitions',
-          rows: SERVICE_PROVIDERS.map((p) => ({ term: p.name, text: `${p.role} - ${p.location}` })),
+          rows: SERVICE_PROVIDERS.map((p) => ({ term: p.name, text: `${p.role} (${p.location})` })),
         },
       ],
     },
@@ -52,14 +42,8 @@ export const DATA_WE_COLLECT: LegalDocument = {
       title: 'Your choices',
       blocks: [
         {
-          kind: 'bullets',
-          items: [
-            'Edit or clear your profile in Edit Profile.',
-            'Turn notification categories on or off in Settings -> Notifications.',
-            'Delete posts, comments and messages at any time.',
-            'Delete your account in Settings -> Account -> Delete my account.',
-            `Ask for anything else at ${LEGAL_ENTITY.contactEmail}.`,
-          ],
+          kind: 'paragraph',
+          text: `Edit your profile, manage notifications and delete content or your account in the app. Other requests: ${LEGAL_ENTITY.contactEmail}.`,
         },
       ],
     },

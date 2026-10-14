@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { ChevronDown, ChevronRight, ExternalLink, ListTree } from 'lucide-react-native';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, ExternalLink } from 'lucide-react-native';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/ui/card';
@@ -8,7 +8,6 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import type { DataItem, LegalBlock, LegalDocument, LegalSection } from '../content/legal/types';
 import { formatLegalDate } from '../content/legal';
-import { LEGAL_ENTITY } from '../content/legal/entity';
 import { haptics } from '../lib/haptics';
 import { useTheme } from '../theme';
 import { ScreenHeader } from './ScreenHeader';
@@ -70,7 +69,7 @@ function DataItemCard({ item }: { item: DataItem }) {
     <View
       className="border-border bg-background rounded-xl border p-3"
       accessible
-      accessibilityLabel={`${item.name}. ${item.requirement}${item.requirementNote ? `, ${item.requirementNote}` : ''}.`}
+      accessibilityLabel={`${item.name}. ${item.requirement}.`}
     >
       <View className="flex-row items-start justify-between gap-2">
         <Text className="flex-1 text-[14px] font-bold leading-[19px]">{item.name}</Text>
@@ -78,11 +77,7 @@ function DataItemCard({ item }: { item: DataItem }) {
           <Text className="text-foreground text-[10.5px] font-bold">{item.requirement}</Text>
         </View>
       </View>
-      <Text className="text-muted-foreground mt-0.5 text-[11.5px]">{item.category}</Text>
-      {item.requirementNote ? <RichText text={item.requirementNote} className="mt-1 text-[12px] leading-[17px]" /> : null}
       <DataRow label="Used for" value={item.purpose} />
-      <DataRow label="Why we need it" value={item.why} />
-      <DataRow label="Where it is stored" value={item.storage} />
       <DataRow label="Shared with" value={item.sharedWith} />
       <DataRow label="Kept for" value={item.retention} />
     </View>
@@ -166,19 +161,15 @@ function startsCollapsed(section: LegalSection) {
 }
 
 /**
- * One screen for every legal document: header, version and date, a table of contents that jumps
- * to (and opens) a section, and collapsible sections. Content comes from content/legal.
+ * One screen for every legal document: header, version and date, and collapsible sections.
+ * Content comes from content/legal.
  */
 export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
   const router = useRouter();
   const { colors } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
-  const offsets = useRef(new Map<string, number>());
   const [collapsed, setCollapsed] = useState<Set<string>>(
     () => new Set(document.sections.filter(startsCollapsed).map((section) => section.id)),
   );
-  const [showContents, setShowContents] = useState(true);
-  const allOpen = collapsed.size === 0;
 
   const toggle = useCallback((id: string) => {
     haptics.selection();
@@ -190,21 +181,6 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
     });
   }, []);
 
-  const jumpTo = useCallback((id: string) => {
-    haptics.selection();
-    setCollapsed((current) => {
-      if (!current.has(id)) return current;
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
-    // Give a section that was just opened time to lay out (and update the offsets below it).
-    setTimeout(() => {
-      const y = offsets.current.get(id);
-      if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
-    }, 60);
-  }, []);
-
   const lastUpdated = useMemo(() => formatLegalDate(document.lastUpdated), [document.lastUpdated]);
 
   return (
@@ -214,7 +190,7 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
         titleClassName="text-secondary-foreground text-lg"
       />
-      <ScrollView ref={scrollRef} contentContainerClassName="p-4 pb-16" showsVerticalScrollIndicator>
+      <ScrollView contentContainerClassName="p-4 pb-16" showsVerticalScrollIndicator>
         <Text accessibilityRole="header" className="text-foreground text-[22px] font-extrabold tracking-tight">
           {document.title}
         </Text>
@@ -223,61 +199,10 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
         </Text>
         <RichText text={document.summary} className="mt-3" />
 
-        <Card className="mt-4 gap-0 rounded-2xl p-3.5">
-          <View className="flex-row items-center justify-between">
-            <Pressable
-              onPress={() => setShowContents((value) => !value)}
-              className="min-h-[40px] flex-1 flex-row items-center gap-2 active:opacity-70"
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showContents }}
-              aria-expanded={showContents}
-              accessibilityLabel="Contents"
-            >
-              <ListTree size={16} color={colors.brand} />
-              <Text className="text-[13px] font-bold">Contents</Text>
-              {showContents ? (
-                <ChevronDown size={16} color={colors.mutedForeground} />
-              ) : (
-                <ChevronRight size={16} color={colors.mutedForeground} />
-              )}
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                haptics.selection();
-                setCollapsed(allOpen ? new Set(document.sections.map((s) => s.id)) : new Set());
-              }}
-              className="min-h-[40px] justify-center px-1 active:opacity-70"
-              accessibilityRole="button"
-              accessibilityLabel={allOpen ? 'Collapse all sections' : 'Expand all sections'}
-            >
-              <Text className="text-brand text-[12.5px] font-semibold">{allOpen ? 'Collapse all' : 'Expand all'}</Text>
-            </Pressable>
-          </View>
-          {showContents ? (
-            <View className="mt-1">
-              {document.sections.map((section) => (
-                <Pressable
-                  key={section.id}
-                  onPress={() => jumpTo(section.id)}
-                  className="min-h-[36px] justify-center active:opacity-70"
-                  accessibilityRole="link"
-                  accessibilityLabel={`Go to ${section.title}`}
-                >
-                  <Text className="text-subtle text-[13px]">{section.title}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </Card>
-
         {document.sections.map((section) => {
           const open = !collapsed.has(section.id);
           return (
-            <View
-              key={section.id}
-              className="mt-3"
-              onLayout={(event) => offsets.current.set(section.id, event.nativeEvent.layout.y)}
-            >
+            <View key={section.id} className="mt-3">
               <Card className="gap-0 rounded-2xl p-3.5">
                 <Pressable
                   onPress={() => toggle(section.id)}
@@ -309,10 +234,6 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
           );
         })}
 
-        <RichText
-          text={`Questions about this document? Contact ${LEGAL_ENTITY.contactEmail}.`}
-          className="text-muted-foreground mt-6 text-center text-[11.5px] leading-[17px]"
-        />
       </ScrollView>
     </SafeAreaView>
   );

@@ -516,11 +516,6 @@ export const api = {
     return res.data.preferences;
   },
 
-  async sendTestPush(): Promise<{ devices: number; sent: number }> {
-    const res = await request<Envelope<{ devices: number; sent: number }>>('/users/me/push/test', { method: 'POST' });
-    return res.data;
-  },
-
   // --------------------------------------------------------------- people
   async searchUsers(q: string, options: { limit?: number; signal?: AbortSignal } = {}): Promise<UserCard[]> {
     const search = new URLSearchParams({ q });

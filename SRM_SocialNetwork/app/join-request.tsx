@@ -197,8 +197,7 @@ export default function JoinRequestScreen() {
 
             {error ? <Text className="text-destructive mt-3.5 text-xs">{error}</Text> : null}
             <Text className="text-muted-foreground mt-5 text-[11.5px] leading-4">
-              Only the author sees your request. Your email and phone are never shared - if they accept, you can
-              message each other here.
+              Only the author sees your request.
             </Text>
           </KeyboardAwareScrollView>
         )}

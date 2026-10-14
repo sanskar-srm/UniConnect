@@ -139,7 +139,7 @@ export default function JoinRequestsScreen() {
             <EmptyState
               icon={<Inbox size={28} color={colors.mutedForeground} />}
               title="No requests yet"
-              subtitle="When someone asks to join, they show up here."
+              subtitle="No requests yet."
             />
           )
         }

@@ -168,7 +168,7 @@ const LIST_PADDING = { padding: 16, paddingBottom: 110 };
 
 /**
  * The pre-permission explainer on Activity: a fallback for anyone who has not answered the
- * one-time prompt shown after sign-in (PushProvider). "Turn on" opens the system dialog; "Not
+ * prompt shown when the app opens (PushProvider). "Turn on" opens the system dialog; "Not
  * now" hides it for good (Settings -> Notifications can still turn them on).
  */
 function PushPrimer() {
@@ -185,8 +185,7 @@ function PushPrimer() {
         <View className="flex-1">
           <Text className="text-[13.5px] font-bold">Know when someone reaches out</Text>
           <Text className="mt-1 text-[12.5px] leading-[18px] text-subtle">
-            Get a notification for new messages, connection requests and faculty announcements - even when UniConnect
-            is closed. You can turn them off any time in Settings.
+            Get notified about messages, requests and announcements.
           </Text>
         </View>
       </View>
@@ -370,18 +369,8 @@ export default function ActivityScreen() {
       ) : repliesLoading ? (
         <NotificationsSkeleton count={2} />
       ) : (
-        <Text className="text-muted-foreground mb-1.5 text-[12.5px] leading-[18px]">
-          When someone comments on your posts, it shows up here.
-        </Text>
+        <Text className="text-muted-foreground mb-1.5 text-[12.5px] leading-[18px]">No replies yet.</Text>
       )}
-
-      <View className="mt-4 rounded-2xl border border-notice-border bg-notice p-3.5">
-        <Text className="text-[11px] font-bold uppercase tracking-[0.6px] text-notice-foreground">Not built yet</Text>
-        <Text className="mt-1.5 text-xs leading-[17px] text-notice-foreground">
-          Mentions are not part of this build. Messages and message requests live in Chats; choose which push
-          notifications you get in Settings → Notifications.
-        </Text>
-      </View>
     </View>
   );
 
@@ -391,9 +380,6 @@ export default function ActivityScreen() {
         <View className="bg-background border-border/70 border-b px-4 pb-3 pt-2">
           <Text accessibilityRole="header" className="text-foreground text-[26px] font-extrabold tracking-tight">
             Activity
-          </Text>
-          <Text className="text-muted-foreground mt-0.5 text-[11.5px]">
-            Connection requests, likes, announcements and your posts
           </Text>
         </View>
 
@@ -428,8 +414,8 @@ export default function ActivityScreen() {
             ) : (
               <EmptyState
                 icon={<BellOff size={26} color={colors.mutedForeground} />}
-                title="Nothing new yet"
-                subtitle="Connection requests, likes on your posts and announcements show up here."
+                title="No activity"
+                subtitle="Activity from the last 7 days appears here."
               />
             )
           }

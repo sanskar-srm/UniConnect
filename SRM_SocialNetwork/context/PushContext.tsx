@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { AppState } from 'react-native';
 import { useUnreadNotificationCount } from '../hooks/useNotifications';
 import {
   getPushPermission,
@@ -47,9 +47,9 @@ const PRIMER_KEY = 'pushPrimerDismissed';
  * token rotation, refreshes Activity when a push arrives, routes taps (also the tap that launched
  * the app), and keeps the iOS badge equal to unread Activity.
  *
- * Permission is asked once, right after sign-in: a short explainer, then the system dialog. Any
- * answer is remembered on the device (PRIMER_KEY) and it is never asked again from here - the
- * user can turn notifications on later in Settings -> Notifications.
+ * Permission is asked when the app opens, if it was never asked: the system dialog straight away.
+ * After a refusal it is not asked again from here - the user can turn notifications on later in
+ * Settings -> Notifications.
  */
 export function PushProvider({ children }: { children: React.ReactNode }) {
   const { status, user } = useAuth();
@@ -97,47 +97,28 @@ export function PushProvider({ children }: { children: React.ReactNode }) {
     return result;
   }, [requestPermission, syncDevice]);
 
-  // Sign-in, launch and account switch: register if allowed (a no-op when nothing changed), or
-  // ask once if never asked. Coming back to the app only registers if permission was just
-  // granted in the system settings - foregrounding otherwise sends nothing.
+  // App launch: ask for permission straight away if never asked (the system dialog).
   useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    let last: PushPermission | null = null;
-
     void (async () => {
-      const current = await refresh();
-      last = current;
-      if (cancelled) return;
-      if (current === 'granted') {
-        await syncPushRegistration(userId);
-        return;
-      }
-      if (current !== 'undetermined' || (await preferenceStorage.read(PRIMER_KEY)) === '1' || cancelled) return;
-      dismissPrimer();
-      Alert.alert(
-        'Turn on notifications?',
-        'Get notified about new messages, requests and announcements from your university - even when UniConnect is closed. You can turn this off any time in Settings.',
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Turn on', onPress: () => void enable() },
-        ],
-        { cancelable: true },
-      );
+      const current = await getPushPermission();
+      if (current === 'undetermined') await requestPermission();
+      else setPermission(current);
     })();
+  }, [requestPermission]);
 
+  // Coming back to the app: the permission may have changed in the system settings.
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      void refresh().then((current) => {
-        if (current === 'granted' && last !== null && last !== 'granted') void syncPushRegistration(userId);
-        last = current;
-      });
+      if (state === 'active') void refresh();
     });
-    return () => {
-      cancelled = true;
-      subscription.remove();
-    };
-  }, [userId, refresh, dismissPrimer, enable]);
+    return () => subscription.remove();
+  }, [refresh]);
+
+  // Sign-in, account switch, or permission just granted: register this device (a no-op when
+  // nothing changed since the last registration - lib/push.ts).
+  useEffect(() => {
+    if (userId && permission === 'granted') void syncPushRegistration(userId);
+  }, [userId, permission]);
 
   // The push service rotated this device's token (events caused by our own fetch are filtered
   // out in lib/push.ts, so this cannot loop).

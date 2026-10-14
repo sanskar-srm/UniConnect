@@ -1,4 +1,6 @@
+import { Asset } from 'expo-asset';
 import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import type * as NotificationsTypes from 'expo-notifications';
 import type { Href } from 'expo-router';
 import { Linking, Platform } from 'react-native';
@@ -61,7 +63,7 @@ type PushData =
   | { kind: 'message-requests' }
   | { kind: 'post'; postId: string }
   | { kind: 'activity' }
-  | { kind: 'test' };
+  | { kind: 'welcome' };
 
 function readData(raw: unknown): PushData | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -73,7 +75,7 @@ function readData(raw: unknown): PushData | null {
       return typeof data.postId === 'string' ? { kind: 'post', postId: data.postId } : null;
     case 'message-requests':
     case 'activity':
-    case 'test':
+    case 'welcome':
       return { kind: data.kind };
     default:
       return null;
@@ -93,7 +95,7 @@ export function routeForNotification(raw: unknown): Href | null {
       return { pathname: '/comments', params: { postId: data.postId } };
     case 'activity':
       return '/(tabs)/notifications';
-    case 'test':
+    case 'welcome':
       return null;
   }
 }
@@ -152,7 +154,7 @@ export async function getPushPermission(): Promise<PushPermission> {
   }
 }
 
-/** Shows the system dialog. Call only after the explainer, from a user action. */
+/** Shows the system dialog (Android: after creating the channels, so it can appear at all). */
 export async function requestPushPermission(): Promise<PushPermission> {
   if (!Notifications) return 'unsupported';
   try {
@@ -160,6 +162,48 @@ export async function requestPushPermission(): Promise<PushPermission> {
     return toPermission(await Notifications.requestPermissionsAsync());
   } catch {
     return 'unsupported';
+  }
+}
+
+/**
+ * iOS: the image is a notification attachment, which must be a local file the system can move
+ * into its own store - so a fresh copy of the bundled image each time. Android shows the image
+ * from the app's resources instead (plugins/withNotificationLargeIcon.js).
+ */
+async function welcomeAttachment(): Promise<NotificationsTypes.NotificationContentAttachmentIos[]> {
+  if (Platform.OS !== 'ios') return [];
+  try {
+    const asset = await Asset.fromModule(require('../assets/images/welcome-notification.png')).downloadAsync();
+    if (!asset.localUri) return [];
+    const copy = new File(Paths.cache, `welcome-${Date.now()}.png`);
+    new File(asset.localUri).copySync(copy);
+    return [{ identifier: 'welcome', url: copy.uri, type: 'public.png' } as NotificationsTypes.NotificationContentAttachmentIos];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * A local "Welcome to UniConnect" notification after signing in or creating an account. Shown
+ * only when notifications are allowed; never throws. Its image is
+ * assets/images/welcome-notification.png - replace that file (keep the name, PNG) to change it.
+ */
+export async function showWelcomeNotification(): Promise<void> {
+  if (!Notifications) return;
+  try {
+    if ((await getPushPermission()) !== 'granted') return;
+    await ensureChannels();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Welcome to UniConnect',
+        body: 'You are all set - connect with your campus, join teams and stay on top of announcements.',
+        data: { kind: 'welcome' },
+        attachments: await welcomeAttachment(),
+      },
+      trigger: Platform.OS === 'android' ? { channelId: 'activity' } : null,
+    });
+  } catch {
+    /* a missed welcome is not worth an error */
   }
 }
 

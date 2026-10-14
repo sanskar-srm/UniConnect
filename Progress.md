@@ -18,7 +18,12 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 14 October 2026 (phase 18d: **push-token request loop fixed** - release builds re-registered the
+> Last updated: 15 October 2026 (phase 18f: **Activity kept 7 days** (hidden then deleted server-side, filtered
+> client-side), **one splash** (native splash is now a blank background; the animated one shows the logo),
+> **legal texts condensed**, guiding / debug text removed - see phase 18f). Earlier the same day (phase 18e: **notification permission on app open, welcome notification** -
+> the system permission dialog is shown when the app opens (if never asked), a local "Welcome to UniConnect"
+> notification with an image after sign-in / account creation, the Send-a-test-notification button removed -
+> see phase 18e; **needs a native rebuild**). Previously 14 October 2026 (phase 18d: **push-token request loop fixed** - release builds re-registered the
 > push token in an endless loop, flooding `PUT /push-tokens`; registration is now cached, single-flight and
 > idempotent, permission asked once after sign-in, one master switch, per-user limiter ahead of the database,
 > trust proxy on Railway - see phase 18d). Previously 13 October 2026 (phase 18: **notifications for everything** - Activity rows + pushes for
@@ -1955,6 +1960,102 @@ keyed per user, not per device (no device id is sent; one user's phones share 20
 5. Check the Railway deployment's restart reason / memory graph for 13-14 Oct to confirm which symptom took it
    down (pool saturation, memory or health check); the fixes cover all three paths.
 
+### Phase 18e - Permission on app open, welcome notification, test button removed (15 October 2026)
+
+On top of phase 18d. **Mobile only; no backend change, no schema change, no migration.** Needs a **native
+rebuild** (`npx expo prebuild` + `run:android` / `run:ios`, or an EAS build): a new config plugin and two native
+packages were added, so neither a dev client built earlier nor an OTA update carries it. Uncommitted.
+
+#### Changes
+
+- **"Send a test notification" removed** (`app/notification-settings.tsx`: the button, its mutation and the
+  `Send` icon; `lib/api.ts`: `sendTestPush`). The server endpoint `POST /users/me/push/test` and its
+  `testPushLimiter` are **kept** (unused by the app; remove later if wanted). `lib/push.ts`: the `test` push kind
+  replaced by `welcome`.
+- **Permission asked when the app opens** (`context/PushContext.tsx`). On launch, signed in or not, if the
+  permission was never asked on this device the **system dialog** is shown straight away (Android: channels are
+  created first, so Android 13+ can show `POST_NOTIFICATIONS`; iOS: the standard prompt). It replaces phase 18d's
+  explainer alert after sign-in. After a refusal it is not asked again from launch; the Activity explainer card
+  (only while still `undetermined`) and Settings -> Notifications remain the ways back in.
+- **Registration simplified** (same file): one effect registers whenever a user is ready **and** permission is
+  `granted` - sign-in, account switch, or permission just granted (dialog or system settings). Still zero requests
+  when nothing changed (`syncPushRegistration`'s cache, phase 18d). Foregrounding only re-reads the permission.
+- **Welcome notification** (`lib/push.ts` `showWelcomeNotification()`, called from `AuthContext`'s
+  `adoptSession`, i.e. after OTP sign-in / sign-up and Google sign-in). A **local** notification - no server call:
+  title "Welcome to UniConnect", a short body, `data.kind = 'welcome'` (tap just opens the app), Android channel
+  `activity`. Shown only when permission is granted; never throws. Not shown on a session restored at launch.
+- **The image**: `SRM_SocialNetwork/assets/images/welcome-notification.png` - currently a **placeholder**
+  (brand-gradient square, "Welcome to campus"); **replace the file with the final image, same name, PNG**, then
+  rebuild. Square, about 256-512 px, works on both platforms.
+  - iOS: a notification attachment (thumbnail, large when expanded). The bundled asset is copied to the cache
+    first (`expo-asset` + `expo-file-system` `File.copySync`) because iOS moves attachment files.
+  - Android: expo-notifications 57 shows an image on **local** notifications only as the **large icon** (the
+    thumbnail on the right), read from the `expo.modules.notifications.large_notification_icon` manifest
+    meta-data, which its own config plugin cannot set yet. New config plugin
+    `SRM_SocialNetwork/plugins/withNotificationLargeIcon.js` copies the image to
+    `res/drawable/notification_large_icon.png` and adds that meta-data (registered in `app.json` after
+    `expo-notifications`). It applies to every local notification (only the welcome one exists); server pushes
+    are unaffected. A big-picture (expanded banner) image is not possible for local notifications with this
+    library.
+- Dependencies: `expo-asset` and `expo-file-system` added as direct dependencies (`npx expo install`; they were
+  already in the tree through `expo`; `expo install` also added the `expo-asset` plugin to `app.json`).
+  Running `npx expo lint` for the first time scaffolded `eslint.config.js`, the `eslint` and
+  `eslint-config-expo` devDependencies and a `lint` script - kept for now (owner to decide; the project had no
+  linter before).
+  `content/legal/openSourceLicenses.ts` regenerated.
+
+#### Verification actually performed
+
+- `npx tsc --noEmit` clean (mobile). `npx expo lint` clean on the changed files (2 existing errors remain in
+  `context/ScrollContext.tsx`, not touched).
+- `npx expo config --type introspect` shows the `large_notification_icon` meta-data in the Android manifest.
+- Confirmed in the expo-notifications 57 sources: local `NotificationContent.containsImage()` -> the manifest
+  large icon; iOS `attachments` take a local file URL.
+- **Not verified (needs a rebuild + phone):** the launch dialog on a fresh install; the welcome notification and
+  its image on Android and iOS, foreground and background; registration after granting.
+
+#### Owner steps
+
+1. Replace `SRM_SocialNetwork/assets/images/welcome-notification.png` with the final image (same name, PNG).
+2. Rebuild (`npx expo prebuild --clean` then `npx expo run:android`, or `npx eas build -p android --profile
+   preview`) and install. Fresh install -> dialog on open -> sign in -> "Welcome to UniConnect" with the image ->
+   exactly one `PUT /users/me/push-tokens`.
+
+### Phase 18f - Activity kept 7 days, one splash, shorter legal texts, less guiding text (15 October 2026)
+
+On top of phase 18e. Backend and mobile; **no schema change, no migration**. The splash change needs a **native
+rebuild** (`npx expo prebuild --clean`): `android/` and `ios/` are generated from `app.json`. Uncommitted.
+
+- **Activity notifications expire after 7 days.** Backend `services/notification.service.ts`:
+  `NOTIFICATION_RETENTION_DAYS = 7`, `notificationCutoff()`; `visibleRows` adds `createdAt >= cutoff`, so the
+  list and the unread count hide older rows at once. `services/retention.service.ts`: the hourly retention
+  sweeper also deletes `notifications` older than 7 days (logged with the other counts). Mobile
+  `hooks/useNotifications.ts` filters rows older than 7 days against the last fetch time, so a list kept open
+  or cached drops them too. Push notifications already delivered to the phone are unaffected.
+- **One splash screen.** There were two: the native splash (static logo, `expo-splash-screen` in `app.json`)
+  and then `components/AnimatedSplash.tsx`. The native splash image is now
+  `assets/images/splash-blank.png` (transparent), so it shows only the background colour; the animated splash
+  fades and scales the logo in before the existing lift / wordmark / halo animation. `splash-icon.png` is still
+  used by the animated splash.
+- **Legal & Privacy texts condensed** (`content/legal/*`): Privacy Policy 16 -> 10 sections, Terms 16 -> 11,
+  Legal Notice 11 -> 6, Data We Collect: each item is now "Used for / Shared with / Kept for"
+  (`DataItem.category`, `why`, `storage`, `requirementNote` removed from the type). Same facts, shorter; one
+  factual update - Activity notifications are kept 7 days. `LEGAL_LAST_UPDATED` -> 2026-10-15. **Versions left at
+  1.0** (no material change), so nobody is asked to accept again; bump both `content/legal/entity.ts` and
+  `Backend/src/config/legal.ts` if the owner treats this as material. `components/LegalDocumentScreen.tsx`: the
+  Contents box, Expand / Collapse all and the "Questions about this document?" footer removed; sections still
+  collapse.
+- **Guiding / debug text removed or shortened**: the `API: <url>` line on Sign in; the "Not built yet" note and
+  the subtitle on Activity; the Google button's footnote; Settings' appearance hint; the notification
+  settings footer and permission-card copy; message-request and join-request explanations; create-post hints
+  (photo framing removed; meetup / team / poll hints cut to one line); the confession notice; empty-state
+  subtitles in Chats, Message requests, Join requests and Activity. Validation errors and state messages kept.
+
+Verification: `tsc --noEmit` clean in both projects; `expo lint` on the changed files shows only existing
+findings (create-post `Date.now` in render, Reanimated shared-value writes in `AnimatedSplash`). A read-only
+run of the new queries against the database: list / unread count work, 5 rows, none older than 7 days.
+**Not verified on a device:** the single splash after a rebuild; the screens' new text.
+
 ## 5. Backend file inventory
 
 `C:\Projects\AppDev\oxiq\Backend\` — ~3,078 lines excluding generated code.
@@ -2405,10 +2506,10 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    (d) Push setup: `google-services.json` + `app.json` + `.gitignore` (FCM key protection) done and prebuild verified.
    Next: upload `FCM V1 key.json` to EAS (`npx eas credentials` -> Android -> Google Service Account -> FCM V1),
    rebuild (`npx expo prebuild -p android` + `run:android` or EAS preview build), and test on a real Android 13+ phone:
-   explainer -> permission -> `push_tokens` row -> "Send a test notification"; a message / like /
+   permission dialog on open -> sign in -> welcome notification -> `push_tokens` row; a message / like /
    connection request from a second account while the app is foregrounded, backgrounded and killed; each tap
    opens the right screen; the open chat shows no banner for itself; badge = unread Activity; sign-out
-   removes the token. Also the legal screens' table-of-contents jump.
+   removes the token. Also the legal screens (condensed in phase 18f).
    (e) Write the erasure runbook / script and process deletion requests within 30 days (`LEGAL_AUDIT.md` R3);
    build the admin dashboard on `/admin/deletion-requests`.
    (f) Decide: 18+ (R4), report / block (R5), gender optional (M1), replace `SRM_SocialNetwork/LICENSE` (R6).
@@ -2575,7 +2676,9 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 - **Pushes are derived from realtime events** (`push.service.ts` subscribes via `onPublish` in
   `realtime/hub.ts`). To push something new, publish an event after the commit and map it there - never
   call the push API from a route. Push text never contains message content, emails or a confession's author.
-- **Never ask for notification permission on launch.** Use `usePush().enable()` from an explainer.
+- **Notification permission is asked once, when the app opens** (`PushContext`, phase 18e - the owner's
+  decision, replacing the earlier "never on launch" rule). Elsewhere use `usePush().enable()` from an explainer;
+  never re-prompt after a refusal.
 - **Only `lib/push.ts` touches `expo-notifications`, and only through its lazy `require`.** A static import of
   a native-module package from anything the root layout loads crashes every build that lacks the module.
 - **Deletion requests are never hard-deleted**, and nothing in the deletion flow erases user data

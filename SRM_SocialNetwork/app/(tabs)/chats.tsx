@@ -235,7 +235,7 @@ export default function ChatsScreen() {
       <EmptyState
         icon={<MessageCircle size={28} color={colors.mutedForeground} />}
         title="No conversations yet"
-        subtitle="Find a classmate or faculty member and send them a message request, or start a group."
+        subtitle="Start a conversation or create a group."
         action={
           <Button size="sm" onPress={openSearch}>
             <Search size={14} color={colors.primaryForeground} />

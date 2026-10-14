@@ -197,7 +197,7 @@ export default function ProfileScreen() {
                       <View className="flex-1">
                         <Text className="text-[13px] font-bold text-notice-foreground">Add your date of birth</Text>
                         <Text className="mt-0.5 text-[11.5px] font-normal text-notice-foreground">
-                          It is now required for student profiles. It stays private to you.
+                          Required for student profiles. Kept private.
                         </Text>
                       </View>
                       <ChevronRight size={16} color={colors.noticeForeground} />

@@ -20,7 +20,9 @@
         "monochromeImage": "./assets/images/uniconnect-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA",
@@ -40,12 +42,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#FAF7F2",
           "dark": {
-            "image": "./assets/images/splash-icon.png",
+            "image": "./assets/images/splash-blank.png",
             "backgroundColor": "#0F0B09"
           }
         }
@@ -66,6 +68,12 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#D48B55",
           "defaultChannel": "activity"
+        }
+      ],
+      [
+        "./plugins/withNotificationLargeIcon",
+        {
+          "image": "./assets/images/welcome-notification.png"
         }
       ],
       [
@@ -110,7 +118,8 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

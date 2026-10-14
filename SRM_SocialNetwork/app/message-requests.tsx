@@ -168,7 +168,7 @@ export default function MessageRequestsScreen() {
           <EmptyState
             icon={<Inbox size={28} color={colors.mutedForeground} />}
             title="No message requests"
-            subtitle="When someone you have not chatted with messages you, it shows up here first."
+            subtitle="No pending requests."
           />
         ) : (
           incomingList.map(renderIncoming)

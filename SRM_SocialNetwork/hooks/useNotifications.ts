@@ -7,6 +7,9 @@ import type { ActivityNotification } from '../types';
 
 const PAGE_SIZE = 25;
 
+/** Activity shows the last 7 days; the server hides and then deletes older rows too. */
+export const NOTIFICATION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
  * The Activity tab's notifications, written by the server when the event happened (an
  * announcement notifies its audience in the same transaction as the post). Realtime nudges
@@ -21,10 +24,15 @@ export function useNotifications() {
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
   });
 
-  const notifications = useMemo<ActivityNotification[]>(
-    () => query.data?.pages.flatMap((page) => page.data) ?? [],
-    [query.data],
-  );
+  // Also filtered here (against the last fetch, which polling keeps current), so a list kept
+  // open or cached past the 7 days drops the old rows.
+  const { data, dataUpdatedAt } = query;
+  const notifications = useMemo<ActivityNotification[]>(() => {
+    const cutoff = dataUpdatedAt - NOTIFICATION_RETENTION_MS;
+    return (data?.pages.flatMap((page) => page.data) ?? []).filter(
+      (item) => new Date(item.createdAt).getTime() >= cutoff,
+    );
+  }, [data, dataUpdatedAt]);
 
   return { ...query, notifications };
 }

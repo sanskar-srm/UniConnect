@@ -373,7 +373,7 @@ function MessageAction({
   if (!canMessage) {
     return (
       <StateCard icon={<ShieldAlert size={15} color={colors.noticeForeground} />} title="Messaging unavailable">
-        Messaging is open between verified university members only.
+        Available to verified university members only.
       </StateCard>
     );
   }
@@ -401,9 +401,6 @@ function MessageAction({
   return (
     <Card className="mb-5 gap-0 rounded-2xl p-3.5">
       <Text className="text-sm font-bold">Send {name} a message request</Text>
-      <Text className="text-muted-foreground mt-1 text-xs leading-[17px]">
-        Your first message goes to their requests. Once they accept, you can chat freely.
-      </Text>
       <Textarea
         className="mt-3 max-h-40 min-h-20 rounded-xl bg-background text-[13.5px]"
         placeholder={`Hi ${name}, ...`}

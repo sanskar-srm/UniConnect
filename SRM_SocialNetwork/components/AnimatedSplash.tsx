@@ -18,9 +18,9 @@ import Animated, {
 import { fontFamily, useTheme } from '../theme';
 
 /**
- * The native splash (app.json) draws assets/images/splash-icon.png at `imageWidth` 200, and
- * the logo fills 62.5% of that image. Drawn at the same size here, the hand-over from the
- * native splash to this one is invisible.
+ * The only visible splash. The native splash (app.json) is just the background colour (a blank
+ * image), so the logo appears here, animated, rather than twice. The logo fills 62.5% of
+ * splash-icon.png.
  */
 const SPLASH_IMAGE = require('../assets/images/splash-icon.png');
 const IMAGE_SIZE = 200;
@@ -32,7 +32,7 @@ const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 const INTRO_MS = 560;
 const EXIT_MS = 520;
 
-// Keep the native splash up until the animated one has drawn its first frame. Called at
+// Keep the native (blank) splash up until the animated one has drawn its first frame. Called at
 // import time, before the first render, as expo-splash-screen requires.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 220, fade: true });
@@ -45,9 +45,8 @@ interface AnimatedSplashProps {
 }
 
 /**
- * Launch screen, layered over the app. It opens exactly where the native splash leaves off
- * (same background, same logo, same size), then the logo lifts and the wordmark rises in
- * beneath it, with a soft halo breathing behind the logo while the session loads. Once the
+ * Launch screen, layered over the app. It opens on the native splash's background; the logo
+ * fades and scales in, lifts, and the wordmark rises in beneath it, with a soft halo breathing behind the logo while the session loads. Once the
  * app is ready - and the intro has played - the logo swells slightly as it fades, then the
  * background fades to reveal the first screen, which has already rendered underneath.
  * "Reduce motion" skips every movement and only cross-fades.
@@ -59,6 +58,7 @@ export function AnimatedSplash({ ready, onDone }: AnimatedSplashProps) {
   const started = useRef(false);
   const exiting = useRef(false);
 
+  const appear = useSharedValue(0);
   const lift = useSharedValue(0);
   const words = useSharedValue(0);
   const halo = useSharedValue(0);
@@ -70,20 +70,22 @@ export function AnimatedSplash({ ready, onDone }: AnimatedSplashProps) {
     started.current = true;
     SplashScreen.hide();
     if (reduceMotion) {
+      appear.value = withTiming(1, { duration: 220 });
       lift.value = 1;
       words.value = 1;
       setIntroDone(true);
       return;
     }
-    lift.value = withDelay(80, withTiming(1, { duration: INTRO_MS, easing: EASE_OUT }));
+    appear.value = withTiming(1, { duration: 420, easing: EASE_OUT });
+    lift.value = withDelay(340, withTiming(1, { duration: INTRO_MS, easing: EASE_OUT }));
     words.value = withDelay(
-      220,
+      480,
       withTiming(1, { duration: INTRO_MS, easing: EASE_OUT }, (finished) => {
         if (finished) runOnJS(setIntroDone)(true);
       }),
     );
     halo.value = withDelay(
-      400,
+      660,
       withRepeat(
         withSequence(
           withTiming(1, { duration: 1300, easing: Easing.out(Easing.quad) }),
@@ -92,7 +94,7 @@ export function AnimatedSplash({ ready, onDone }: AnimatedSplashProps) {
         -1,
       ),
     );
-  }, [reduceMotion, lift, words, halo]);
+  }, [reduceMotion, appear, lift, words, halo]);
 
   useEffect(() => {
     if (!ready || !introDone || exiting.current) return;
@@ -122,7 +124,11 @@ export function AnimatedSplash({ ready, onDone }: AnimatedSplashProps) {
     opacity: interpolate(exit.value, [0, 0.45], [1, 0], Extrapolation.CLAMP),
   }));
   const logoStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -RISE * lift.value }, { scale: 1 + 0.12 * Math.min(exit.value / 0.45, 1) }],
+    opacity: appear.value,
+    transform: [
+      { translateY: -RISE * lift.value },
+      { scale: 0.86 + 0.14 * appear.value + 0.12 * Math.min(exit.value / 0.45, 1) },
+    ],
   }));
   const haloStyle = useAnimatedStyle(() => ({
     opacity: 0.55 * (1 - halo.value),

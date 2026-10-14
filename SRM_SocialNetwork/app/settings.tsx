@@ -205,9 +205,6 @@ export default function SettingsScreen() {
           <SectionTitle>APPEARANCE</SectionTitle>
           <Card className="gap-0 rounded-2xl p-3.5">
             <AppearancePicker />
-            <Text className="text-muted-foreground mt-2.5 px-1 text-[11px]">
-              System follows your phone's light / dark setting.
-            </Text>
           </Card>
 
           <SectionTitle>NOTIFICATIONS</SectionTitle>

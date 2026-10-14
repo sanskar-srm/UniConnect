@@ -813,9 +813,7 @@ export default function CreatePostScreen() {
             <View className="mt-3.5 flex-row gap-2 rounded-xl bg-confession-soft p-3" accessibilityRole="text">
               <VenetianMask size={16} color={colors.confession} />
               <Text className="flex-1 text-xs leading-[17px] text-confession">
-                Your name is never shown to anyone - not in the app, not in what the server sends. Be kind: no names,
-                no harassment, nothing that identifies someone else. You can post up to 5 confessions a day and delete
-                yours at any time.
+                Posted anonymously. Do not name or identify anyone. Limit: 5 per day.
               </Text>
             </View>
           ) : null}
@@ -935,11 +933,6 @@ export default function CreatePostScreen() {
                   <Text className="text-primary text-[12.5px] font-bold">Choose another photo</Text>
                 </Button>
               ) : null}
-              <Hint>
-                {Platform.OS === 'android'
-                  ? 'Drag and zoom to frame it when the photo opens.'
-                  : 'The preview shows exactly what will be posted (the centre of the photo).'}
-              </Hint>
             </>
           ) : null}
 
@@ -1075,8 +1068,8 @@ export default function CreatePostScreen() {
               />
               <Hint>
                 {meetupAt
-                  ? 'Once it starts the post shows "Event has started", and it is removed 30 minutes later.'
-                  : 'Without a time the post stays up until you delete it.'}
+                  ? 'Removed 30 minutes after it starts.'
+                  : 'Stays up until you delete it.'}
               </Hint>
               <FieldLabel>Where (optional)</FieldLabel>
               <Input
@@ -1100,10 +1093,7 @@ export default function CreatePostScreen() {
               <ChipInput values={skills} onChange={setSkills} max={MAX_SKILLS} placeholder="e.g. React Native, then press enter" />
               <FieldLabel>Teammates needed</FieldLabel>
               <Stepper value={teammates} min={1} max={20} onChange={setTeammates} label="Teammates" />
-              <Hint>
-                When every place is taken the form closes, and the post is removed an hour later unless someone
-                leaves.
-              </Hint>
+              <Hint>Removed an hour after the team is full.</Hint>
               <DateField
                 label="Deadline (optional)"
                 value={eventDate}
@@ -1159,8 +1149,7 @@ export default function CreatePostScreen() {
                 </View>
               </View>
               <Hint>
-                {teamSizeCap - currentMembers} {teamSizeCap - currentMembers === 1 ? 'place' : 'places'} to fill. The form
-                closes when the team is full, and the post is removed an hour later unless someone leaves.
+                {teamSizeCap - currentMembers} {teamSizeCap - currentMembers === 1 ? 'place' : 'places'} to fill.
               </Hint>
               <FieldLabel>
                 Roles needed ({roles.length}/{MAX_ROLES})
@@ -1242,8 +1231,8 @@ export default function CreatePostScreen() {
               ) : null}
               <Hint>
                 {type === 'POLL'
-                  ? 'Everyone can vote once. Results show after voting.'
-                  : 'Everyone gets one attempt. The answer is revealed only after they submit.'}
+                  ? 'One vote per person.'
+                  : 'One attempt per person.'}
               </Hint>
 
               <FieldLabel>Voting closes after</FieldLabel>
@@ -1292,7 +1281,7 @@ export default function CreatePostScreen() {
                 {votingWindow === 'custom' && closesAt
                   ? `Voting closes ${formatEventTime(closesAt)}. `
                   : ''}
-                When voting closes everyone sees the final results; the post is removed an hour later.
+                Removed an hour after voting closes.
               </Hint>
             </>
           ) : null}
