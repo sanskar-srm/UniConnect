@@ -5,6 +5,7 @@ import {
   LogOut,
   Settings,
   X,
+  Users,
 } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -32,6 +33,7 @@ import { Card } from '@/components/ui/card';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
+import { useAdminAppConfig } from '../hooks/useAdminContent';
 import { useAuth } from '../context/AuthContext';
 import { useDrawer } from '../context/DrawerContext';
 import { Avatar } from './Avatar';
@@ -46,6 +48,9 @@ const ANIM_DURATION = 250;
 export const SideDrawer: React.FC = () => {
   const { colors } = useTheme();
   const router = useRouter();
+  // What the admin dashboard says this drawer should offer. Switching Clubs off there removes
+  // this entry on every phone at its next refresh - no app release.
+  const appConfig = useAdminAppConfig();
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
   const { isOpen, closeDrawer } = useDrawer();
@@ -212,6 +217,13 @@ export const SideDrawer: React.FC = () => {
 
           {/* Menu Items */}
           <View className="flex-1 gap-1.5 pt-1.5">
+            {appConfig.clubs.enabled ? (
+              <MenuItem
+                icon={<Users size={18} color={colors.secondaryForeground} />}
+                label={appConfig.clubs.label}
+                onPress={() => handleNavigate('/clubs')}
+              />
+            ) : null}
             <MenuItem
               icon={<Settings size={18} color={colors.secondaryForeground} />}
               label="Settings"

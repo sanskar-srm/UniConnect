@@ -23,6 +23,7 @@ import { pinnedPosts, usePinnedPostIds } from '../lib/pinnedPosts';
 import { queryKeys } from '../lib/queryClient';
 import { toast } from '../lib/toast';
 import type { DepartmentFilter, Post, PostSection } from '../types';
+import { AdminFeedHeader } from './admin/AdminFeedHeader';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
 import { FeedPostCard } from './PostCard';
 import { FeedSkeleton, LoadMoreSkeleton } from './PostSkeletons';
@@ -175,6 +176,14 @@ export const SectionFeed = memo(function SectionFeed({
 
   const header = (
     <View>
+      {/*
+        Banners, promotions and announcements from the admin dashboard. What appears here,
+        in what order, and whether anything appears at all is a dashboard setting - see
+        lib/adminContent.ts. It renders nothing when there is nothing to show, which is the
+        normal state rather than an error.
+      */}
+      <AdminFeedHeader section={section} />
+
       {learn ? (
         <View className="-mx-4 mb-3">
           <ScrollView
