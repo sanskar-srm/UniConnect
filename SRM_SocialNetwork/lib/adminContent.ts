@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_CONFIG,
   reconcileAppConfig,
   type AdminAppConfig,
+  type AdminSection,
 } from './adminConfig';
 
 export {
@@ -72,7 +73,44 @@ export const ADMIN_URL = resolveAdminUrl();
 /** False when no admin server is configured; the query short-circuits on this. */
 export const adminContentAvailable = ADMIN_URL !== null;
 
+/**
+ * Rule 1 above makes a failure and "switched off" deliberately indistinguishable ON SCREEN,
+ * which is right for a member and useless for whoever is wondering why their new banner is not
+ * showing. So in development only, say what was resolved and what came back. Release builds log
+ * nothing, and nothing here is ever shown in the UI.
+ */
+function devLog(message: string, detail?: unknown): void {
+  if (!__DEV__) return;
+  console.log(`[admin-content] ${message}`, detail ?? '');
+}
+
+if (__DEV__ && !ADMIN_URL) {
+  devLog(
+    'no admin server resolved, so banners / promotions / admin announcements / clubs are off. ' +
+      'Set EXPO_PUBLIC_ADMIN_URL (and restart Metro with --clear).',
+  );
+} else {
+  devLog('admin server:', ADMIN_URL);
+}
+
 // ------------------------------------------------------------------------------- types
+
+/**
+ * A pinned notice. Unlike a banner it cannot be dismissed, it may be text with no image at
+ * all, and it names the halves of the home page it belongs in itself - so "this one is for
+ * UniLearn" is a choice the admin makes when writing it, not a setting for the whole surface.
+ */
+export interface AdminNotice {
+  id: string;
+  title: string;
+  /** Null when the notice is an image on its own. */
+  body: string | null;
+  /** Null when the notice is text on its own. */
+  imageUrl: string | null;
+  linkUrl: string | null;
+  sections: AdminSection[];
+  priority: number;
+}
 
 export interface AdminBanner {
   id: string;
@@ -116,6 +154,7 @@ export interface AdminClub {
 
 export interface AdminContent {
   config: AdminAppConfig;
+  notices: AdminNotice[];
   banners: AdminBanner[];
   promotions: AdminPromotion[];
   announcements: AdminAnnouncement[];
@@ -124,6 +163,7 @@ export interface AdminContent {
 
 export const EMPTY_ADMIN_CONTENT: AdminContent = {
   config: DEFAULT_APP_CONFIG,
+  notices: [],
   banners: [],
   promotions: [],
   announcements: [],
@@ -137,6 +177,35 @@ const TIMEOUT_MS = 8_000;
 
 /** A row without an id cannot be rendered in a list, and an image block needs its image. */
 const hasId = (row: { id?: unknown }) => typeof row?.id === 'string' && row.id.length > 0;
+
+const isSection = (value: unknown): value is AdminSection =>
+  value === 'UNILIFE' || value === 'UNILEARN';
+
+/**
+ * A notice has to say something and has to belong somewhere. Both are enforced by the admin
+ * server too, but a payload from a service this app does not control is never taken on trust:
+ * an empty card or a card with no home would both be worse than no notice at all.
+ */
+function readNotices(value: unknown): AdminNotice[] {
+  if (!Array.isArray(value)) return [];
+  return (value as Record<string, unknown>[]).flatMap((row) => {
+    if (!row || typeof row !== 'object' || !hasId(row)) return [];
+    const body = typeof row.body === 'string' && row.body.trim().length > 0 ? row.body : null;
+    const imageUrl = typeof row.imageUrl === 'string' && row.imageUrl.length > 0 ? row.imageUrl : null;
+    if (!body && !imageUrl) return [];
+    const sections = Array.isArray(row.sections) ? row.sections.filter(isSection) : [];
+    if (sections.length === 0) return [];
+    return [{
+      id: row.id as string,
+      title: typeof row.title === 'string' ? row.title : '',
+      body,
+      imageUrl,
+      linkUrl: typeof row.linkUrl === 'string' && row.linkUrl.length > 0 ? row.linkUrl : null,
+      sections,
+      priority: typeof row.priority === 'number' && Number.isFinite(row.priority) ? row.priority : 0,
+    }];
+  });
+}
 
 function asArray<T extends { id?: unknown }>(value: unknown, extra: (row: T) => boolean = () => true): T[] {
   if (!Array.isArray(value)) return [];
@@ -165,18 +234,33 @@ export async function fetchAdminContent(universityId?: string | null): Promise<A
       signal: controller.signal,
       headers: { accept: 'application/json' },
     });
-    if (!response.ok) return EMPTY_ADMIN_CONTENT;
+    if (!response.ok) {
+      devLog(`GET ${ADMIN_URL}/public/app-content${query} -> ${response.status}`);
+      return EMPTY_ADMIN_CONTENT;
+    }
 
     const payload = (await response.json()) as Record<string, unknown>;
-    return {
+    const content: AdminContent = {
       config: reconcileAppConfig(payload.config),
+      notices: readNotices(payload.notices),
       banners: asArray<AdminBanner>(payload.banners, (row) => typeof row.imageUrl === 'string'),
       promotions: asArray<AdminPromotion>(payload.promotions),
       announcements: asArray<AdminAnnouncement>(payload.announcements),
       clubs: asArray<AdminClub>(payload.clubs, (row) => typeof row.name === 'string'),
     };
-  } catch {
+    devLog('loaded', {
+      notices: content.notices.length,
+      banners: content.banners.length,
+      promotions: content.promotions.length,
+      announcements: content.announcements.length,
+      clubs: content.clubs.length,
+      bannersShowIn: content.config.surfaces.banners.sections,
+      promotionsShowIn: content.config.surfaces.promotions.sections,
+    });
+    return content;
+  } catch (error) {
     // Offline, timed out, admin server down, or JSON that is not what we expect.
+    devLog(`fetch failed from ${ADMIN_URL}`, (error as Error)?.message);
     return EMPTY_ADMIN_CONTENT;
   } finally {
     clearTimeout(timer);

@@ -1,17 +1,14 @@
-import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
-import { ExternalLink, Users } from 'lucide-react-native';
+import { Users } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { ClubCard } from '../components/ClubCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SearchBar } from '../components/SearchBar';
 import { EmptyState } from '../components/StateViews';
 import { useAdminContent } from '../hooks/useAdminContent';
-import { cloudinaryImageUrl } from '../lib/format';
-import type { AdminClub } from '../lib/adminContent';
+import { filterClubs } from '../lib/clubSearch';
 import { useTheme } from '../theme';
 
 /**
@@ -30,16 +27,9 @@ export default function ClubsScreen() {
   const { config, clubs } = useAdminContent();
   const [query, setQuery] = useState('');
 
-  const visible = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    if (!text) return clubs;
-    return clubs.filter(
-      (club) =>
-        club.name.toLowerCase().includes(text) ||
-        (club.category ?? '').toLowerCase().includes(text) ||
-        (club.description ?? '').toLowerCase().includes(text),
-    );
-  }, [clubs, query]);
+  // The same matcher Home's search bar uses (lib/clubSearch.ts), so the two can never
+  // disagree about whether a club matches what was typed.
+  const visible = useMemo(() => filterClubs(clubs, query), [clubs, query]);
 
   const title = config.clubs.label;
 
@@ -85,90 +75,5 @@ export default function ClubsScreen() {
         }
       />
     </SafeAreaView>
-  );
-}
-
-function ClubCard({ club }: { club: AdminClub }) {
-  const { colors } = useTheme();
-  const [width, setWidth] = useState(0);
-
-  return (
-    <View
-      className="bg-card border-border mb-3 overflow-hidden rounded-2xl border"
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-    >
-      {club.coverUrl && width > 0 ? (
-        <Image
-          source={{ uri: cloudinaryImageUrl(club.coverUrl, Math.round(width * 2)) }}
-          style={{ width: '100%', aspectRatio: 16 / 6 }}
-          contentFit="cover"
-          transition={220}
-          cachePolicy="memory-disk"
-          recyclingKey={`${club.id}-cover`}
-          accessible={false}
-        />
-      ) : null}
-
-      <View className="gap-2 p-3.5">
-        <View className="flex-row items-start gap-3">
-          <View
-            className={cn(
-              'bg-secondary h-12 w-12 items-center justify-center overflow-hidden rounded-xl',
-              club.coverUrl && '-mt-9 border-2 border-card',
-            )}
-          >
-            {club.logoUrl ? (
-              <Image
-                source={{ uri: cloudinaryImageUrl(club.logoUrl, 128) }}
-                style={{ width: '100%', height: '100%' }}
-                contentFit="cover"
-                transition={200}
-                cachePolicy="memory-disk"
-                recyclingKey={`${club.id}-logo`}
-                accessible={false}
-              />
-            ) : (
-              <Text className="text-secondary-foreground text-base font-bold">
-                {club.name.charAt(0).toUpperCase()}
-              </Text>
-            )}
-          </View>
-
-          <View className="min-w-0 flex-1">
-            <Text className="text-foreground text-[15px] font-bold" numberOfLines={2}>
-              {club.name}
-            </Text>
-            {club.category ? (
-              <Text className="text-muted-foreground mt-0.5 text-[11.5px] font-semibold">
-                {club.category}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
-        {club.description ? (
-          <Text className="text-muted-foreground text-[13px] leading-[19px]">{club.description}</Text>
-        ) : null}
-
-        {club.links.length > 0 ? (
-          <View className="mt-0.5 flex-row flex-wrap gap-2">
-            {club.links.map((link) => (
-              <Pressable
-                key={`${club.id}-${link.url}`}
-                onPress={() => void Linking.openURL(link.url).catch(() => undefined)}
-                accessibilityRole="link"
-                accessibilityLabel={`${club.name}: ${link.label}`}
-                className="bg-secondary min-h-[32px] flex-row items-center gap-1.5 rounded-full px-3 active:opacity-80"
-              >
-                <ExternalLink size={12} color={colors.secondaryForeground} />
-                <Text className="text-secondary-foreground text-[12px] font-semibold">
-                  {link.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </View>
-    </View>
   );
 }

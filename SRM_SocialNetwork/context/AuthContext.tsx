@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import { ApiError, api, setSessionExpiredHandler } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { showWelcomeNotification, unregisterPush } from '../lib/push';
+import { resetWelcomeNotification, showWelcomeNotification, unregisterPush } from '../lib/push';
 import { tokenStorage } from '../lib/storage';
 import type { AuthSession, ConsentInput, CurrentUser, OtpRequestResult } from '../types';
 
@@ -103,8 +103,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(session.user);
     setSessionExpired(false);
     setStatus('signedIn');
-    // Sign-in and account creation (OTP and Google both end here).
-    void showWelcomeNotification();
+    void resetWelcomeNotification(session.user.id);
+    void showWelcomeNotification(session.user.id);
     return session.user;
   }, []);
 

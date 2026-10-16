@@ -15,7 +15,7 @@
 export type AdminSection = 'UNILIFE' | 'UNILEARN';
 
 /** The surfaces this build knows how to draw. A name outside this list is ignored. */
-export const ADMIN_SURFACES = ['announcements', 'banners', 'promotions'] as const;
+export const ADMIN_SURFACES = ['notices', 'announcements', 'banners', 'promotions'] as const;
 export type AdminSurface = (typeof ADMIN_SURFACES)[number];
 
 export interface AdminSurfaceConfig {
@@ -28,6 +28,13 @@ export interface AdminSurfaceConfig {
 export interface AdminAppConfig {
   version: 1;
   surfaces: {
+    /**
+     * Notices are pinned and cannot be dismissed, so this entry is only the master switch and
+     * the cap. WHICH half of the home page a notice appears in is carried on the notice
+     * itself (`AdminNotice.sections`), because that is a choice made per notice rather than
+     * once for the whole surface.
+     */
+    notices: AdminSurfaceConfig;
     announcements: AdminSurfaceConfig;
     banners: AdminSurfaceConfig & { autoplaySeconds: number };
     promotions: AdminSurfaceConfig;
@@ -46,12 +53,13 @@ export interface AdminAppConfig {
 export const DEFAULT_APP_CONFIG: AdminAppConfig = {
   version: 1,
   surfaces: {
+    notices: { enabled: true, sections: ['UNILIFE', 'UNILEARN'], maxItems: 3 },
     announcements: { enabled: true, sections: ['UNILIFE', 'UNILEARN'], maxItems: 2 },
     banners: { enabled: true, sections: ['UNILIFE'], maxItems: 5, autoplaySeconds: 6 },
     promotions: { enabled: true, sections: ['UNILIFE'], maxItems: 1 },
   },
   clubs: { enabled: true, label: 'Clubs & societies' },
-  order: ['announcements', 'banners', 'promotions'],
+  order: ['notices', 'announcements', 'banners', 'promotions'],
   refreshMinutes: 10,
 };
 
@@ -117,6 +125,7 @@ export function reconcileAppConfig(value: unknown): AdminAppConfig {
   return {
     version: 1,
     surfaces: {
+      notices: readSurface(surfaces?.notices, defaults.notices),
       announcements: readSurface(surfaces?.announcements, defaults.announcements),
       banners: {
         ...banners,

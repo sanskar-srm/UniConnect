@@ -62,7 +62,7 @@ export const UserSearchResults: React.FC<UserSearchResultsProps> = ({
     empty = (
       <EmptyState
         icon={<SearchX size={28} color={colors.mutedForeground} />}
-        title="No users found"
+        title="No people found"
         subtitle={`Nobody verified matches "${query.trim()}".`}
       />
     );

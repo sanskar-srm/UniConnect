@@ -67,7 +67,8 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#D48B55",
-          "defaultChannel": "activity"
+          "defaultChannel": "activity",
+          "enableBackgroundRemoteNotifications": true
         }
       ],
       [

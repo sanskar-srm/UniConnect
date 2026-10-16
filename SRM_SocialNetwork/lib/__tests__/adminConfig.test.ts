@@ -40,24 +40,27 @@ test('a config the server sends in full is used as given', () => {
   const sent = {
     version: 1,
     surfaces: {
+      notices: { enabled: true, sections: ['UNILIFE'], maxItems: 2 },
       announcements: { enabled: false, sections: ['UNILEARN'], maxItems: 1 },
       banners: { enabled: true, sections: ['UNILIFE', 'UNILEARN'], maxItems: 3, autoplaySeconds: 0 },
       promotions: { enabled: true, sections: [], maxItems: 2 },
     },
     clubs: { enabled: false, label: 'Societies' },
-    order: ['promotions', 'banners', 'announcements'],
+    order: ['promotions', 'banners', 'announcements', 'notices'],
     refreshMinutes: 30,
   };
 
   const config = reconcileAppConfig(sent);
 
+  assert.equal(config.surfaces.notices.enabled, true);
+  assert.deepEqual(config.surfaces.notices.sections, ['UNILIFE']);
   assert.equal(config.surfaces.announcements.enabled, false);
   assert.deepEqual(config.surfaces.banners.sections, ['UNILIFE', 'UNILEARN']);
   assert.equal(config.surfaces.banners.maxItems, 3);
   // 0 means "swipe only" and is a real choice, not a missing value.
   assert.equal(config.surfaces.banners.autoplaySeconds, 0);
   assert.deepEqual(config.clubs, { enabled: false, label: 'Societies' });
-  assert.deepEqual(config.order, ['promotions', 'banners', 'announcements']);
+  assert.deepEqual(config.order, ['promotions', 'banners', 'announcements', 'notices']);
   assert.equal(config.refreshMinutes, 30);
 });
 
@@ -155,7 +158,12 @@ test('switching everything off is allowed and leaves the plain feed', () => {
   const off = { enabled: false, sections: [], maxItems: 1 };
   const config = reconcileAppConfig({
     version: 1,
-    surfaces: { announcements: off, banners: { ...off, autoplaySeconds: 0 }, promotions: off },
+    surfaces: {
+      notices: off,
+      announcements: off,
+      banners: { ...off, autoplaySeconds: 0 },
+      promotions: off,
+    },
     clubs: { enabled: false, label: 'Clubs' },
   });
 

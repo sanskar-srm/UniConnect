@@ -63,6 +63,9 @@ type PushData =
   | { kind: 'message-requests' }
   | { kind: 'post'; postId: string }
   | { kind: 'activity' }
+  /** POST /users/me/push/test - no longer called by the app, still the way to prove delivery on a
+   *  new device (there is no Firebase console for this project). */
+  | { kind: 'test' }
   | { kind: 'welcome' };
 
 function readData(raw: unknown): PushData | null {
@@ -75,6 +78,7 @@ function readData(raw: unknown): PushData | null {
       return typeof data.postId === 'string' ? { kind: 'post', postId: data.postId } : null;
     case 'message-requests':
     case 'activity':
+    case 'test':
     case 'welcome':
       return { kind: data.kind };
     default:
@@ -94,6 +98,7 @@ export function routeForNotification(raw: unknown): Href | null {
     case 'post':
       return { pathname: '/comments', params: { postId: data.postId } };
     case 'activity':
+    case 'test':
       return '/(tabs)/notifications';
     case 'welcome':
       return null;
@@ -104,6 +109,14 @@ if (Notifications) {
   // Notifications that arrive while the app is open: shown as a banner, except messages of the
   // chat already on screen (they appear in the thread instead). The badge follows the unread
   // Activity count (PushProvider), not individual pushes.
+  //
+  // This handler IS the iOS foreground banner. iOS shows nothing in the foreground on its own, so
+  // the usual advice for a raw FCM integration is to add Notifee or post a local notification by
+  // hand - neither is needed here: expo-notifications implements
+  // userNotificationCenter(_:willPresent:) and turns `shouldShowBanner` / `shouldShowList` /
+  // `shouldPlaySound` into the presentation options it hands back to iOS. Do not add a second
+  // notification library on top of this; two libraries claiming
+  // UNUserNotificationCenterDelegate drop or duplicate callbacks.
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = readData(notification.request.content.data);
@@ -130,7 +143,7 @@ async function ensureChannels(): Promise<void> {
       id: 'activity',
       name: 'Activity',
       description: 'Connections, likes, team requests and post reminders',
-      importance: AndroidImportance.DEFAULT,
+      importance: AndroidImportance.HIGH,
     },
   ];
   await Promise.all(
@@ -154,15 +167,24 @@ export async function getPushPermission(): Promise<PushPermission> {
   }
 }
 
+let permissionRequestInFlight: Promise<PushPermission> | null = null;
+
 /** Shows the system dialog (Android: after creating the channels, so it can appear at all). */
 export async function requestPushPermission(): Promise<PushPermission> {
   if (!Notifications) return 'unsupported';
-  try {
-    await ensureChannels();
-    return toPermission(await Notifications.requestPermissionsAsync());
-  } catch {
-    return 'unsupported';
-  }
+  if (permissionRequestInFlight) return permissionRequestInFlight;
+  const run = (async () => {
+    try {
+      await ensureChannels();
+      return toPermission(await Notifications.requestPermissionsAsync());
+    } catch {
+      return 'unsupported';
+    } finally {
+      permissionRequestInFlight = null;
+    }
+  })();
+  permissionRequestInFlight = run;
+  return run;
 }
 
 /**
@@ -183,15 +205,28 @@ async function welcomeAttachment(): Promise<NotificationsTypes.NotificationConte
   }
 }
 
+const WELCOME_NOTIF_KEY = 'welcomeNotificationShown';
+let welcomeNotificationInFlight = false;
+
+export async function resetWelcomeNotification(userId?: string | null): Promise<void> {
+  const key = userId ? `${WELCOME_NOTIF_KEY}_${userId}` : WELCOME_NOTIF_KEY;
+  await preferenceStorage.write(key, '');
+}
+
 /**
- * A local "Welcome to UniConnect" notification after signing in or creating an account. Shown
- * only when notifications are allowed; never throws. Its image is
+ * A local "Welcome to UniConnect" notification after notifications are allowed. Shown
+ * only once per user when notifications are allowed; never throws. Its image is
  * assets/images/welcome-notification.png - replace that file (keep the name, PNG) to change it.
  */
-export async function showWelcomeNotification(): Promise<void> {
-  if (!Notifications) return;
+export async function showWelcomeNotification(userId?: string | null): Promise<void> {
+  if (!Notifications || welcomeNotificationInFlight) return;
   try {
     if ((await getPushPermission()) !== 'granted') return;
+    const key = userId ? `${WELCOME_NOTIF_KEY}_${userId}` : WELCOME_NOTIF_KEY;
+    const alreadyShown = await preferenceStorage.read(key);
+    if (alreadyShown === '1') return;
+
+    welcomeNotificationInFlight = true;
     await ensureChannels();
     await Notifications.scheduleNotificationAsync({
       content: {
@@ -202,8 +237,11 @@ export async function showWelcomeNotification(): Promise<void> {
       },
       trigger: Platform.OS === 'android' ? { channelId: 'activity' } : null,
     });
+    await preferenceStorage.write(key, '1');
   } catch {
     /* a missed welcome is not worth an error */
+  } finally {
+    welcomeNotificationInFlight = false;
   }
 }
 

@@ -18,7 +18,38 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 15 October 2026 (phase 18f: **Activity kept 7 days** (hidden then deleted server-side, filtered
+> Last updated: 17 October 2026 (phase 24: **a club page** at `/club/[id]`, laid out like a member's
+> profile (cover, logo, name, description, links), opened by tapping a club in Home's search - which is
+> now a compact row matching the people beside it rather than the full directory card. The directory's
+> own cards open the same page, so both ways into a club land in one place. No request behind it: clubs
+> are already in memory - see phase 24). Earlier the same day (phase 23: **clubs in the Home search bar** - it only ever searched
+> people, so a club name found nothing. Matched locally from admin content already in memory (no new
+> request), ranked name-first, capped at 3 and shown above the people results; the chat "+" and the
+> group picker are deliberately untouched. Shared matcher in `lib/clubSearch.ts`, used by the Clubs
+> directory too, so the two can never disagree. 49/49 app tests - see phase 23). Earlier the same day (phase 22: **Notices** - a new pinned surface the member
+> **cannot dismiss**, text and/or image, and **each notice chooses UniLife, UniLearn or both**; it
+> renders above banners, because a block nobody can close must not sit under one they can. Also:
+> every **university option removed** from the dashboard (one university, so the choice was noise;
+> the columns stay), **scheduled push notifications** as durable rows with a worker that claims them
+> `FOR UPDATE SKIP LOCKED`, and the clubs-not-showing report traced to the same missing
+> `EXPO_PUBLIC_ADMIN_URL` as phase 21. App 32/32, admin 46/46, admin smoke 111/111 - see phase 22
+> and `UniConnect_Admin/Admin_Progress.md` phase 4). Earlier the same day (phase 21: **admin banners pinned and dismissible, promotions inside
+> the feed** - banners now always render first, above the dashboard's `order`, each closable with an "x"
+> remembered per device; promotions moved out of the feed header and are slotted **between posts** by
+> priority, every 5 posts. The reported "added in the dashboard but invisible in the app" was
+> `EXPO_PUBLIC_ADMIN_URL` being unset, so the app had no admin host at all; a `__DEV__`-only log now says
+> so instead of failing silently. 22/22 tests - see phase 21). Earlier the same day (phase 20: **iOS push notifications** - the project stays on
+> `expo-notifications` + Expo's push service, which talks to **APNs directly**; **Firebase is deliberately
+> not used on iOS** and no `GoogleService-Info.plist` is needed. `UIBackgroundModes` and a
+> build-profile-driven `aps-environment` were missing and are now set (new `app.config.js`); the iOS
+> foreground banner already worked through `setNotificationHandler`, so **no Notifee was added**.
+> `ios/` still does not exist - `expo prebuild -p ios` cannot run on Windows, so an iOS build needs EAS
+> or a Mac, and **nothing iOS has ever run on a device** - see phase 20). Previously 16 October 2026 (phase 19: **admin-managed content in the app** - banners, promotions,
+> admin announcements and a clubs directory, served by the separate admin dashboard in `UniConnect_Admin/`;
+> where each of them appears is a dashboard setting, so after this build an admin changes any of it
+> **without a rebuild or a Play Store update**. Branch `Admin-Panel-Connection`; first automated tests in
+> the mobile app; **not live until the admin server is hosted and one build ships with
+> `EXPO_PUBLIC_ADMIN_URL` set** - see phase 19). Previously 15 October 2026 (phase 18f: **Activity kept 7 days** (hidden then deleted server-side, filtered
 > client-side), **one splash** (native splash is now a blank background; the animated one shows the logo),
 > **legal texts condensed**, guiding / debug text removed - see phase 18f). Earlier the same day (phase 18e: **notification permission on app open, welcome notification** -
 > the system permission dialog is shown when the app opens (if never asked), a local "Welcome to UniConnect"
@@ -101,7 +132,11 @@ C:\Projects\AppDev\oxiq\
 ├─ Working.pdf          <- deep technical documentation
 ├─ UniConnect_PRD.md    <- original product requirements
 ├─ Backend\             <- the API server
-└─ SRM_SocialNetwork\   <- the Expo mobile app
+├─ SRM_SocialNetwork\   <- the Expo mobile app
+└─ UniConnect_Admin\    <- the admin dashboard (phase 19): a SEPARATE service, with its
+                          own `admin_*` tables in the same database, its own README and
+                          Admin_Progress.md. The mobile app reads its public API for
+                          banners, promotions, admin announcements and clubs.
 ```
 
 ---
@@ -149,7 +184,15 @@ C:\Projects\AppDev\oxiq\
 | Account deletion requests (phase 17) | **Built** - in-app flow + admin API (`/admin/deletion-requests`). Erasure itself is **manual** (no hard delete by design). `smoke:privacy` 67/67 |
 | Push notifications (phase 17) | **Built, not yet on a device** - needs a rebuild + FCM / APNs credentials in EAS. Server side verified against a push stand-in. `pushLimiter` split into `pushTokenLimiter` (20/hr) + `preferencesLimiter` (30/hr) to fix 429 on `/push-tokens` (phase 18c). |
 | Minimum age (phase 17) | **18** (was 15), client + server; decision to confirm |
+| Club page (phase 24) | **Built, not seen on screen** - `/club/[id]`, modelled on the profile screen, reached from a search result row or the directory card; served from admin content already in memory, with an honest "no longer listed" for an id the dashboard has removed. Web bundle emits the route |
+| Clubs in Home search (phase 23) | **Built and tested, not seen on screen** - Home's bar now matches clubs as well as people, ranked name-first and capped at 3, from admin content already in memory. `clubSearch.test.ts` 17/17; verified against the live `Theia` club; web bundle builds (3,656 modules) |
+| Notices (phase 22) | **Built and tested, not seen in a feed** - pinned above banners, undismissable, text and/or image, per-notice UniLife / UniLearn choice. New `admin_notices` table, `/public/notices/active`, a Notices page in the dashboard. `notices.test.ts` 10/10; admin smoke covers the CRUD end to end |
+| Scheduled push notifications (phase 22) | **Built and tested, never fired** - durable rows plus a once-a-minute worker claiming them `FOR UPDATE SKIP LOCKED`; audience resolved at send time; a row more than 2 h late fails rather than arriving at 3am. `scheduler.test.ts` 9/9; smoke covers create / cancel / delete. **No scheduled push has actually been delivered yet** |
+| Single university (phase 22) | **Done** - every college picker and filter removed from the dashboard (announcements, clubs, notifications audience, users, moderation). `university_id` columns and the queries reading them stay, so existing rows keep working; the read-only Campus page is unchanged |
+| Admin banners & promotions placement (phase 21) | **Built, tested, not seen in a feed** - banners pinned first with a per-device dismiss "x"; promotions interleaved between posts by priority every 5 posts (gap shrinks on a short feed). `feedRows.test.ts` 12/12, `npm test` 22/22; admin content confirmed loading in the app's own browser context |
+| iOS push (phase 20) | **Config complete, never built or run.** Transport is Expo -> APNs (**no Firebase on iOS**, no `GoogleService-Info.plist`). `UIBackgroundModes: remote-notification` and `aps-environment` (per build profile, via `app.config.js`) verified by `expo config --type introspect`. Foreground banners already handled by `setNotificationHandler` - **no Notifee**. **`ios/` has never been generated** (`expo prebuild -p ios` refuses to run on Windows); needs an Apple Developer account, an EAS iOS build and a physical iPhone |
 | Notifications for everything (phase 18) | **Built** - every interaction on your posts, teams, meetups and chats notifies (Activity + push, 1 master toggle). `smoke:privacy` 95/95; push on a device still pending |
+| Admin-managed content (phase 19) | **Built, not live for anyone** - banners, promotions, admin announcements and clubs from `UniConnect_Admin/`, with the dashboard deciding whether each appears, where, and in what order. App tests 10/10; web bundle builds; the dashboard -> endpoint path verified end to end. **Still not seen in a real signed-in feed**, and no *built* app can reach the admin server until it is hosted and one build ships with `EXPO_PUBLIC_ADMIN_URL`. In development that variable is now set explicitly (phase 21) rather than inferred |
 
 ### Proof the whole stack works
 
@@ -2056,6 +2099,671 @@ findings (create-post `Date.now` in render, Reanimated shared-value writes in `A
 run of the new queries against the database: list / unread count work, 5 rows, none older than 7 days.
 **Not verified on a device:** the single splash after a rebuild; the screens' new text.
 
+### Phase 19 - Admin-managed content in the app, changeable without a release (16 October 2026)
+
+Mobile only; **no backend change, no schema change, no migration**. Committed to branch
+`Admin-Panel-Connection` (`3060d61`), 14 files, +1,220 lines. The content comes from a **second
+service**, the admin dashboard in `UniConnect_Admin/`, which has its own database tables
+(`admin_*`) and its own public, unauthenticated read API. `Backend/` is untouched and is not
+involved in any of this.
+
+The point of the split: an admin can change what the home screen shows - the images, the words,
+the links, the schedule, **and whether a surface appears at all** - with no rebuild and no Play
+Store update. This phase is the one release that buys that.
+
+- **Four new surfaces.** A swipeable banner strip, a promotion card (headline, text, image,
+  button), admin announcements, and a clubs & societies directory. The first three sit above the
+  feed; clubs is a new screen (`app/clubs.tsx`) reached from the side drawer.
+  Admin announcements carry an "Admin announcement" label because the app already has **faculty**
+  announcements, which belong to a person and a department - the two must never be confused.
+- **Where each one goes is a dashboard setting, not code.** `GET /public/app-config` returns
+  whether each surface is enabled, which half of the home page it appears in (UniLife, UniLearn,
+  both or nowhere), the order of the three, how many of each show at once, the carousel speed,
+  whether the Clubs drawer entry appears and what it is called, and how often the app re-checks.
+- **One request, not five.** `GET /public/app-content?universityId=…` returns the config and all
+  four content types under one ETag, served from a five-minute cache. Five separate calls would
+  have cost a phone five round trips on a bad connection and given it five chances to paint a
+  half-updated screen.
+- **`lib/adminConfig.ts`** - the layout rules and the defaults compiled into the app. Deliberately
+  free of React Native and Expo imports, so it is pure data and pure functions and can be tested
+  on its own.
+- **`lib/adminContent.ts`** - resolves the admin host and does the fetching. `EXPO_PUBLIC_ADMIN_URL`
+  when set; otherwise, in development only, the Metro host on port 4100, the same trick
+  `lib/config.ts` uses for the main API. Unset in a release build means the feature is simply off.
+- **`hooks/useAdminContent.ts`** - one React Query query for the lot, with its `staleTime` taken
+  from the config the admin controls, so "how often phones check" is itself a dashboard setting.
+  It is **outside the feed's loading state**: the feed renders the moment it has posts, whatever
+  this is doing.
+- **`components/admin/`** - `AdminBlocks.tsx` (carousel, promotion card, announcement card) and
+  `AdminFeedHeader.tsx`, which draws the enabled blocks in the dashboard's order for one half of
+  the home page. `components/SectionFeed.tsx` renders `<AdminFeedHeader section={section} />` at
+  the top of its list header; `components/SideDrawer.tsx` shows the Clubs entry when the dashboard
+  enables it. Nothing else in the app changed and **no runtime dependency was added**.
+
+**Three rules keep it from being able to break the home screen**, which matters because this is a
+payload from a service the app does not control deciding what a student sees:
+
+1. **The defaults are compiled in** (`DEFAULT_APP_CONFIG`), and the admin server ships the same
+   object as its own default. No `EXPO_PUBLIC_ADMIN_URL`, host down, host slow, response nonsense -
+   the app falls back to them and the home screen looks exactly as it did in phase 18f. **A failure
+   and the feature being switched off are deliberately indistinguishable, and neither is an error
+   state.** This is the same project rule as "no mock data": the UI never invents content, and here
+   it also never shows an error for content that was only ever optional.
+2. **Nothing can block a screen.** 8-second timeout, `fetchAdminContent` never rejects, no gating
+   of render.
+3. **Nothing from the server is trusted.** `reconcileAppConfig` discards a payload whose `version`
+   this build does not understand rather than half-reading an unknown shape; drops surface and
+   section names this build has no code for; clamps every number and rejects mistyped ones (0 for
+   the carousel survives - it means "swipe only"); refuses a blank Clubs label; and appends any
+   surface the server's `order` left out, so a malformed list can never make a block vanish and a
+   duplicate can never render it twice. Content rows with no id - or a banner with no image - are
+   dropped before they reach a list.
+
+**What still needs a release:** a surface this build has no code for. The config *names* surfaces
+and the app draws the ones it knows, so adding a genuinely new kind of block is a new build.
+Switching off the three that exist, moving them between halves, reordering them and refilling them
+is not.
+
+**Tests - first automated tests in the mobile app.** `npm test` runs 10 tests over
+`reconcileAppConfig` and `showsIn` (`lib/__tests__/adminConfig.test.ts`): rubbish and wrong-version
+payloads, a surface the server omits, a malformed or duplicated `order`, an unknown surface, an
+unknown section name, out-of-range and mistyped numbers, a blank Clubs label, and everything
+switched off. They run on Node's own TypeScript support
+(`node --experimental-strip-types --test`), so **no test framework was added**. Expo's base
+tsconfig sets `customConditions: ["react-native"]`, which is right for app code and stops
+`node:test` resolving - so the tests carry their own `lib/__tests__/tsconfig.json` and are excluded
+from the app's.
+
+> **Port 4100 is now taken twice.** The admin server defaults to 4100, and
+> `Backend/scripts/profile-smoke-test.ts` starts its photo stand-in on `PHOTO_PORT = 4100`. Running
+> `npm run smoke:profile` while the admin server is up will fail with `EADDRINUSE`. Stop one, or
+> change the admin server's `PORT`.
+
+Verification: `npx tsc --noEmit` clean in the app and in the tests' own config; `npm test` 10/10;
+the Expo **web bundle builds clean** (3,768 modules) with the new screens and components in it. End
+to end with the admin server, the dashboard and Expo web all running: changed **Banners → Show in**
+from "UniLife only" to "UniLife and UniLearn" in the dashboard, then read `/public/app-content`
+from the running app's own browser context - `sections` came back `["UNILIFE","UNILEARN"]`
+immediately, which proves both the cache invalidation and the cross-origin fetch; pressed **Reset
+to defaults** and read it again - back to `["UNILIFE"]`.
+
+**Not verified:** the blocks rendering inside a real feed. Reaching the feed needs a student
+sign-in against the API, which was not done, so nobody has yet seen a banner sitting above real
+posts on a device or in the web build. Worth ten minutes with a test account before release.
+**Not live for anyone:** the admin server still runs on `localhost:4100`, which no phone can reach.
+Two one-time steps turn it on - host the admin server publicly over HTTPS, then set
+`EXPO_PUBLIC_ADMIN_URL` to that origin and ship one build.
+
+---
+
+### Phase 20 - iOS push notifications: APNs path confirmed, Firebase not used (17 October 2026)
+
+On top of phase 19, branch `Admin-Panel-Connection`. **Mobile config and one mobile file; no backend
+change, no schema change, no migration.** Needs an **iOS build** to reach a phone - and that build cannot
+be produced on this machine (see "Why there is still no `ios/`").
+
+The question this phase answers: the owner was on Firebase's **"Add Firebase to your Apple app"** screen,
+about to register an iOS app and wire `GoogleService-Info.plist` + `@react-native-firebase/messaging`.
+**That was the wrong path for this project and it was not taken.**
+
+#### Decision: stay on expo-notifications; Firebase is not used for iOS
+
+| Question | Decision | Why |
+|---|---|---|
+| iOS push transport | **Expo push service -> APNs directly.** No Firebase iOS app, no `GoogleService-Info.plist`, no `ios.googleServicesFile` | On iOS, FCM is only a relay *to* APNs. Adding it inserts a hop and a second credential for nothing. Phase 17 already recorded this ("`GoogleService-Info.plist` is not needed") |
+| `@react-native-firebase/app` + `messaging` | **Not installed** | It hands out **FCM tokens**; everything downstream is built on **Expo push tokens** - `push_tokens`, `push.service.ts` (POSTs to `exp.host/--/api/v2/push/send`), `DeviceNotRegistered` cleanup, `syncPushRegistration`'s cache, 106 `smoke:privacy` assertions. Switching means a `firebase-admin` server rewrite plus redoing Android, or running two push systems |
+| Both libraries side by side | **Refused** | `@react-native-firebase/messaging` and `expo-notifications` both claim `UNUserNotificationCenterDelegate` / the APNs callbacks. Two claimants drop or duplicate callbacks. RNFirebase also forces `useFrameworks: "static"`, which changes linkage for every native module in the app |
+| `setBackgroundMessageHandler` in `index.js` | **Not applicable** | The entry point is `expo-router/entry`; there is no `index.js` to register a top-level handler in |
+| Android | **Unchanged** | Android already goes through FCM, but *via* Expo's service - which is why `google-services.json` is committed and the **FCM V1 service-account key belongs in EAS**, not in the app |
+| iOS foreground banner | **No Notifee, no hand-rolled local notification** | See below - `setNotificationHandler` already is the iOS foreground mechanism |
+
+#### The iOS foreground banner was already solved
+
+The usual advice - "iOS shows no banner in the foreground, add Notifee" - is true for a **raw FCM**
+integration, where `onMessage` hands you data and no UI. It is **not** true here. `expo-notifications`
+implements `userNotificationCenter(_:willPresent:withCompletionHandler:)` and turns the
+`setNotificationHandler` result into the presentation options it gives back to iOS. `lib/push.ts` has
+returned `shouldShowBanner` / `shouldShowList` / `shouldPlaySound: true` (false only for the chat already
+on screen) since phase 17, so foreground banners on iOS already work by construction. **Nothing was
+added**; a comment now says so at the handler, because the next reader's instinct will be to bolt on a
+second notification library, and that would break the delegate.
+
+#### Changes
+
+- **`app.json`** - the `expo-notifications` plugin gained `"enableBackgroundRemoteNotifications": true`.
+  The plugin defaults this to **off**, so `UIBackgroundModes` was empty: iOS would have had no
+  `remote-notification` background mode. One line; Android unaffected.
+- **`app.config.js` (new)** - the one value that cannot be a constant. `aps-environment` has to match the
+  provisioning profile the build is signed with, or the app registers against the wrong APNs environment
+  and **every push is silently dropped**. `app.json` stays the source of truth: this file spreads it and
+  sets `ios.entitlements['aps-environment']` from `process.env.APS_ENVIRONMENT` - `development` locally,
+  `production` on EAS. The `expo-notifications` plugin only fills the entitlement in when it is **not
+  already set** (`withNotificationsIOS`), so setting it here wins without fighting the plugin.
+- **`eas.json`** - `APS_ENVIRONMENT: "production"` on the `base` profile, so `preview` (internal / ad hoc)
+  and `production` (TestFlight / App Store) both get it; all of those are distribution builds. A local
+  `expo run:ios` does not read `eas.json` and stays `development`. **A dev-client EAS profile added later
+  must set it back to `"development"`.**
+- **`lib/push.ts`** - the app's `PushData` union is documented as mirroring the server's and had drifted:
+  phase 18e replaced the `test` kind with `welcome`, but the server still sends `{ kind: "test" }` from
+  `POST /users/me/push/test` (kept, no longer called by the UI). A test push therefore displayed but its
+  tap routed nowhere. `test` is back in the union, in `readData` and in `routeForNotification` (-> Activity).
+  This matters because with no Firebase console in the picture, that endpoint and Expo's push tool are the
+  two ways to prove delivery on a new device.
+
+#### Reviewed and deliberately left alone
+
+`lib/push.ts` and `context/PushContext.tsx` were read end to end against iOS behaviour. Already correct:
+`requestPermissionsAsync()` with no arguments requests `allowAlert` + `allowBadge` + `allowSound` on iOS
+(confirmed in the installed source), so `setBadgeCountAsync` has the permission it needs; iOS
+**provisional** authorization counts as granted in `toPermission`; `getLastNotificationResponse()` +
+`clearLastNotificationResponse()` is the current replacement for `getInitialNotification`, and tap routing
+goes through Expo Router; the welcome image is an iOS notification **attachment** copied to the cache first
+because iOS moves attachment files; a failing `getDevicePushTokenAsync()` on a simulator is caught and just
+means "not registered".
+
+Recommended but **not** done, because each needs a decision or an Apple approval:
+
+- **Time Sensitive notifications** (`interruptionLevel`) for messages, so Focus modes and the Scheduled
+  Summary do not hold them. Needs the `com.apple.developer.usernotifications.time-sensitive` entitlement,
+  which Apple must enable on the App ID and will ask you to justify.
+- **Badge on a background push.** The server sends no `badge`, so on iOS the badge only catches up when the
+  app next opens. Exact counts would need a per-recipient unread query on every send - the phase 17
+  decision stands.
+- **Rich media on server pushes** (an image in a remote notification) would need a Notification Service
+  Extension target. Only the local welcome notification has an image.
+
+#### Why there is still no `ios/`
+
+`npx expo prebuild -p ios` **refuses to run on Windows**: *"Skipping generating the iOS native project
+files. Run npx expo prebuild again from macOS or Linux."* WSL is not installed on this machine. `ios/` is
+gitignored anyway (CNG) and EAS Build's macOS workers run prebuild themselves, so nothing is lost - but
+**no Xcode project, Podfile, Info.plist or entitlements file has ever been generated for this app**, and an
+iOS build needs EAS (or a Mac). `pod install` likewise cannot run here.
+
+What stood in for it: `npx expo config --type introspect`, which runs the same Info.plist and entitlements
+**mod pipeline** as a dry run and prints the result.
+
+#### Verification actually performed
+
+- `expo config --type prebuild --json` **before and after** `app.config.js`, diffed: the only changes are
+  `ios.entitlements['aps-environment']` and `dynamicConfigPath`. Nothing else in the resolved config moved -
+  Android package, permissions, `googleServicesFile`, plugins and fonts identical.
+- `expo config --type introspect`, both branches: `UIBackgroundModes: ['remote-notification']` (and nothing
+  else in it), `aps-environment` = `development` with `APS_ENVIRONMENT` unset and `production` with it set,
+  `bundleIdentifier` `com.sanskar0810.uniconnect`.
+- `npx tsc --noEmit` clean in **both** projects. `npm test` **10/10**. `npx eslint app.config.js lib/push.ts`
+  clean. `npx expo lint` reports 30 pre-existing problems, **none in any file this phase touched** (they are
+  in the feed, sheet, splash, date-field and Google-button components).
+- `git check-ignore`: `FCM V1 key.json` is ignored; `google-services.json` is tracked, which is right - it
+  holds public identifiers only. `.p8`, `.p12`, `.mobileprovision` and `*service_account*.json` are all
+  ignored. **If `GoogleService-Info.plist` is ever added it may be committed on the same reasoning; a `.p8`
+  never may.**
+- **Not verified (needs an Apple Developer account, an EAS iOS build and a physical iPhone):** everything
+  that actually runs on iOS. No iOS build of this app has ever existed.
+
+#### Owner steps
+
+- [ ] **Close the Firebase "Add Firebase to your Apple app" screen.** Do not register an iOS app; if you
+      already did, leave it - just do not download or wire `GoogleService-Info.plist`.
+- [ ] Apple Developer Program membership (paid) - nothing below works without it.
+- [ ] **APNs Auth Key**: either let EAS create it (`npx eas credentials -p ios` -> *Push Notifications* ->
+      *Set up a new key*, easiest), or create it yourself at Apple Developer -> Certificates, Identifiers &
+      Profiles -> **Keys** -> **+** -> *Apple Push Notifications service (APNs)* and upload the `.p8` with
+      its **Key ID** (on the key's page, and in the filename) and **Team ID** (top right / Membership
+      details). **Apple allows the `.p8` download once, ever** - password manager, never this repo.
+- [ ] Confirm the App ID `com.sanskar0810.uniconnect` has the **Push Notifications** capability
+      (Identifiers -> Capabilities). EAS creates the App ID on the first build if it does not exist.
+- [ ] **Still outstanding from phase 17:** upload `FCM V1 key.json` to EAS
+      (`npx eas credentials -p android` -> Google Service Account -> FCM V1). Without it Expo accepts
+      Android pushes and delivery fails.
+- [ ] Recommended: EAS dashboard -> project -> Push -> **enhanced security**, then `EXPO_ACCESS_TOKEN` as a
+      Railway secret.
+- [ ] Build: `npx eas build -p ios --profile preview` (needs no Mac). Install on a real iPhone - push does
+      **not** work on the iOS simulator, in Expo Go, or on the web.
+
+#### Test plan (iOS, physical iPhone)
+
+1. Fresh install -> open -> the system permission dialog appears -> **Allow** -> sign in -> the
+   **"Welcome to UniConnect"** local notification with its image -> exactly **one**
+   `PUT /api/v1/users/me/push-tokens` in the Railway logs (`platform: "IOS"`), and a `push_tokens` row.
+2. Reopen, background and foreground the app, visit Settings -> Notifications: **no further** `PUT`.
+3. Prove delivery: `POST /api/v1/users/me/push/test` with that account's access token (or Expo's push tool
+   with the `ExponentPushToken[...]`). There is no Firebase console step for this project.
+4. From a second account, with the app **foregrounded**: send a message, like a post, send a connection
+   request. Each should show an **iOS banner** - this is the `setNotificationHandler` path. Then open that
+   chat and send again: **no banner** for the chat on screen; the message appears in the thread.
+5. Repeat **backgrounded** and **force-quit**. Each tap must land on the right screen: message -> that chat,
+   message request -> `/message-requests`, like / comment -> that post's comments, connection -> Activity.
+   The force-quit case exercises `getLastNotificationResponse()`.
+6. Badge = unread Activity count. Sign out -> exactly one `DELETE /push-tokens` and badge 0.
+7. Master switch off (Settings -> Notifications) -> one `PUT /notification-preferences`, then no pushes
+   arrive; on again -> one request and they resume.
+
+#### Troubleshooting (iOS)
+
+| Symptom | Cause |
+|---|---|
+| `apns-token-not-set`, or Expo tickets error | APNs key never uploaded to EAS, or uploaded to the wrong EAS project |
+| Pushes work in a `preview` build, silent after TestFlight / App Store | `aps-environment` mismatch - this is what `APS_ENVIRONMENT` exists to prevent. Check with `codesign -d --entitlements :- <app>` |
+| `no valid "aps-environment" entitlement string` at launch | The provisioning profile has no push capability; enable it on the App ID, then let EAS regenerate the profile |
+| No token at all and no error in the UI | iOS **simulator** (never works), or permission not granted - `syncPushRegistration` swallows both by design |
+| Notification arrives but the tap goes nowhere | A `data.kind` the app does not know - the drift fixed in this phase |
+| Delivered but never shown while the app is open | `setNotificationHandler` returned `shouldShowBanner: false`, or a second notification library took the delegate |
+| 429 on `/push-tokens` | Per-user limiter, 20/hr (phase 18d). Registration pauses for `Retry-After` |
+| Bundle ID mismatch | `app.json` `ios.bundleIdentifier` must equal the App ID exactly; it cannot be changed after the first build |
+
+#### Commit
+
+Not committed. `SRM_SocialNetwork/{app.json, app.config.js, eas.json, lib/push.ts}` - note that
+`lib/push.ts`, `context/PushContext.tsx`, `app/(tabs)/index.tsx`, `app/notification-settings.tsx` and
+`context/AuthContext.tsx` still carry the **uncommitted phase 18e / 18f** edits as well.
+
+---
+
+### Phase 21 - Admin banners pinned and dismissible, promotions inside the feed (17 October 2026)
+
+On top of phase 20, branch `Admin-Panel-Connection`. **Mobile only; no backend change, no admin-server
+change, no schema change, no migration.** The admin dashboard and its API are untouched - they were
+already correct.
+
+Reported: banners and a promotion added in the dashboard showed as **active** there but never appeared
+in the app. Two separate things were wrong, and one of them was not a bug at all but a missing setting.
+
+#### What was actually wrong
+
+| Checked | Result |
+|---|---|
+| Admin server running | Yes - `0.0.0.0:4100`, reachable on `localhost` **and** on the LAN IP `192.168.1.4` (both 200) |
+| `GET /public/app-content` | Correct: **1 banner, 1 promotion**, 1 club, both live, valid Cloudinary URLs |
+| `config.surfaces` | `banners` and `promotions` both `enabled`, both `sections: ["UNILIFE"]` |
+| Render path | Intact - `SectionFeed`'s list header renders `<AdminFeedHeader section={section} />` |
+| `EXPO_PUBLIC_ADMIN_URL` | **Commented out in `SRM_SocialNetwork/.env`** |
+
+So nothing was broken server-side. The app simply had no admin host: `resolveAdminUrl()` falls back to
+inferring Metro's host **only when `__DEV__`**, and returns `null` otherwise - which switches the whole
+feature off silently, by design (rule 1 in `lib/adminContent.ts`: a failure and "switched off" are
+deliberately indistinguishable on screen). Note that `EXPO_PUBLIC_API_URL` in the same file was already
+set by hand to `http://192.168.1.4:4000` - the admin URL is the one that was left to inference.
+
+**That silent-by-design rule is right for a member and useless for whoever published the banner.** It is
+why this took a code read to diagnose rather than a glance at a log.
+
+#### Changes
+
+- **`.env`** - `EXPO_PUBLIC_ADMIN_URL=http://192.168.1.4:4100`, set explicitly the same way
+  `EXPO_PUBLIC_API_URL` already was, with the hosted-server line kept commented beneath it. (`.env` is
+  gitignored, so this is this machine only - see "Owner steps" for release builds.)
+- **`lib/adminContent.ts`** - a `__DEV__`-only `devLog`. On start it prints the resolved admin host, or
+  a line saying the feature is off and naming the variable to set; each fetch prints the row counts and
+  which sections banners and promotions are configured for, or the status / error when it fails. Release
+  builds log nothing and **nothing is ever shown in the UI**, so rule 1 is intact for members while the
+  silence is no longer total for whoever is debugging it.
+- **`lib/dismissedBanners.ts` (new)** - banner ids closed with the "x", in `preferenceStorage`, newest
+  first, capped at 50. Per device rather than per account on purpose: closing a notice is about this
+  phone's screen, not about who is signed in. A module-level cache plus a listener set means every
+  mounted feed updates at once without a context.
+- **`components/admin/AdminBlocks.tsx`** - `AdminBanners` takes `onDismiss` and draws a round "x" over
+  the top-right of the strip. It closes **the banner currently on screen**, not the whole strip: each is
+  a separate notice, and refusing today's should not refuse tomorrow's. The button is overlaid rather
+  than placed beside the image so closing one never changes the strip's height and the feed cannot jump
+  under a reading finger; it is deliberately **not themed** (dark scrim, white glyph) because it sits on
+  artwork, and the theme's `onAccent` is near-black in dark mode. `index` is clamped (`current`) so
+  dismissing the last banner cannot leave it past the end.
+- **`components/admin/AdminFeedHeader.tsx`** - **banners are now always first**, ahead of the dashboard's
+  `order`, which is what "pinned to the top of the feed" means; `order` still decides everything else.
+  Dismissed ids are filtered out before `maxItems` is applied. Promotions are **no longer rendered here
+  at all**.
+- **`lib/feedRows.ts` (new)** - `interleavePromotions` and `feedRowKey`. Free of React Native and Expo
+  imports, the same way `lib/adminConfig.ts` is, so the ordering rules can be tested on their own.
+- **`components/SectionFeed.tsx`** - the list is now `FeedRow[]` (a tagged `post` or `promotion`) instead
+  of `Post[]`. Promotions are slotted in by priority, capped by the dashboard's `maxItems` and only in
+  the half of the home page its `sections` names, exactly like the surfaces above the feed.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Banners above or inside the dashboard's `order` | **Always first** | The owner asked for them pinned to the top. `order` still orders the rest, so the dashboard keeps the choice that is actually about layout |
+| What the "x" closes | The banner on screen, not the strip | Each banner is its own notice from the admin. Closing one must not opt someone out of the next one |
+| Where a dismissal is kept | Device, by banner id | Refilling a banner under the same id stays dismissed; publishing a new one reappears for everyone - what an admin expects |
+| First promotion's position | After `POSTS_BETWEEN_PROMOTIONS` (5) posts, never at the top | The top belongs to the banners; a promotion as the first card reads as an advert for the app rather than something in the feed |
+| A feed shorter than one gap | Gap shrinks to the feed's length, so one still shows after the last post | Otherwise a quiet section shows none at all, and an admin who publishes one and sees nothing cannot tell that from it being broken. **This was a bug in the first cut of this phase** - the original guard returned no promotions below 5 posts, which is exactly the state of this database |
+| Repeats | Each promotion used at most once | A long scroll should not show the same card twice |
+| Promotion card itself | Unchanged (`AdminPromotionCard`) | It already looked like a feed card; only where it is rendered changed |
+
+#### Verification actually performed
+
+- The admin API, directly: `GET /public/app-content` on `localhost:4100` and on `192.168.1.4:4100` -
+  both 200, 1 banner and 1 promotion, `priority: 0`, live Cloudinary URLs, config as above.
+- **The app's own browser context** (Expo web on :8091 against the local API), console:
+  `[admin-content] admin server: http://192.168.1.4:4100` then
+  `[admin-content] loaded {banners: 1, promotions: 1, announcements: 0, clubs: 1, …}`. This is the proof
+  that the fetch, the host resolution and the parsing all work from inside the app - which is the half
+  that was failing.
+- `npm test` **22/22** (10 existing + **12 new** in `lib/__tests__/feedRows.test.ts`): priority order,
+  ties keeping server order, each promotion used once, the first one after 5 posts and never at the top,
+  repeats every 5, a 3-post feed still getting one after its last post, a 1-post feed, no duplication on
+  a short feed, posts never removed or reordered, and keys that cannot collide when a post and a
+  promotion share an id.
+- `npx tsc --noEmit` clean for the app **and** for the tests' own tsconfig; `npx eslint` clean on all six
+  changed files.
+- Expo web reloaded with every change in it: bundles, and the only console errors are the known
+  pre-existing signed-out 401s from the mounted Home anchor (phase 17, "Known issues").
+- **Not verified:** the blocks rendered in a real signed-in feed - the same gap phase 19 left. Reaching
+  the feed needs a student OTP sign-in, which was not done here. So the pixels (a banner pinned above
+  the first post, its "x", a promotion sitting between two posts) have still not been seen by anyone.
+
+#### Owner steps
+
+1. **Restart Metro with `--clear`.** `EXPO_PUBLIC_*` values are inlined into the bundle at build time, so
+   a running Metro will not pick up the new `.env` line on its own.
+2. Open UniLife (**not** UniLearn - both surfaces are configured for `UNILIFE` only; change that under
+   each surface's **Show in** in the dashboard if you want them in both halves).
+3. Watch the Metro console for `[admin-content]`. It now says either the host it resolved and what it
+   loaded, or exactly why there is nothing to show.
+4. **If you are testing on an installed preview / release APK, this `.env` change does nothing for it.**
+   `__DEV__` is false there, so without `EXPO_PUBLIC_ADMIN_URL` compiled in, the feature is off - which
+   is the state phase 19 recorded as "not live for anyone". To test on a build, either add
+   `EXPO_PUBLIC_ADMIN_URL` to `eas.json` (a LAN IP works for an on-LAN phone; it does **not** belong in
+   the `production` profile) or host the admin server over HTTPS first and set it to that origin.
+5. Promotions show after every 5 posts. With fewer than 5 posts in a section, one shows after the last
+   post.
+
+#### Commit
+
+Not committed. New: `lib/dismissedBanners.ts`, `lib/feedRows.ts`, `lib/__tests__/feedRows.test.ts`.
+Changed: `lib/adminContent.ts`, `components/admin/AdminBlocks.tsx`,
+`components/admin/AdminFeedHeader.tsx`, `components/SectionFeed.tsx`,
+`lib/__tests__/tsconfig.json`. `.env` is gitignored and is not part of any commit.
+
+---
+
+### Phase 22 - Notices in the app, and a single-university dashboard (17 October 2026)
+
+On top of phase 21, branch `Admin-Panel-Connection`. **Mobile and the admin dashboard; no
+`Backend/` change, no main-app migration.** Two new `admin_*` tables are created by the admin
+server at start-up (`IF NOT EXISTS`, additive). The admin half is written up in
+`UniConnect_Admin/Admin_Progress.md`, phase 4; this entry is the app and the decisions.
+
+Four things were asked for. One of them had already been fixed.
+
+#### "Clubs created in the dashboard are not visible in the app"
+
+Not a bug in either codebase. The club `Theia` is scoped to SRMUH, all 16 members are SRMUH,
+and the admin API returned it correctly when asked with that scope - checked directly. The app
+had **no admin host**: `EXPO_PUBLIC_ADMIN_URL` was unset, which switches clubs, banners,
+promotions and announcements off together. That is phase 21's fix, and it covers this too.
+
+#### Notices - a new surface
+
+The one block a member **cannot dismiss**. That is the whole point of it: an exam date, a campus
+closure, a safety notice. It is close enough to a banner to be confusing, so the differences are
+worth stating plainly:
+
+| | Banner | **Notice** |
+|---|---|---|
+| Dismissable | Yes, an "x" per banner (phase 21) | **No** |
+| Content | Always an image | **Text, an image, or both** |
+| Placement | One `sections` setting for the whole surface | **Each notice picks its own halves** |
+
+- **`lib/notices.ts` (new)** - `pickNotices`. Free of imports entirely, like `lib/feedRows.ts`,
+  so the placement rules can be tested on their own. There are **two gates and they mean
+  different things**: the surface config is the master switch, the cap, and an outer placement
+  gate; the notice's own `sections` is the admin's choice when writing it. A notice appears only
+  where both agree. Highest priority first; the list is copied before sorting, because it
+  belongs to React Query's cache.
+- **`components/admin/AdminBlocks.tsx`** - `AdminNoticeCard`: tinted, labelled "Notice", an
+  optional image, optional text, an optional link, and deliberately **no "x" anywhere**.
+- **`components/admin/AdminFeedHeader.tsx`** - the pinned region is now ordered by how hard each
+  block is to get rid of: **notices** (cannot be dismissed) → **banners** (dismissable) → the
+  rest in the dashboard's own `order`. The dashboard still decides whether each surface appears
+  and how many; what it no longer decides is whether something a member can swipe away sits
+  above something they cannot.
+- **`lib/adminConfig.ts` / `lib/adminContent.ts`** - `notices` added to `ADMIN_SURFACES`, to the
+  defaults (on, both halves, 3 at a time, **first in the order**) and to `reconcileAppConfig`.
+  `readNotices` drops any row with neither text nor an image, and any row naming no section this
+  build knows - an empty card, or a card with no home, would both be worse than no notice.
+
+#### University options removed from the dashboard
+
+UniConnect serves one university, so the choice was noise on every content form and a filter
+with one useful value. Removed from Announcements, Clubs, Notifications (the "One college"
+audience), Users and Posts & moderation, along with the shared `useColleges()` helper. The
+`university_id` columns and the public queries that read them **stay**, so rows written before
+today keep working; what went away is being asked. The read-only **Campus** page is unchanged -
+it is a view of the data, not an option, and the only place the department structure is visible.
+
+#### Scheduled push notifications
+
+A send that is not "now" cannot be an in-memory job, because the point of scheduling is that it
+survives a restart - so it is a row, with a worker claiming due rows via
+`FOR UPDATE SKIP LOCKED`. The audience is resolved **when it runs**, and a row that came due
+while the server was down is still sent, but only within two hours. Details in
+`Admin_Progress.md` phase 4.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Notice placement: surface config or per notice | **Per notice**, with the surface as an outer gate | "Posted in both UniLife and UniLearn as per admin's choice" is a choice made when writing one. The surface switch stays so the whole thing can still be turned off centrally |
+| Where notices sit | Above banners, above the dashboard's `order` | Ordered by how hard each is to dismiss. A notice nobody can close must not end up under a banner they can |
+| Text-only notices | Allowed, and the database enforces "text or image" | It is the common case - most notices are a sentence. A CHECK rather than trusting every caller |
+| Can a notice be dismissed | **No**, and no hiding it per device either | Asked for explicitly, and it is the difference from a banner. The pressure this creates is handled by telling the admin to set an end date |
+| What stops a notice living forever | The schedule window, and the form saying so | There is no member-side escape, so the only control is the admin's. The dashboard says it on the form |
+| Removing colleges | Stop asking; keep the columns | Dropping `university_id` would be a migration with nothing to gain, and would break rows that already carry the SRMUH id |
+| Scheduled sends | A row, not a timer | A timer dies with the process. The whole value of scheduling is surviving a deploy |
+
+#### Verification actually performed
+
+- **App:** `npx tsc --noEmit` clean, and clean for the tests' own tsconfig. `npm test`
+  **32/32** - 10 existing (two updated for the new surface), 12 from phase 21, and **10 new** in
+  `lib/__tests__/notices.test.ts`: sections honoured in both halves, both-halves notices,
+  priority order, ties keeping server order, `maxItems` applied after sorting, the surface switch
+  overriding every row, the surface limited to one half while a notice asks for both, a notice
+  naming no section, an empty list, and that picking does not mutate its input.
+- **Admin:** `npm test` **46/46** (9 new over the scheduler's grace window). `npm run build`
+  clean (2,711 modules). `tsc` clean on both halves.
+- **Admin, live:** a second instance on **port 4101** against the real database (the owner's
+  server on 4100 was left running and untouched). Starting it created `admin_notices` and
+  `admin_scheduled_notifications`. `/public/app-content` now carries `notices`, and
+  `config.surfaces` / `config.order` both include it. `/public/notices/active` returns 200 with
+  an ETag. **`npm run smoke` 111/111** (was 89), including 13 new notice checks and 8 new
+  scheduling checks - create, the refusals, edit, End now, delete, cancel, cancel-twice-409.
+- **Not verified:** the two new dashboard pages rendered in a browser - reaching them needs an
+  admin sign-in, which was not done. They typecheck, every component they import exists, the
+  production bundle builds with them in it, and the login screen loads with no console errors.
+- **Not verified:** a notice or a scheduled push seen on a phone. Same gap as phases 19 and 21 -
+  nobody has signed into the app as a student yet.
+
+#### Owner steps
+
+1. **Restart the admin server on 4100.** It is still running the pre-phase-4 code, so it has
+   neither the new tables nor `/api/notices`. A restart creates both.
+2. Dashboard → **Content → Notices → New notice**: write one, tick UniLife and/or UniLearn, give
+   it an end date. Then **Notifications**, set *When* to a few minutes out and check it appears
+   under **Scheduled**.
+3. In the app (Metro restarted with `--clear`, phase 21), open UniLife: the notice should sit
+   **above** the banner, with no "x" on it.
+4. Decide whether 3 notices at once (`App screens → Notices → How many`) is right.
+
+#### Commit
+
+Not committed. New: `SRM_SocialNetwork/lib/notices.ts`,
+`SRM_SocialNetwork/lib/__tests__/notices.test.ts`,
+`UniConnect_Admin/server/routes/notices.routes.ts`, `UniConnect_Admin/server/lib/scheduler.ts`,
+`UniConnect_Admin/client/src/pages/Notices.tsx`, `UniConnect_Admin/tests/scheduler.test.ts`.
+Changed, app: `lib/adminConfig.ts`, `lib/adminContent.ts`, `components/admin/AdminBlocks.tsx`,
+`components/admin/AdminFeedHeader.tsx`, `lib/__tests__/{adminConfig.test.ts,tsconfig.json}`.
+Changed, admin: `server/lib/{bootstrap,appConfig,cloudinary,push}.ts`,
+`server/routes/{public,content,announcements,clubs,notifications}.routes.ts`,
+`server/{app,index}.ts`, `client/src/{api.ts,App.tsx}`,
+`client/src/components/{shell,app-preview,image-drop}.tsx`,
+`client/src/lib/use-load.ts`,
+`client/src/pages/{Announcements,Clubs,Notifications,Users,Moderation,AppScreens}.tsx`,
+`tests/smoke.ts`, `package.json`.
+
+---
+
+### Phase 23 - Clubs in the Home search bar (17 October 2026)
+
+On top of phase 22, branch `Admin-Panel-Connection`. **Mobile only; no backend change, no admin
+change, no schema change, no migration.**
+
+Reported: searching a club's name in the Home search bar finds nothing. It was not a bug -
+**Home's search bar only ever searched people.** `UserSearchResults` calls `useUserSearch`,
+which hits `/users/search`; clubs live in admin content and were reachable only from the side
+drawer's Clubs screen and its own search box. Its placeholder said so ("Search people on
+campus..."), but nobody reads a placeholder when they are looking for a club.
+
+#### Changes
+
+- **`lib/clubSearch.ts` (new)** - `matchClubs` (search) and `filterClubs` (the directory).
+  Imports nothing at all, like `lib/feedRows.ts` and `lib/notices.ts`, so the matching rules can
+  be tested on their own. Matching is **ranked by where the hit is**: a name that starts with
+  the text, then a name that contains it, then the category, then the description. Typing "the"
+  therefore puts **Theia** first rather than a club that happens to say "the" in its blurb.
+- **`components/ClubCard.tsx` (new)** - lifted verbatim out of `app/clubs.tsx`. A club that
+  looks different depending on how you found it reads as two different things, so Home and the
+  directory now draw the same card.
+- **`components/ClubSearchResults.tsx` (new)** - the matched clubs, a "See all" link to the
+  directory, and a "People" heading underneath. Returns `null` when nothing matches, when the
+  dashboard has clubs switched off, or when there is no admin server - so with no club match the
+  results look exactly as they did before.
+- **`app/(tabs)/index.tsx`** - passes it as `ListHeaderComponent` to the existing
+  `UserSearchResults`. That is the whole wiring: **the chat "+" and the group member picker use
+  the same component and are deliberately untouched**, because searching for someone to message
+  should not offer clubs. Placeholders updated to "Search people and clubs..." /
+  "Search people, faculty and clubs...", and the idle hint now mentions clubs.
+- **`app/clubs.tsx`** - now uses `filterClubs` and the extracted card instead of its own inline
+  copies of both.
+- **`components/UserSearchResults.tsx`** - the empty state's title is "No people found" (was "No
+  users found"), because on Home it can now sit directly under a list of matched clubs, where
+  "no users found" reads as "nothing found".
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Clubs above or below people | **Above** | Clubs are a small, precise set and there are only ever a handful. Under a page of people is the same as not having them - which is the complaint |
+| How many clubs | **3**, capped in `matchClubs` | Enough to cover any real search; few enough that they cannot crowd out the people below |
+| Compact row or the full card | **The full card** | It already carries the logo, what the club is and its sign-up links, so there is nothing to tap through to - the result *is* the answer. There is no per-club route to navigate to anyway |
+| Minimum query length | **2**, the same as the people search | One bar, so one threshold; starting at one character would make clubs appear and the people list sit empty |
+| Where the data comes from | Admin content already in memory | **No new request.** A club appears the instant it is typed, while the people search is still in flight |
+| Should the chat "+" show clubs | **No** | You cannot message a club. Only Home passes the header |
+| Directory vs search behaviour | `filterClubs` shows everything when idle and has no minimum; `matchClubs` shows nothing until 2 characters | A directory you are narrowing and a result set are different things. A test asserts the two agree on what *matches* |
+
+#### Verification actually performed
+
+- `npm test` **49/49** (was 32) - **17 new** in `lib/__tests__/clubSearch.test.ts`: name,
+  category and description matches, case and whitespace, name beating description, a
+  starts-with beating a contains, ties keeping the admin's order, no match being an empty list
+  rather than everything, the minimum length, the cap, no mutation of the input, the directory
+  filter showing everything when idle and having no minimum, and that search and filter agree on
+  what matches.
+- **Against the live admin API** (`/public/app-content` on :4100, the real `Theia` club):
+  "th", "the", "theia" and "THEIA" all find it; "zz" finds nothing.
+- `npx tsc --noEmit` clean, and clean for the tests' own tsconfig.
+- `npx expo export --platform web` **bundles clean - 3,656 modules**, with the new components in
+  it.
+- `npx eslint` clean on every file this phase touched. (`npx expo lint` still reports the
+  pre-existing `set-state-in-effect` error in `app/(tabs)/index.tsx:107`, confirmed present in
+  `HEAD` and untouched here.)
+- **Not verified:** the results on screen. Reaching Home's search needs a student sign-in, which
+  has still not been done - the same gap as phases 19, 21 and 22.
+
+#### Owner steps
+
+1. Reload the app (Metro restarted with `--clear` if `.env` changed since, phase 21) and type
+   **"theia"** into the Home search bar: the club card should appear above a "People" heading.
+2. Check the chat **"+"** still searches people only.
+3. If clubs should also be findable from somewhere else (the chat picker, a global search), say
+   so - the matcher is shared and it is a one-line addition per surface.
+
+#### Commit
+
+Not committed. New: `lib/clubSearch.ts`, `lib/__tests__/clubSearch.test.ts`,
+`components/ClubCard.tsx`, `components/ClubSearchResults.tsx`. Changed: `app/(tabs)/index.tsx`,
+`app/clubs.tsx`, `components/UserSearchResults.tsx`, `lib/__tests__/tsconfig.json`.
+
+---
+
+### Phase 24 - A club page, opened from the search result (17 October 2026)
+
+On top of phase 23, branch `Admin-Panel-Connection`. **Mobile only; no backend change, no admin
+change, no schema change, no migration.**
+
+Phase 23 put clubs in the Home search bar but gave them nowhere to go: the result was the whole
+directory card, on the reasoning that it already carried everything so there was nothing to tap
+through to. With a real club page that reasoning no longer holds, and this phase replaces it.
+
+#### Changes
+
+- **`app/club/[id].tsx` (new)** - a club laid out like a member's profile: a cover band, the
+  logo overlapping it, the name, what it is, the description, then its links as full-width
+  buttons. The club's own `coverUrl` is used as the cover when it has one; otherwise the same
+  tinted gradient `ProfileCard` uses.
+  - **No request behind it.** Clubs arrive with the rest of the admin content and are already in
+    memory, so opening one is instant and keeps working offline for as long as that cache lives.
+  - The flip side is that a club is only findable here if it is in that payload, so a missing id
+    says **"This club is no longer listed"** rather than spinning forever. "Still loading" is
+    distinguished from "genuinely absent" by whether any clubs have arrived at all -
+    `useAdminContent` never errors by design, so that is the only signal available.
+- **`components/ClubLogo.tsx` (new)** - the club equivalent of `Avatar`: the logo, or the club's
+  initial when it has none. Shared by the page, the search row and the directory card, so a club
+  is recognisable wherever it turns up.
+- **`components/ClubResultRow.tsx` (new)** - a compact row, deliberately the same shape and
+  density as `UserResultRow`, because on Home the two sit in **one list** and a result that looks
+  different reads as a different kind of thing. It replaces the full card in search results.
+- **`components/ClubSearchResults.tsx`** - renders rows instead of cards; each opens
+  `/club/[id]`.
+- **`components/ClubCard.tsx`** - the directory card is now pressable and opens the same page, so
+  however you reach a club you land in one place. **The link chips stop propagation**: someone
+  who came to the directory for the sign-up form should not have to open a page to reach it, and
+  without that the card underneath also fires and the page opens on top of the browser the link
+  just launched.
+- **`app/_layout.tsx`** - `club/[id]` registered with `slide_from_right`, the same as
+  `user/[id]`, which is the screen it is modelled on.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Search result: card or row | **Row** | There is somewhere to go now. A row is scannable, matches the people below it, and does not push them off the screen |
+| Where the page gets its data | The admin content already in memory | No request, instant, and works offline. A club page is not worth a round trip for data the app is already holding |
+| A club id that is not in the payload | "No longer listed", not a spinner | The dashboard can delete a club, and a stale link must say so rather than hang |
+| Directory card tappable | **Yes**, with the link chips excepted | Two ways into a club that behave differently is the kind of inconsistency nobody reports but everybody notices |
+| Cover image | The club's own, falling back to the profile gradient | Most clubs have no cover; the page should not look broken without one |
+| Posts on a club page | **Not built** | Clubs are admin content with no link to `posts` - there is no "posts by this club" to show. Adding one would need a real clubs table in the main app |
+
+#### Verification actually performed
+
+- `npx tsc --noEmit` clean, and clean for the tests' own tsconfig. `npm test` **49/49**
+  (unchanged - this phase is presentation; the matching rules it builds on are the ones under
+  test).
+- `npx expo export --platform web` bundles clean and **emits `/club/[id]` as a route** (25 KB)
+  alongside `/clubs`; `.expo/types` has the typed route, so `router.push({ pathname:
+  '/club/[id]', params: { id } })` is type-checked rather than a string.
+- `npx eslint` clean on every file this phase added or changed. (`app/_layout.tsx` still reports
+  the pre-existing `set-state-in-effect` error at line 82, confirmed present in `HEAD`; this
+  phase's change to that file is one added line.)
+- **Not verified:** the page on screen. Reaching Home's search still needs a student sign-in,
+  which has not been done - the same gap as phases 19 and 21-23.
+
+#### Owner steps
+
+1. Search a club name on Home, tap the row, and check the page: cover, logo, name, category,
+   description, and each link opening the browser.
+2. Open the same club from the drawer's directory and confirm it lands on the same page, and
+   that tapping a link chip there still opens the link rather than the page.
+3. Decide whether the club page should carry anything the dashboard does not collect yet -
+   members, events, a "follow" - all of which would need new admin fields first.
+
+#### Commit
+
+Not committed. New: `app/club/[id].tsx`, `components/ClubLogo.tsx`,
+`components/ClubResultRow.tsx`. Changed: `components/ClubCard.tsx`,
+`components/ClubSearchResults.tsx`, `app/_layout.tsx`.
+
 ## 5. Backend file inventory
 
 `C:\Projects\AppDev\oxiq\Backend\` — ~3,078 lines excluding generated code.
@@ -2198,6 +2906,9 @@ run of the new queries against the database: list / unread count work, 5 rows, n
 | `hooks/useUsers.ts` | ~60 | Debounced people search, user profile |
 | `lib/profileValidation.ts` | ~100 | Student / Faculty registration rules (dependent branch, prefix, designation), shared with Edit Profile |
 | `lib/photoUpload.ts` | ~170 | Pick, validate and upload a profile photo via a server-issued Cloudinary ticket |
+| `lib/adminConfig.ts` | ~150 | **Phase 19.** The admin-controlled home-screen layout, the defaults compiled into the app, and `reconcileAppConfig` - the parsing that makes a server payload safe to render. No React Native imports, so it is testable on its own |
+| `lib/adminContent.ts` | ~175 | **Phase 19.** Resolves the admin host (`EXPO_PUBLIC_ADMIN_URL`, else the Metro host on 4100 in dev); one fetch for the config and all four content types. Never rejects |
+| `hooks/useAdminContent.ts` | ~55 | **Phase 19.** One React Query query for the lot, `staleTime` taken from the config itself; outside the feed's loading state |
 
 ### Screens
 
@@ -2431,6 +3142,11 @@ push "enhanced security" is on), `EXPO_PUSH_API_URL` (tests only - leave unset).
 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`,
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The API URL is auto-detected in local development.
 The app needs **no** Cloudinary configuration - everything arrives in server-issued tickets.
+Phase 19: `EXPO_PUBLIC_ADMIN_URL` - the admin dashboard's origin, for banners, promotions, admin
+announcements and clubs. Leave it blank in development (the host is inferred from Metro on port 4100).
+**A release build needs it set**, or the feature is simply off - which is a supported state, not an
+error: the app falls back to the defaults compiled into `lib/adminConfig.ts` and the home screen
+looks exactly as it did in phase 18f.
 
 > `OTP_EXPOSE_IN_RESPONSE=true` returns the OTP in the API response for local testing. It is
 > force-disabled whenever `NODE_ENV=production`. **Set `NODE_ENV=production` before any
@@ -2466,6 +3182,21 @@ add `DB_POOL_MAX=2` when the Supabase pooler is busy)
 The realtime socket needs no extra setup: it is served on the same port as the API
 (`ws://<host>:4000/api/v1/realtime`), so the same Windows Firewall rule covers it.
 
+Phase 19 - the admin dashboard is optional and runs separately:
+
+```bash
+# terminal 3 - admin dashboard (only for banners / promotions / announcements / clubs)
+cd C:\Projects\AppDev\oxiq\UniConnect_Admin
+npm install
+npm run dev                  # API on :4100
+npm run dev:client           # dashboard on :5174
+```
+
+Without it the app shows no admin content and nothing else changes. **Beware port 4100:**
+`Backend/scripts/profile-smoke-test.ts` starts its photo stand-in on the same port, so
+`npm run smoke:profile` fails with `EADDRINUSE` while the admin server is up. Stop one, or set a
+different `PORT` in `UniConnect_Admin/.env`.
+
 ---
 
 ## 11. Explicitly NOT built
@@ -2493,6 +3224,39 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+0000000000. **Phase 24 follow-up.** Search a club on Home, tap it, and check the page - cover, logo,
+   description and each link. Open the same club from the drawer directory and confirm it lands on the
+   same page, and that a link chip there still opens the link rather than the page. Then decide whether
+   the club page should carry members, events or a "follow" - each would need new admin fields first.
+
+000000000. **Phase 23 follow-up.** Type a club name into the Home search bar and check the card appears
+   above a "People" heading, and that the chat "+" still searches people only. Then decide whether clubs
+   should be findable anywhere else - the matcher is shared, so each extra surface is about one line.
+
+00000000. **Phase 22 follow-ups.** (a) **Restart the admin server on 4100** - it is still running the
+   pre-phase-4 code, so it has neither the new tables nor `/api/notices`; a restart creates both.
+   (b) Open the dashboard and actually click through **Content -> Notices -> New notice** and the
+   **When** field on Notifications; neither page has been seen rendered. (c) Schedule a push a few
+   minutes out and confirm it fires - no scheduled push has been delivered yet. (d) Decide whether 3
+   notices at once is the right cap (`App screens -> Notices -> How many`).
+
+0000000. **Phase 21 follow-up.** Sign in as a student and actually look at UniLife: a banner pinned above
+   the first post, its "x" closing it and it staying closed across a reload, and a promotion sitting
+   between posts. This is the last unverified piece of phases 19 and 21 and needs nothing but an account.
+   Then decide whether banners and promotions should also appear in UniLearn (**Show in**, per surface in
+   the dashboard) and whether 5 posts between promotions is the right spacing
+   (`POSTS_BETWEEN_PROMOTIONS` in `lib/feedRows.ts` - a release to change, unlike the dashboard settings).
+
+000000. **Phase 20 follow-ups (iOS push).** Nothing iOS has ever been built or run, so this is all
+   unverified. (a) Apple Developer Program membership. (b) APNs key into EAS - easiest is to let EAS
+   create it: `npx eas credentials -p ios` -> Push Notifications -> Set up a new key. (c) Confirm the App
+   ID `com.sanskar0810.uniconnect` has the Push Notifications capability. (d) `npx eas build -p ios
+   --profile preview` (no Mac needed) and work through phase 20's seven-step test plan on a physical
+   iPhone - the simulator never delivers push. (e) Decide on Time Sensitive notifications for messages
+   (needs an Apple-approved entitlement) and whether the badge should be exact on background pushes.
+   (f) **Do not** register an iOS app in Firebase or add `GoogleService-Info.plist` - see phase 20's
+   decision table before reopening that question.
 
 00000. **Phase 17 follow-ups (legal, deletion, push).** In order:
    (a) Deploy: Railway runs `npx prisma migrate deploy` for `20261013000000_legal_privacy_push` and
@@ -2579,7 +3343,8 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    photo (existing phase-9 rule). If the Student/Faculty forms should be exactly the listed fields,
    drop the photo requirement in `isProfileComplete` and `saveProfile`.
 
-5. ~~Push notifications~~ - built in phase 17 (device test pending, see 00000 (d)).
+5. ~~Push notifications~~ - built in phase 17 (Android device test pending, see 00000 (d); iOS
+   config done in phase 20, never built or run, see 000000).
 
 6. **Faculty email domain** (`SEED_FACULTY_DOMAINS` = `srmuniversity.ac.in`) decides who can post
    announcements now, as well as the Faculty badge. It is confirmed by the phase-10 brief.

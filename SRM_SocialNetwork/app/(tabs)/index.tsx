@@ -16,11 +16,13 @@ import { FeedFilterSheet, isFiltered, NO_FILTER, type FeedFilter } from '../../c
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import { BrandMark } from '../../components/BrandMark';
 import { SearchBar } from '../../components/SearchBar';
+import { ClubSearchResults } from '../../components/ClubSearchResults';
 import { SectionFeed } from '../../components/SectionFeed';
 import { SectionSwitcher, useSectionMeta } from '../../components/SectionSwitcher';
 import { UserSearchResults } from '../../components/UserSearchResults';
 import { useAuth } from '../../context/AuthContext';
 import { useDrawer } from '../../context/DrawerContext';
+import { usePush } from '../../context/PushContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useCategories, usePostTypes } from '../../hooks/useMeta';
 import { isVerified, verificationLabel } from '../../lib/format';
@@ -38,8 +40,8 @@ import { useTheme } from '../../theme';
 const SECTIONS: PostSection[] = ['UNILIFE', 'UNILEARN'];
 
 const IDENTITY: Record<PostSection, { greeting: string; search: string }> = {
-  UNILIFE: { greeting: "What's happening on campus", search: 'Search people on campus...' },
-  UNILEARN: { greeting: 'Learn, build and team up', search: 'Search classmates, seniors, faculty...' },
+  UNILIFE: { greeting: "What's happening on campus", search: 'Search people and clubs...' },
+  UNILEARN: { greeting: 'Learn, build and team up', search: 'Search people, faculty and clubs...' },
 };
 
 /** Scroll this far before the switcher slims down; a short scroll up (DIRECTION_THRESHOLD px) brings it back. */
@@ -76,6 +78,21 @@ export default function HomeScreen() {
   const { data: postTypes } = usePostTypes(section);
   const searching = peopleQuery.trim().length > 0;
   const canPost = user ? isVerified(user.verificationStatus) : false;
+
+  const { permission, enable } = usePush();
+  const askedNotificationRef = useRef(false);
+
+  // Ask for notification permission when the user sees the Home Screen if not already granted.
+  useEffect(() => {
+    if (askedNotificationRef.current) return;
+    if (permission !== 'granted' && permission !== 'blocked' && permission !== 'unsupported') {
+      askedNotificationRef.current = true;
+      const timer = setTimeout(() => {
+        void enable();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [permission, enable]);
 
   // URL -> state. A section in the URL wins; otherwise the remembered one (default UniLife).
   const urlSection = sectionFromParam(params.section);
@@ -189,6 +206,11 @@ export default function HomeScreen() {
               onSelect={(person) => router.push({ pathname: '/user/[id]', params: { id: person.id } })}
               contentContainerStyle={{ padding: 16, paddingTop: 16 + topInset, paddingBottom: 110 }}
               onScroll={onScrollHandler}
+              // Clubs are matched locally from admin content already in memory, so they appear
+              // while the people request is still in flight. Only Home passes this: the chat
+              // "+" and the group member picker search people and nothing else.
+              ListHeaderComponent={<ClubSearchResults query={peopleQuery} />}
+              idleHint="Search by name, department, or a club."
             />
           ) : (
             SECTIONS.map((item) =>

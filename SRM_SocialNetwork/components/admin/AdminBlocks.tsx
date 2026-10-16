@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ExternalLink, Megaphone, Pin, Sparkles } from 'lucide-react-native';
+import { AlertCircle, ExternalLink, Megaphone, Pin, Sparkles, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
@@ -15,7 +15,12 @@ import { Badge } from '@/components/ui/badge';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { cloudinaryImageUrl } from '../../lib/format';
-import type { AdminAnnouncement, AdminBanner, AdminPromotion } from '../../lib/adminContent';
+import type {
+  AdminAnnouncement,
+  AdminBanner,
+  AdminNotice,
+  AdminPromotion,
+} from '../../lib/adminContent';
 import { useTheme } from '../../theme';
 
 /**
@@ -40,18 +45,95 @@ function openAdminLink(url: string | null, push: (path: string) => void): void {
   if (target.startsWith('/')) push(target);
 }
 
+// ------------------------------------------------------------------------------ notices
+
+/**
+ * A pinned notice: the one admin block a member cannot get rid of.
+ *
+ * That is deliberate and it is the whole reason the surface exists - an exam date, a campus
+ * closure, a safety notice. It is why there is no "x" here, why the card is tinted rather than
+ * plain, and why an admin is expected to give every notice an end date instead of relying on
+ * anyone dismissing it. The only lever a member has is scrolling past.
+ *
+ * A notice is text, an image, or both; `lib/adminContent.ts` drops any row that is neither, so
+ * this never renders an empty card.
+ */
+export function AdminNoticeCard({ notice }: { notice: AdminNotice }) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
+
+  return (
+    <View
+      className="border-brand/35 bg-brand/[0.06] mb-3 overflow-hidden rounded-2xl border"
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      accessibilityRole="summary"
+      accessibilityLabel={`Notice: ${notice.title}`}
+    >
+      {notice.imageUrl && width > 0 ? (
+        <Image
+          source={{ uri: cloudinaryImageUrl(notice.imageUrl, Math.round(width * 2)) }}
+          style={{ width: '100%', aspectRatio: 16 / 9 }}
+          contentFit="cover"
+          transition={220}
+          cachePolicy="memory-disk"
+          recyclingKey={notice.id}
+          accessible={false}
+        />
+      ) : null}
+
+      <View className="gap-1.5 p-3.5">
+        <View className="flex-row items-center gap-1.5">
+          <AlertCircle size={12} color={colors.brand} />
+          <Text className="text-brand text-[10.5px] font-bold tracking-[0.5px] uppercase">
+            Notice
+          </Text>
+        </View>
+
+        {notice.title ? (
+          <Text className="text-foreground text-[15px] font-bold">{notice.title}</Text>
+        ) : null}
+
+        {notice.body ? (
+          <Text className="text-muted-foreground text-[13px] leading-[19px]">{notice.body.trim()}</Text>
+        ) : null}
+
+        {notice.linkUrl ? (
+          <Pressable
+            onPress={() => openAdminLink(notice.linkUrl, (path) => router.push(path as never))}
+            accessibilityRole="link"
+            className="mt-1 flex-row items-center gap-1.5 active:opacity-70"
+          >
+            <ExternalLink size={12} color={colors.brand} />
+            <Text className="text-brand text-[12px] font-bold">Open link</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 // ------------------------------------------------------------------------------ banners
 
 /**
- * A swipeable strip of images. Auto-advance is a dashboard setting, and 0 turns it off -
- * which is also what happens as soon as the member swipes, so it never fights a finger.
+ * A swipeable strip of images, pinned to the top of the feed, that a member can close.
+ *
+ * The "x" closes the banner currently on screen rather than the whole strip: each one is a
+ * separate notice from the admin, and closing today's does not mean refusing tomorrow's. The
+ * dismissal is remembered on the device (lib/dismissedBanners.ts), so it does not come back on
+ * the next refresh - a banner that reappears after being closed reads as a bug.
+ *
+ * Auto-advance is a dashboard setting, and 0 turns it off - which is also what happens as soon
+ * as the member swipes, so it never fights a finger.
  */
 export function AdminBanners({
   banners,
   autoplaySeconds,
+  onDismiss,
 }: {
   banners: AdminBanner[];
   autoplaySeconds: number;
+  onDismiss: (id: string) => void;
 }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -87,6 +169,8 @@ export function AdminBanners({
   }, [autoplaySeconds, banners.length, touched, width]);
 
   if (banners.length === 0) return null;
+  // Dismissing the last one in the strip leaves `index` past the end until the next scroll.
+  const current = Math.min(index, banners.length - 1);
 
   return (
     <View className="mb-3" onLayout={onLayout}>
@@ -132,6 +216,23 @@ export function AdminBanners({
         ))}
       </ScrollView>
 
+      {/*
+        Overlaid rather than placed beside the image, so closing a banner never changes the
+        strip's height and the feed below it cannot jump while someone is reading.
+      */}
+      <Pressable
+        onPress={() => onDismiss(banners[current]!.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Dismiss ${banners[current]!.title || 'banner'}`}
+        hitSlop={10}
+        className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full active:opacity-70"
+        // Sits on top of a photo, so it is deliberately not themed: a dark scrim with a white
+        // glyph reads on any artwork, in light and dark mode alike.
+        style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
+      >
+        <X size={15} color="#FFFFFF" />
+      </Pressable>
+
       {banners.length > 1 ? (
         <View className="mt-1.5 flex-row items-center justify-center gap-1.5">
           {banners.map((banner, at) => (
@@ -139,8 +240,8 @@ export function AdminBanners({
               key={banner.id}
               className="h-1.5 rounded-full"
               style={{
-                width: at === index ? 14 : 6,
-                backgroundColor: at === index ? colors.brand : colors.border,
+                width: at === current ? 14 : 6,
+                backgroundColor: at === current ? colors.brand : colors.border,
               }}
             />
           ))}

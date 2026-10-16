@@ -13,7 +13,7 @@ import { ErrorState } from '../components/StateViews';
 import { usePush } from '../context/PushContext';
 import { ApiError, api } from '../lib/api';
 import { haptics } from '../lib/haptics';
-import { openSystemNotificationSettings } from '../lib/push';
+import { openSystemNotificationSettings, showWelcomeNotification } from '../lib/push';
 import { queryKeys } from '../lib/queryClient';
 import { toast } from '../lib/toast';
 import type { NotificationPreferences } from '../types';
@@ -154,6 +154,7 @@ export default function NotificationSettingsScreen() {
         }
         previous = setAll(true);
         if (!(await syncDevice(wasAllOn ? undefined : true))) throw new Error('not registered');
+        if (permission !== 'granted') void showWelcomeNotification();
       } else {
         previous = setAll(on);
         queryClient.setQueryData(queryKeys.notificationPreferences, await api.updateNotificationPreferences(

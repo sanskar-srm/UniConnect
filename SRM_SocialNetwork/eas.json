@@ -7,7 +7,8 @@
     "base": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://uniconnect-production-7bc7.up.railway.app",
-        "EXPO_PUBLIC_API_PREFIX": "/api/v1"
+        "EXPO_PUBLIC_API_PREFIX": "/api/v1",
+        "APS_ENVIRONMENT": "production"
       }
     },
     "preview": {

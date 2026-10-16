@@ -118,6 +118,7 @@ function RootNavigator() {
             <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="user/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="club/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="group-info/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="search-users" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="message-requests" options={{ animation: 'slide_from_right' }} />

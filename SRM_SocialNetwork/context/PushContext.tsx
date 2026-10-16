@@ -11,6 +11,7 @@ import {
   PUSH_SUPPORTED,
   requestPushPermission,
   setAppBadge,
+  showWelcomeNotification,
   syncPushRegistration,
   type PushPermission,
 } from '../lib/push';
@@ -93,18 +94,37 @@ export function PushProvider({ children }: { children: React.ReactNode }) {
 
   const enable = useCallback(async () => {
     const result = await requestPermission();
-    if (result === 'granted') await syncDevice();
+    if (result === 'granted') {
+      await syncDevice();
+      await showWelcomeNotification(userId);
+    }
     return result;
-  }, [requestPermission, syncDevice]);
+  }, [requestPermission, syncDevice, userId]);
 
-  // App launch: ask for permission straight away if never asked (the system dialog).
+  // App launch: read initial permission state without prompting before login.
   useEffect(() => {
     void (async () => {
       const current = await getPushPermission();
-      if (current === 'undetermined') await requestPermission();
-      else setPermission(current);
+      setPermission(current);
     })();
-  }, [requestPermission]);
+  }, []);
+
+  // When user is signed in, prompt for notification permission if not yet granted.
+  const promptedRef = useRef(false);
+  useEffect(() => {
+    if (status === 'signedOut') {
+      promptedRef.current = false;
+      return;
+    }
+    if (!ready || promptedRef.current) return;
+    if (permission === 'granted' || permission === 'blocked' || permission === 'unsupported') return;
+
+    promptedRef.current = true;
+    const timer = setTimeout(() => {
+      void enable();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [ready, status, permission, enable]);
 
   // Coming back to the app: the permission may have changed in the system settings.
   useEffect(() => {
