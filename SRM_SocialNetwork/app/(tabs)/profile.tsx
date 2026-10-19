@@ -1,9 +1,20 @@
 import { useRouter } from 'expo-router';
-import { BadgeCheck, CalendarDays, ChevronRight, LogOut, Mail, PencilLine, ShieldAlert } from 'lucide-react-native';
+import {
+  BadgeCheck,
+  CalendarDays,
+  ChevronRight,
+  FileText,
+  LogOut,
+  Mail,
+  PencilLine,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react-native';
 import { FlashList } from '@shopify/flash-list';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useCallback } from 'react';
-import { Alert, RefreshControl, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,11 +30,13 @@ import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrappe
 import { ProfileCardSkeleton } from '../../components/ListSkeletons';
 import { FeedPostCard } from '../../components/PostCard';
 import { LoadMoreSkeleton, PostCardSkeleton } from '../../components/PostSkeletons';
+import { LibraryDocumentSheet } from '../../components/LibraryDocumentSheet';
 import { EmptyState, ErrorState } from '../../components/StateViews';
 import { useAuth } from '../../context/AuthContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useConnectionSummary } from '../../hooks/useConnections';
 import { useDeletePost, useFeed } from '../../hooks/useFeed';
+import { useMyUploads, useRemoveUpload } from '../../hooks/useLibrary';
 import { useManualRefresh } from '../../hooks/useManualRefresh';
 import {
   designationLabel,
@@ -35,11 +48,23 @@ import {
   verificationLabel,
 } from '../../lib/format';
 import { toast } from '../../lib/toast';
-import type { Post } from '../../types';
+import type { LibraryDocument, Post } from '../../types';
 import { useTheme } from '../../theme';
 
 /** Room for the floating tab bar at the bottom. */
 const LIST_PADDING = { padding: 16, paddingBottom: 110 };
+
+/**
+ * The profile shows two different things in one list - what you wrote, and what you shared
+ * with UniLearn's library. They are different shapes from different services, so the list is
+ * fed a tagged row rather than one being bent into the other.
+ */
+type ProfileRow = { row: 'post'; post: Post } | { row: 'upload'; upload: LibraryDocument };
+
+type ProfileTab = 'posts' | 'uploads';
+
+/** One shared empty array, so "no uploads yet" is a stable reference across renders. */
+const EMPTY_UPLOADS: LibraryDocument[] = [];
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
@@ -59,7 +84,16 @@ export default function ProfileScreen() {
     isFetchingNextPage,
   } = useFeed({ authorId: user?.id ?? null, section: 'ALL', live: false });
   const summary = useConnectionSummary(!!user);
-  const pullToRefresh = useManualRefresh(() => Promise.all([refetch(), refreshUser(), summary.refetch()]));
+
+  const [tab, setTab] = useState<ProfileTab>('posts');
+  /** Held by identity, like the shelf does, so a rating re-write is not shown stale. */
+  const [openUploadId, setOpenUploadId] = useState<string | null>(null);
+  const uploads = useMyUploads(!!user);
+  const removeUpload = useRemoveUpload();
+
+  const pullToRefresh = useManualRefresh(() =>
+    Promise.all([refetch(), refreshUser(), summary.refetch(), uploads.refetch()]),
+  );
 
   const openPost = useCallback(
     (post: Post) => router.push({ pathname: '/comments', params: { postId: post.id } }),
@@ -72,12 +106,53 @@ export default function ProfileScreen() {
   );
   const deletingId = deletePost.isPending ? deletePost.variables : undefined;
 
+  const removeUploadMutate = removeUpload.mutate;
+  const takeDownUpload = useCallback(
+    (document: LibraryDocument) => {
+      Alert.alert(
+        'Remove this upload?',
+        'It disappears from the library for everyone, and the PDF is deleted from Drive. This cannot be undone.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Remove',
+            style: 'destructive',
+            onPress: () =>
+              removeUploadMutate(document.id, {
+                onSuccess: () => toast.success('Removed', 'Your upload and its file are gone.'),
+                onError: () => toast.error('Could not remove it', 'Try again in a moment.'),
+              }),
+          },
+        ],
+      );
+    },
+    [removeUploadMutate],
+  );
+
   const handleSignOut = useCallback(() => {
     Alert.alert('Sign out', 'This ends your session on this device.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
     ]);
   }, [signOut]);
+
+  // `uploads.data` itself, not a defaulted copy: `?? []` would be a new array every render
+  // and defeat both memos below.
+  const uploadData = uploads.data;
+  const uploadRows = uploadData ?? EMPTY_UPLOADS;
+
+  const rows = useMemo<ProfileRow[]>(
+    () =>
+      tab === 'posts'
+        ? posts.map((post) => ({ row: 'post', post }) as const)
+        : (uploadData ?? EMPTY_UPLOADS).map((upload) => ({ row: 'upload', upload }) as const),
+    [tab, posts, uploadData],
+  );
+
+  const openUpload = useMemo(
+    () => (uploadData ?? EMPTY_UPLOADS).find((document) => document.id === openUploadId) ?? null,
+    [uploadData, openUploadId],
+  );
 
   if (!user) {
     return (
@@ -90,24 +165,33 @@ export default function ProfileScreen() {
 
   const verified = isVerified(user.verificationStatus);
 
-  const renderPost = ({ item }: { item: Post }) => (
-    <FeedPostCard
-      post={item}
-      authorLink={false}
-      onOpen={openPost}
-      onDelete={removePost}
-      deleting={item.id === deletingId}
-    />
-  );
+  const renderRow = ({ item }: { item: ProfileRow }) =>
+    item.row === 'post' ? (
+      <FeedPostCard
+        post={item.post}
+        authorLink={false}
+        onOpen={openPost}
+        onDelete={removePost}
+        deleting={item.post.id === deletingId}
+      />
+    ) : (
+      <UploadRowCard
+        document={item.upload}
+        onOpen={() => setOpenUploadId(item.upload.id)}
+        onRemove={takeDownUpload}
+      />
+    );
 
   return (
     <SafeAreaView className="bg-background flex-1">
       <KeyboardAvoidingWrapper>
         <FlashList
-          data={posts}
-          keyExtractor={(item) => item.id}
-          renderItem={renderPost}
-          getItemType={(item) => item.type}
+          data={rows}
+          keyExtractor={(item) => (item.row === 'post' ? item.post.id : `upload-${item.upload.id}`)}
+          renderItem={renderRow}
+          // Recycling reuses a cell across items, so a post must never be handed an upload's
+          // component: the tag is part of the type, not just the post's own kind.
+          getItemType={(item) => (item.row === 'post' ? `post-${item.post.type}` : 'upload')}
           onScroll={onScrollHandler}
           scrollEventThrottle={16}
           contentContainerStyle={LIST_PADDING}
@@ -122,7 +206,9 @@ export default function ProfileScreen() {
           }
           onEndReachedThreshold={0.4}
           onEndReached={() => {
-            if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+            // Only the posts list pages; "Your uploads" is one person's own uploads, which is
+            // a short list the server returns whole.
+            if (tab === 'posts' && hasNextPage && !isFetchingNextPage) void fetchNextPage();
           }}
           ListHeaderComponent={
             <View>
@@ -254,29 +340,175 @@ export default function ProfileScreen() {
                 </View>
               </Card>
 
-              <Text accessibilityRole="header" className="mb-3 text-[17px] font-extrabold tracking-tight">
-                Your posts
-              </Text>
+              {/*
+                Two things of yours live here now, so the heading became a switch. Counts sit
+                on each side: "Your uploads (0)" answers the question before it is tapped,
+                which a bare label does not.
+              */}
+              <View className="mb-3 flex-row gap-2" accessibilityRole="tablist">
+                <ProfileTabButton
+                  label="Your posts"
+                  count={posts.length}
+                  showCount={!isLoading && !isError}
+                  selected={tab === 'posts'}
+                  onPress={() => setTab('posts')}
+                />
+                <ProfileTabButton
+                  label="Your uploads"
+                  count={uploadRows.length}
+                  // Only once the list actually arrived. While it is loading, or if the
+                  // uploads store is unreachable, a "0" would be a claim we cannot make.
+                  showCount={uploads.isSuccess}
+                  selected={tab === 'uploads'}
+                  onPress={() => setTab('uploads')}
+                />
+              </View>
             </View>
           }
+          // The floating tab bar overlays the last ~130px of this screen, so an empty state
+          // tall enough to reach it needs room to be scrolled clear of it. LIST_PADDING
+          // covers a list of cards; this covers the empty state, which is one tall child.
           ListEmptyComponent={
-            isLoading ? (
+            <View className="pb-24">
+            {tab === 'posts' ? (
+              isLoading ? (
+                <PostCardSkeleton />
+              ) : isError ? (
+                <ErrorState error={error} onRetry={() => void refetch()} />
+              ) : (
+                <EmptyState
+                  title="You have not posted yet"
+                  subtitle={
+                    verified
+                      ? 'Anything you post shows up here.'
+                      : 'Posting unlocks once your university email is verified.'
+                  }
+                />
+              )
+            ) : uploads.isLoading ? (
               <PostCardSkeleton />
-            ) : isError ? (
-              <ErrorState error={error} onRetry={() => void refetch()} />
+            ) : uploads.isError ? (
+              <ErrorState error={uploads.error} onRetry={() => void uploads.refetch()} />
             ) : (
               <EmptyState
-                title="You have not posted yet"
-                subtitle={
-                  verified ? 'Anything you post shows up here.' : 'Posting unlocks once your university email is verified.'
-                }
+                icon={<FileText size={28} color={colors.mutedForeground} />}
+                title="You have not shared anything yet"
+                subtitle="Notes and past papers you share with UniLearn's library show up here."
               />
-            )
+            )}
+            </View>
           }
-          ListFooterComponent={isFetchingNextPage ? <LoadMoreSkeleton /> : null}
+          ListFooterComponent={tab === 'posts' && isFetchingNextPage ? <LoadMoreSkeleton /> : null}
         />
       </KeyboardAvoidingWrapper>
+
+      {/* The same sheet the shelf opens, so a document reads identically wherever it is tapped. */}
+      <LibraryDocumentSheet
+        visible={openUploadId !== null}
+        document={openUpload}
+        onClose={() => setOpenUploadId(null)}
+      />
     </SafeAreaView>
+  );
+}
+
+/** One side of the Posts / Uploads switch. */
+function ProfileTabButton({
+  label,
+  count,
+  showCount,
+  selected,
+  onPress,
+}: {
+  label: string;
+  count: number;
+  showCount: boolean;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      accessibilityLabel={showCount ? `${label}, ${count}` : label}
+      className={cn(
+        'flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 active:opacity-80',
+        selected ? 'bg-primary border-primary' : 'bg-card border-border',
+      )}
+    >
+      <Text
+        className={cn('text-[13px] font-bold', selected ? 'text-primary-foreground' : 'text-muted-foreground')}
+      >
+        {label}
+      </Text>
+      {showCount ? (
+        <Text
+          className={cn('text-[12px] font-bold', selected ? 'text-primary-foreground' : 'text-muted-foreground')}
+        >
+          {count}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/**
+ * One of your uploads, as a row. Deliberately not the shelf's card: there it is one of a grid
+ * of things to choose between, here it is a list of your own, so it reads as a line of text
+ * with its state beside it rather than a tile with a Download button.
+ */
+function UploadRowCard({
+  document,
+  onOpen,
+  onRemove,
+}: {
+  document: LibraryDocument;
+  onOpen: () => void;
+  onRemove: (document: LibraryDocument) => void;
+}) {
+  const { colors } = useTheme();
+  const semester = document.semesters.length > 0 ? `Semester ${document.semesters.join(', ')}` : 'Not labelled';
+
+  return (
+    <View className="bg-card border-border mb-3 flex-row items-center rounded-2xl border p-3">
+      <Pressable className="flex-1 active:opacity-70" onPress={onOpen} accessibilityRole="button">
+        <View className="flex-row items-center gap-1.5">
+          <Badge className="bg-unilearn-soft border-unilearn-border gap-0 px-2 py-0.5">
+            <Text className="text-unilearn text-[10px] font-bold">
+              {document.kind === 'notes' ? 'Notes' : 'PYQ'}
+            </Text>
+          </Badge>
+          <Text className="text-muted-foreground shrink text-[10.5px] font-semibold" numberOfLines={1}>
+            {semester}
+          </Text>
+        </View>
+
+        <Text className="mt-1.5 text-[14px] font-bold" numberOfLines={2}>
+          {document.title}
+        </Text>
+
+        <View className="mt-1 flex-row items-center gap-1.5">
+          {document.verified ? <ShieldCheck size={11} color={colors.success} /> : null}
+          <Text className="text-muted-foreground text-[10.5px]" numberOfLines={1}>
+            {document.verified ? `Verified by ${document.verifications}` : 'Not verified yet'}
+            {document.downloads > 0 ? ` • ${document.downloads} downloads` : ''}
+          </Text>
+        </View>
+      </Pressable>
+
+      {/* Your own upload is always yours to take down. */}
+      {document.canRemove ? (
+        <Pressable
+          className="border-border ml-2 rounded-xl border p-2 active:opacity-80"
+          onPress={() => onRemove(document)}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${document.title}`}
+        >
+          <Trash2 size={15} color={colors.mutedForeground} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 

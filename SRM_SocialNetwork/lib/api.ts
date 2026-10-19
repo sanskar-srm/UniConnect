@@ -713,6 +713,12 @@ export const api = {
   },
 
   /** What the filter sheet offers, and whether this server can take an upload at all. */
+  /** Everything you have shared, both kinds, newest first - "Your uploads" on your profile. */
+  async listMyLibraryUploads(): Promise<LibraryDocument[]> {
+    const res = await request<Envelope<LibraryDocument[]>>('/library/uploads/mine');
+    return res.data;
+  },
+
   async getLibraryMeta(): Promise<LibraryMeta> {
     const res = await request<Envelope<LibraryMeta>>('/library/meta');
     return res.data;

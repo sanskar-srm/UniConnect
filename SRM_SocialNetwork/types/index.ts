@@ -786,6 +786,13 @@ export interface LibraryDocument {
   canVerify: boolean;
   uploader: { id: string; fullName: string } | null;
   isMine: boolean;
+  /**
+   * Whether you may take this document down: your own upload, or anyone's if you are an
+   * admin. **Always false for an archived document** - the Exclutch collection is read-only,
+   * so there is nothing to delete there even as an admin. Render the bin from this, never
+   * from `isMine`, or an admin sees a button the server will refuse.
+   */
+  canRemove: boolean;
   views: number;
   downloads: number;
   likes: number;

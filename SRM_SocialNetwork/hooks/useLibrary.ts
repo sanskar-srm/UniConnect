@@ -90,6 +90,21 @@ export function useLibrary({
   return { ...query, documents, counts };
 }
 
+/**
+ * Your own uploads, both shelves at once - what "Your uploads" shows on the profile screen.
+ *
+ * Under the `library` query prefix on purpose: taking an upload down already invalidates that
+ * prefix, so this list empties itself without `useRemoveUpload` having to know it exists.
+ */
+export function useMyUploads(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.libraryMyUploads,
+    queryFn: () => api.listMyLibraryUploads(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /** The departments and courses the filters offer, and whether uploading is switched on. */
 export function useLibraryMeta() {
   return useQuery({

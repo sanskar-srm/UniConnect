@@ -78,6 +78,8 @@ export const queryKeys = {
   libraryDocument: (source: string, id: string) => ['library', 'document', source, id] as const,
   /** Departments, courses and whether uploading is configured. */
   libraryMeta: ['library-meta'] as const,
+  /** Under the `library` prefix, so removing an upload refreshes this too. */
+  libraryMyUploads: ['library', 'mine'] as const,
   deletionRequest: ['deletion-request'] as const,
   notificationPreferences: ['notification-preferences'] as const,
 };
