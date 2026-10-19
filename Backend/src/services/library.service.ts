@@ -5,7 +5,7 @@ import { academicCatalogue, readAcademics, type AcademicRef } from "../lib/acade
 import { ApiError } from "../lib/errors";
 import { logger } from "../lib/logger";
 import * as drive from "./drive.service";
-import { findUpload, listUploads, type UploadRow } from "./libraryUpload.service";
+import { findUpload, listUploads, listUploadsBy, type UploadRow } from "./libraryUpload.service";
 import { NO_RATING, summariesFor, summaryFor, viewerStarsFor } from "./libraryRating.service";
 import {
   LIBRARY_KINDS,
@@ -194,6 +194,8 @@ function serializeArchived(
     canVerify: false,
     uploader: null,
     isMine: false,
+    // The archive is read-only by instruction; not even an admin deletes from it.
+    canRemove: false,
     views: count(row.viewCount),
     downloads: count(row.downloadsCount),
     likes: Math.max(count(row.likeCount), size(row.likes)),
@@ -203,7 +205,7 @@ function serializeArchived(
   };
 }
 
-function serializeUpload(row: UploadRow, viewerId: string): LibraryDocument {
+function serializeUpload(row: UploadRow, viewerId: string, viewerIsAdmin: boolean): LibraryDocument {
   const links = drive.linksFor(row.drive.fileId);
   const verifiedBy = Array.isArray(row.verifiedBy) ? row.verifiedBy : [];
   const isMine = row.uploader.id === viewerId;
@@ -230,6 +232,8 @@ function serializeUpload(row: UploadRow, viewerId: string): LibraryDocument {
     canVerify: !isMine && !viewerHasVerified,
     uploader: row.uploader,
     isMine,
+    // Mirrors removeUpload()'s own rule, so the button and the server agree.
+    canRemove: isMine || viewerIsAdmin,
     views: 0,
     downloads: count(row.downloads),
     likes: 0,
@@ -341,12 +345,13 @@ export async function findLibraryDocument(
   source: LibrarySource,
   id: string,
   viewerId: string,
+  viewerIsAdmin = false,
 ): Promise<LibraryDocument | null> {
   if (source === "upload") {
     if (!env.libraryUploadsEnabled) return null;
     const row = await findUpload(id);
     if (!row) return null;
-    const document = serializeUpload(row, viewerId);
+    const document = serializeUpload(row, viewerId, viewerIsAdmin);
     document.rating = await summaryFor("upload", document.id, viewerId, row.uploader.id);
     return document;
   }
@@ -366,6 +371,39 @@ export async function findLibraryDocument(
   const document = serializeArchived(row, kind, readAcademics(text(row.branch), catalogue));
   document.rating = await summaryFor("exclutch", document.id, viewerId, null);
   return document;
+}
+
+/**
+ * One member's own uploads, both kinds together, newest first - what "Your uploads" shows on
+ * the profile screen.
+ *
+ * The archive is deliberately not consulted: nobody here uploaded it, so it can never belong
+ * in somebody's own list. With the uploads cluster switched off or unreachable this is simply
+ * empty, which is the honest answer - the profile has posts to show either way.
+ */
+export async function listMyUploads(viewerId: string, viewerIsAdmin = false): Promise<LibraryDocument[]> {
+  // Uploading switched off on this deployment is not a failure: nobody can have uploaded
+  // anything, so an empty list is the true answer.
+  if (!env.libraryUploadsEnabled) return [];
+
+  let rows;
+  try {
+    rows = await listUploadsBy(viewerId);
+  } catch (error) {
+    // The cluster being unreachable is NOT the same as owning nothing, and this list must not
+    // say it is: somebody who has shared ten papers would be told they had shared none, and
+    // would quite reasonably upload them again. The shelf answers the same way when every
+    // source it asked is down, so the app gets one error to handle, not two.
+    logger.warn("Listing a member's own uploads failed", {
+      viewerId,
+      error: (error as Error).message,
+    });
+    throw ApiError.unavailable("Your uploads are unreachable right now. Try again shortly.");
+  }
+
+  const documents = rows.map((row) => serializeUpload(row, viewerId, viewerIsAdmin));
+  await attachRatings(documents, viewerId);
+  return documents;
 }
 
 function matchesSemester(document: LibraryDocument, semester: LibraryQuery["semester"]): boolean {
@@ -470,7 +508,9 @@ export async function listLibraryDocuments(query: LibraryQuery): Promise<Library
   }
 
   const documents = [
-    ...(uploaded.status === "fulfilled" ? uploaded.value.map((row) => serializeUpload(row, query.viewerId)) : []),
+    ...(uploaded.status === "fulfilled"
+      ? uploaded.value.map((row) => serializeUpload(row, query.viewerId, query.viewerIsAdmin))
+      : []),
     ...(archived.status === "fulfilled" ? archived.value : []),
   ];
 

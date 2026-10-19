@@ -170,6 +170,25 @@ export async function listUploads(options: { kind: LibraryKind; q: string | null
   return collection.find(filter, { sort: { createdAt: -1 }, limit: options.limit }).toArray();
 }
 
+/**
+ * Everything one member has shared, newest first, for "Your uploads" on their own profile.
+ *
+ * Not a filter on listUploads(): that one is the shelf, which is per-kind, merged with the
+ * archive and paged by the listing. This is the whole of one person's own contribution across
+ * both kinds, which is a different question with a different answer.
+ */
+export async function listUploadsBy(uploaderId: string, limit = 100): Promise<UploadRow[]> {
+  if (!env.libraryUploadsEnabled) return [];
+
+  const collection = await uploadsCollection<UploadRow>();
+  return collection
+    .find({ "uploader.id": uploaderId, removedAt: null } as Filter<UploadRow>, {
+      sort: { createdAt: -1 },
+      limit,
+    })
+    .toArray();
+}
+
 export async function findUpload(id: string): Promise<UploadRow | null> {
   requireEnabled();
   if (!ObjectId.isValid(id)) return null;

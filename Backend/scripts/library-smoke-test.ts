@@ -110,6 +110,7 @@ function list(kind: LibraryKind, extra: Partial<LibraryQuery> = {}) {
     limit: 20,
     cursor: null,
     viewerId: "00000000-0000-0000-0000-000000000000",
+    viewerIsAdmin: false,
     ...extra,
   });
 }

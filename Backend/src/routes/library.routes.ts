@@ -19,7 +19,7 @@ import {
   type UploadTicketInput,
 } from "../schemas/library.schema";
 import { ApiError } from "../lib/errors";
-import { findLibraryDocument, listLibraryDocuments } from "../services/library.service";
+import { findLibraryDocument, listLibraryDocuments, listMyUploads } from "../services/library.service";
 import { rate } from "../services/libraryRating.service";
 import {
   countDownload,
@@ -55,6 +55,7 @@ libraryRouter.get("/", validate({ query: libraryQuerySchema }), async (req, res)
     limit: query.limit,
     cursor: query.cursor ?? null,
     viewerId: viewer.id,
+    viewerIsAdmin: isAdminEmail(viewer.email),
   });
 
   res.status(200).json({
@@ -105,7 +106,7 @@ libraryRouter.get(
     const { source, id } = validatedParams<LibraryDocumentParam>(req);
     const viewer = currentUser(req);
 
-    const document = await findLibraryDocument(source, id, viewer.id);
+    const document = await findLibraryDocument(source, id, viewer.id, isAdminEmail(viewer.email));
     if (!document) throw ApiError.notFound("That document is no longer in the library");
 
     res.status(200).json({ data: document });
@@ -142,6 +143,19 @@ libraryRouter.put(
 );
 
 // ------------------------------------------------------------------ uploading
+
+/**
+ * What this member has shared, both kinds together - "Your uploads" on the profile screen.
+ *
+ * Declared before "/uploads/:id" would ever be reached for it, and it is "mine" rather than a
+ * user id on purpose: there is no route anywhere in this API for reading somebody else's
+ * uploads as a list, the same way there is none for reading anybody's connections.
+ */
+libraryRouter.get("/uploads/mine", async (req, res) => {
+  const viewer = currentUser(req);
+  const documents = await listMyUploads(viewer.id, isAdminEmail(viewer.email));
+  res.status(200).json({ data: documents });
+});
 
 libraryRouter.post(
   "/uploads/ticket",

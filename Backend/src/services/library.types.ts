@@ -62,6 +62,14 @@ export interface LibraryDocument {
   canVerify: boolean;
   uploader: { id: string; fullName: string } | null;
   isMine: boolean;
+  /**
+   * Whether this viewer may take the document down. True for the uploader's own, and for an
+   * admin on anybody's upload. **Always false for an archived document**: the Exclutch
+   * collection is another project's database and read-only by instruction, so there is no
+   * delete for it to perform - saying otherwise here would put a button on screen that the
+   * server would have to refuse.
+   */
+  canRemove: boolean;
   views: number;
   downloads: number;
   likes: number;
@@ -104,4 +112,6 @@ export interface LibraryQuery {
   cursor: string | null;
   /** Who is asking - decides `isMine`, `viewerHasVerified` and `canVerify`. */
   viewerId: string;
+  /** Whether the viewer is a platform admin - decides `canRemove` on other people's uploads. */
+  viewerIsAdmin: boolean;
 }
