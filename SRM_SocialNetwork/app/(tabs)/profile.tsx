@@ -377,7 +377,7 @@ export default function ProfileScreen() {
                 <ErrorState error={error} onRetry={() => void refetch()} />
               ) : (
                 <EmptyState
-                  title="You have not posted yet"
+                  title="You have not posted anything yet"
                   subtitle={
                     verified
                       ? 'Anything you post shows up here.'
