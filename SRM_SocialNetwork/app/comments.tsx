@@ -83,7 +83,14 @@ export default function CommentsScreen() {
             accessibilityLabel={`Open ${displayName(author)}'s profile`}
             hitSlop={4}
           >
-            <Avatar name={author.fullName} uri={author.avatarUrl} size={34} role={author.role} admin={author.isAdmin} />
+            <Avatar
+              name={author.fullName}
+              uri={author.avatarUrl}
+              preset={author.avatarPreset}
+              size={34}
+              role={author.role}
+              admin={author.isAdmin}
+            />
           </Pressable>
         ) : (
           <AnonAvatar author={item.anonymous?.isPostAuthor} />
@@ -211,7 +218,13 @@ export default function CommentsScreen() {
             {anonymousThread ? (
               <AnonAvatar />
             ) : (
-              <Avatar name={user?.fullName ?? '?'} uri={user?.avatarUrl} size={34} role={user?.role} />
+              <Avatar
+                name={user?.fullName ?? '?'}
+                uri={user?.avatarUrl}
+                preset={user?.avatarPreset}
+                size={34}
+                role={user?.role}
+              />
             )}
             <Textarea
               ref={composerRef}

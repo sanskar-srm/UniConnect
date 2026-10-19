@@ -63,7 +63,13 @@ export default function GroupInfoScreen() {
         disabled={isMe}
         onPress={() => router.push({ pathname: '/user/[id]', params: { id: item.user.id } })}
       >
-        <Avatar name={item.user.fullName} uri={item.user.avatarUrl} size={40} role={item.user.role} />
+        <Avatar
+          name={item.user.fullName}
+          uri={item.user.avatarUrl}
+          preset={item.user.avatarPreset}
+          size={40}
+          role={item.user.role}
+        />
         <View className="ml-3 flex-1">
           <View className="flex-row items-center">
             <Text className="shrink text-sm font-bold" numberOfLines={1}>

@@ -36,6 +36,15 @@ enum Gender {
   PREFER_NOT_TO_SAY
 }
 
+/// One of the two built-in avatars, for members who do not want to upload a photo
+/// (18 Oct 2026). Deliberately NOT derived from Gender: gender is private to the account
+/// (serializeUser only), while the avatar is on every post, comment and chat row, so
+/// deriving it would publish a field we promised to keep private. The member picks it.
+enum AvatarPreset {
+  MALE
+  FEMALE
+}
+
 enum OtpPurpose {
   SIGNUP
   LOGIN
@@ -185,6 +194,13 @@ enum PushPlatform {
 }
 
 /// A connection between two members. One row per unordered pair (pairKey), like message requests.
+/// Which half of UniLearn's library a rated document came from. The library itself lives in
+/// Mongo, so a rating cannot be a foreign key to it - see the LibraryRating model.
+enum LibrarySource {
+  EXCLUTCH
+  UPLOAD
+}
+
 enum ConnectionStatus {
   PENDING
   ACCEPTED
@@ -293,6 +309,10 @@ model User {
   /// Cloudinary public_id of avatarUrl when we host the photo; null for external photos
   /// (e.g. a Google account picture). Needed to delete the old asset on replacement.
   avatarPublicId     String?
+  /// The built-in avatar the member chose instead of a photo. Mutually exclusive with
+  /// avatarUrl (CHECK users_avatar_choice_check): picking one clears the other, so there is
+  /// always exactly one answer to "what is this member's picture?". Null for both = initials.
+  avatarPreset       AvatarPreset?
   profileCompletedAt DateTime?           @db.Timestamptz(6)
   authProviders      AuthProvider[]      @default([])
   googleSub          String?             @unique
@@ -329,6 +349,7 @@ model User {
   deletionRequests        DeletionRequest[]    @relation("DeletionRequestUser")
   processedDeletions      DeletionRequest[]    @relation("DeletionRequestProcessor")
   pushTokens              PushToken[]
+  libraryRatings          LibraryRating[]
   notificationPreference  NotificationPreference?
 
   @@index([universityId])
@@ -837,4 +858,32 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+
+/// One member's star rating of one library document, 1 to 5.
+///
+/// Keyed by source + document id rather than by a relation, because neither half of the
+/// library is in Postgres: the Exclutch archive is another project's database and read-only
+/// by instruction, and our own uploads cluster is a separate Mongo that an outage can take
+/// away. Postgres is the only store that can hold ratings for both halves, and the only one
+/// that can make "one rating per member per document" a constraint rather than a convention.
+///
+/// `documentId` is a Mongo ObjectId as text (24 characters); the column is wider so a future
+/// source with longer ids does not need a migration.
+model LibraryRating {
+  source     LibrarySource
+  documentId String        @db.VarChar(64)
+  userId     String        @db.Uuid
+  /// 1-5. The range is a CHECK constraint in the migration, not just a Zod schema.
+  stars      Int           @db.SmallInt
+  createdAt  DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([source, documentId, userId])
+  /// The average and count for one document, and for a shelf full of them at once.
+  @@index([source, documentId])
+  @@index([userId])
+  @@map("library_ratings")
 }

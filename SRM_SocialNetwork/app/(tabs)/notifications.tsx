@@ -282,7 +282,14 @@ export default function ActivityScreen() {
           accessibilityLabel={actor ? `Open ${displayName(actor)}'s profile` : undefined}
         >
           {actor ? (
-            <Avatar name={actor.fullName} uri={actor.avatarUrl} size={38} role={actor.role} admin={actor.isAdmin} />
+            <Avatar
+              name={actor.fullName}
+              uri={actor.avatarUrl}
+              preset={actor.avatarPreset}
+              size={38}
+              role={actor.role}
+              admin={actor.isAdmin}
+            />
           ) : (
             <View className="bg-secondary h-[38px] w-[38px] items-center justify-center rounded-full">
               <KindIcon size={17} color={colors[kind.tone]} />
@@ -453,7 +460,14 @@ function ConnectionRequestRow({ request, onOpen }: { request: IncomingConnection
         accessibilityRole="link"
         accessibilityLabel={`Open ${displayName(person)}'s profile`}
       >
-        <Avatar name={person.fullName} uri={person.avatarUrl} size={40} role={person.role} admin={person.isAdmin} />
+        <Avatar
+          name={person.fullName}
+          uri={person.avatarUrl}
+          preset={person.avatarPreset}
+          size={40}
+          role={person.role}
+          admin={person.isAdmin}
+        />
         <View className="ml-3 flex-1">
           <View className="flex-row items-center">
             <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>

@@ -159,7 +159,14 @@ function ProfileCard({ profile }: { profile: UserProfileResponse }) {
       <View className="px-[18px] pb-[18px]">
         <View className="-mt-10 flex-row">
           <View className="bg-card rounded-full p-1">
-            <Avatar name={user.fullName} uri={user.avatarUrl} size={80} role={user.role} admin={user.isAdmin} />
+            <Avatar
+              name={user.fullName}
+              uri={user.avatarUrl}
+              preset={user.avatarPreset}
+              size={80}
+              role={user.role}
+              admin={user.isAdmin}
+            />
           </View>
         </View>
 

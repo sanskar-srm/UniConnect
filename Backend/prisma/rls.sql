@@ -29,6 +29,7 @@ ALTER TABLE public.notifications        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.post_participants    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.join_requests        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.connections          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.library_ratings      ENABLE ROW LEVEL SECURITY;
 
 -- Force RLS even for the table owner, so nothing but an explicit BYPASSRLS role gets through.
 ALTER TABLE public.otp_codes      FORCE ROW LEVEL SECURITY;
@@ -68,7 +69,7 @@ BEGIN
     'public.post_options', 'public.quiz_keys', 'public.poll_votes', 'public.quiz_attempts',
     'public.notifications', 'public.post_participants', 'public.join_requests',
     'public.connections', 'public.user_consents', 'public.deletion_requests',
-    'public.push_tokens', 'public.notification_preferences'
+    'public.push_tokens', 'public.notification_preferences', 'public.library_ratings'
   ]
   LOOP
     BEGIN

@@ -39,7 +39,14 @@ export const UserResultRow: React.FC<UserResultRowProps> = ({ user, onPress, acc
         disabled && 'opacity-50',
       )}
     >
-      <Avatar name={user.fullName} uri={user.avatarUrl} size={44} role={user.role} admin={user.isAdmin} />
+      <Avatar
+        name={user.fullName}
+        uri={user.avatarUrl}
+        preset={user.avatarPreset}
+        size={44}
+        role={user.role}
+        admin={user.isAdmin}
+      />
 
       <View className="ml-3 mr-2 flex-1">
         <View className="flex-row items-center gap-1">

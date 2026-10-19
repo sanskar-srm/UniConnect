@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { disconnectLibrary } from "./db/mongo";
 import { connectDatabase, disconnectDatabase } from "./db/prisma";
 import { pingCloudinary } from "./lib/cloudinary";
 import { logger } from "./lib/logger";
@@ -96,6 +97,8 @@ async function main() {
     await realtime.close();
     server.close(async () => {
       await disconnectDatabase();
+      // Opened lazily by the first UniLearn library request; a no-op if there never was one.
+      await disconnectLibrary();
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 10_000).unref();

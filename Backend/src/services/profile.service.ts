@@ -1,4 +1,3 @@
-import { env } from "../config/env";
 import { prisma } from "../db/prisma";
 import { confirmAvatarUpload, createAvatarUploadTicket, destroyImage } from "../lib/cloudinary";
 import { ApiError } from "../lib/errors";
@@ -118,18 +117,45 @@ function assertDateOfBirth(user: User, body: SaveProfileBody) {
   if (!after) throw ApiError.badRequest("Add your date of birth", [{ field: "dateOfBirth", message: "Add your date of birth" }]);
 }
 
+/**
+ * A member has exactly one picture: an uploaded photo, one of the two built-in avatars, or
+ * their initials. Nothing is required (18 Oct 2026 - members asked not to be forced to
+ * upload one), so this only ever runs for a save that actually changes the picture, and
+ * whichever side wins clears the other (CHECK users_avatar_choice_check enforces it too).
+ *
+ * `photo` comes back so the caller can delete the new upload if the row update fails.
+ */
+async function resolvePicture(user: User, body: SaveProfileBody) {
+  if (body.photoPublicId) {
+    if (body.avatarPreset) {
+      throw ApiError.badRequest("Choose either a photo or a built-in avatar, not both");
+    }
+    // confirmAvatarUpload answers 501 if the server has no Cloudinary credentials at all.
+    const photo = await confirmAvatarUpload(body.photoPublicId, user.id);
+    return {
+      photo,
+      fields: { avatarUrl: photo.url, avatarPublicId: photo.publicId, avatarPreset: null },
+    };
+  }
+
+  // Omitted: leave the current picture exactly as it is.
+  if (body.avatarPreset === undefined) return { photo: null, fields: {} };
+
+  // A built-in avatar (or null for initials) replaces any photo; the asset is deleted below.
+  return {
+    photo: null,
+    fields: { avatarUrl: null, avatarPublicId: null, avatarPreset: body.avatarPreset },
+  };
+}
+
 export async function saveProfile(user: User, body: SaveProfileBody) {
   assertRoleChoice(user, body.role);
   assertDateOfBirth(user, body);
   const department = await resolveDepartment(user.universityId, body.departmentId);
   const fields = roleFields(user, body, department);
 
-  let photo: { url: string; publicId: string } | null = null;
-  if (body.photoPublicId) {
-    photo = await confirmAvatarUpload(body.photoPublicId, user.id);
-  } else if (env.photoUploadsEnabled && !user.avatarUrl) {
-    throw ApiError.badRequest("Add a profile photo");
-  }
+  const picture = await resolvePicture(user, body);
+  const photo = picture.photo;
 
   let updated;
   try {
@@ -144,7 +170,7 @@ export async function saveProfile(user: User, body: SaveProfileBody) {
         gender: body.gender,
         departmentId: department?.id ?? null,
         ...fields,
-        ...(photo ? { avatarUrl: photo.url, avatarPublicId: photo.publicId } : {}),
+        ...picture.fields,
         ...(user.profileCompletedAt ? {} : { profileCompletedAt: new Date() }),
       },
       include: userInclude,
@@ -154,7 +180,9 @@ export async function saveProfile(user: User, body: SaveProfileBody) {
     throw error;
   }
 
-  if (photo && user.avatarPublicId && user.avatarPublicId !== photo.publicId) {
+  // The previous photo is deleted only after the row is safely updated - whether it was
+  // replaced by a new photo or dropped in favour of a built-in avatar.
+  if (user.avatarPublicId && updated.avatarPublicId !== user.avatarPublicId) {
     void destroyImage(user.avatarPublicId);
   }
 

@@ -436,8 +436,20 @@ async function partB() {
     const dept = (await departmentsFor(photo, a.user.university.id)).find((d) => d.branches.length > 0)!;
     const body = { role: "STUDENT", fullName: "Photo Alpha", dateOfBirth: "2003-03-03", departmentId: dept.id, branchId: dept.branches[0]!.id, gender: "MALE" };
 
+    // Since 18 Oct 2026 a picture is never required, even with uploads on.
     const noPhoto = await photo("PUT", "/users/me/profile", { token: a.token, body });
-    check("setup without a photo is rejected when uploads are on (400)", noPhoto.status === 400, noPhoto.json);
+    check("setup without a photo succeeds even when uploads are on (200)", noPhoto.status === 200, noPhoto.json);
+    check("...and the profile counts as complete", noPhoto.json?.data?.user?.profileComplete === true);
+    check("...with no picture at all", noPhoto.json?.data?.user?.avatarUrl === null && noPhoto.json?.data?.user?.avatarPreset === null);
+
+    const preset = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, avatarPreset: "FEMALE" } });
+    check("a built-in avatar can be chosen instead (200)", preset.status === 200 && preset.json?.data?.user?.avatarPreset === "FEMALE", preset.json);
+
+    const bothAtOnce = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, avatarPreset: "MALE", photoPublicId: "whatever/xyz" } });
+    check("a photo and a built-in avatar together are rejected (400)", bothAtOnce.status === 400, bothAtOnce.json);
+
+    const unknownPreset = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, avatarPreset: "OTHER" } });
+    check("an unknown built-in avatar is rejected (400)", unknownPreset.status === 400);
 
     const ticketRes = await photo("POST", "/users/me/photo-upload", { token: a.token });
     const ticket = ticketRes.json?.data;
@@ -469,6 +481,7 @@ async function partB() {
     check("setup with the uploaded photo succeeds (200)", saved.status === 200, saved.json);
     check("the stored URL is the one Cloudinary reported", typeof firstUrl === "string" && firstUrl.endsWith(`${ticket.publicId}.png`));
     check("profile is complete", saved.json?.data?.user?.profileComplete === true);
+    check("uploading a photo clears the built-in avatar", saved.json?.data?.user?.avatarPreset === null);
 
     // Replacing the photo, with a failed attempt first.
     const failedReplace = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, photoPublicId: "not-mine/xyz" } });
@@ -493,6 +506,14 @@ async function partB() {
     check("...and removed from Cloudinary rather than orphaned", await waitFor(() => fake.destroyed.includes(ticket3.publicId)));
     const stillOld = (await photo("GET", "/auth/me", { token: a.token })).json?.data?.user;
     check("...and the profile keeps its valid photo", stillOld?.avatarUrl === replaced.json?.data?.user?.avatarUrl);
+
+    // Switching from the photo to a built-in avatar: the photo goes, and so does the asset.
+    const toPreset = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, avatarPreset: "MALE" } });
+    check("choosing a built-in avatar clears the photo", toPreset.json?.data?.user?.avatarUrl === null && toPreset.json?.data?.user?.avatarPreset === "MALE", toPreset.json);
+    check("...and its Cloudinary asset is deleted", await waitFor(() => fake.destroyed.includes(ticket2.publicId)));
+
+    const toInitials = await photo("PUT", "/users/me/profile", { token: a.token, body: { ...body, avatarPreset: null } });
+    check("clearing the built-in avatar leaves initials", toInitials.json?.data?.user?.avatarPreset === null && toInitials.json?.data?.user?.avatarUrl === null);
 
     const noTokenTicket = await photo("POST", "/users/me/photo-upload");
     check("tickets require a token (401)", noTokenTicket.status === 401);

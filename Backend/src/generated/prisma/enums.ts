@@ -47,6 +47,14 @@ export const Gender = {
 export type Gender = (typeof Gender)[keyof typeof Gender]
 
 
+export const AvatarPreset = {
+  MALE: 'MALE',
+  FEMALE: 'FEMALE'
+} as const
+
+export type AvatarPreset = (typeof AvatarPreset)[keyof typeof AvatarPreset]
+
+
 export const OtpPurpose = {
   SIGNUP: 'SIGNUP',
   LOGIN: 'LOGIN',
@@ -206,6 +214,14 @@ export const PushPlatform = {
 } as const
 
 export type PushPlatform = (typeof PushPlatform)[keyof typeof PushPlatform]
+
+
+export const LibrarySource = {
+  EXCLUTCH: 'EXCLUTCH',
+  UPLOAD: 'UPLOAD'
+} as const
+
+export type LibrarySource = (typeof LibrarySource)[keyof typeof LibrarySource]
 
 
 export const ConnectionStatus = {

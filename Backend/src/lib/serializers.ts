@@ -70,13 +70,15 @@ function toDateOnly(date: Date | null): string | null {
 
 /**
  * Registration is finished once it has been saved with everything the account's role
- * requires - and, when photo upload is available, the account has a photo. Accounts saved
- * before a requirement existed (a photo once uploads were switched on, prefix and
- * designation for faculty) are sent back to registration to add it.
+ * requires. Accounts saved before a requirement existed (prefix and designation for faculty)
+ * are sent back to registration to add it.
+ *
+ * A picture is deliberately NOT one of those requirements (18 Oct 2026): members asked not to
+ * be forced to upload one, and the two built-in avatars - and failing those, the initials -
+ * mean every member has a picture without one. Never add an avatar check back here.
  */
 export function isProfileComplete(user: UserWithRelations): boolean {
   if (user.profileCompletedAt === null) return false;
-  if (env.photoUploadsEnabled && user.avatarUrl === null) return false;
   // Placeholder universities (legacy unverified accounts) have no departments to pick.
   if (user.departmentId === null && user.university?.isPlaceholder !== true) return false;
   if (user.role === UserRole.FACULTY) return user.namePrefix !== null && user.designation !== null;
@@ -95,6 +97,7 @@ export function serializeUser(user: UserWithRelations) {
     email: user.email,
     fullName: user.fullName,
     avatarUrl: user.avatarUrl,
+    avatarPreset: user.avatarPreset,
     bio: user.bio,
     role: user.role,
     verificationStatus: user.verificationStatus,
@@ -128,6 +131,7 @@ export function serializeAuthor(user: UserWithRelations) {
     id: user.id,
     fullName: user.fullName,
     avatarUrl: user.avatarUrl,
+    avatarPreset: user.avatarPreset,
     role: user.role,
     verificationStatus: user.verificationStatus,
     /** Derived from the email server-side (config/admin.ts); the email itself is never sent. */
@@ -467,6 +471,7 @@ export function serializeUserCard(user: UserWithRelations) {
     id: user.id,
     fullName: user.fullName,
     avatarUrl: user.avatarUrl,
+    avatarPreset: user.avatarPreset,
     role: user.role,
     verificationStatus: user.verificationStatus,
     isAdmin: isAdminEmail(user.email),
@@ -496,6 +501,7 @@ export function serializeParticipant(user: User) {
     id: user.id,
     fullName: user.fullName,
     avatarUrl: user.avatarUrl,
+    avatarPreset: user.avatarPreset,
     role: user.role,
     verificationStatus: user.verificationStatus,
     isAdmin: isAdminEmail(user.email),

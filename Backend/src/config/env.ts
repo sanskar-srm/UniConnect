@@ -92,6 +92,70 @@ const envSchema = z.object({
   /** Only ever changed to point tests at a local stand-in for Expo's push API. */
   EXPO_PUSH_API_URL: z.string().url().default("https://exp.host/--/api/v2/push/send"),
 
+  /**
+   * The UniLearn library (notes and past papers) is read out of a separate, pre-existing
+   * MongoDB database ("Exclutch"). It is a **read-only** source: nothing in this API writes
+   * to it, and `mongo.ts` is the only module that may talk to it. Leave the URI empty and
+   * the library endpoints answer 503, which the app renders as an honest empty state.
+   */
+  /**
+   * Where members' OWN uploads live: a separate MongoDB cluster of this project's, written to
+   * freely. Nothing about uploads touches the Exclutch database, which stays read-only.
+   */
+  LIBRARY_MONGODB_URI: z.string().trim().default(""),
+  LIBRARY_MONGODB_DB: z.string().trim().default("UniConnect"),
+  LIBRARY_UPLOADS_COLLECTION: z.string().trim().default("library_uploads"),
+  /** A notes PDF bigger than this is refused before anything reaches Google Drive. */
+  LIBRARY_UPLOAD_MAX_BYTES: z.coerce.number().int().positive().default(25 * 1024 * 1024),
+
+  /**
+   * Google Drive, where an uploaded PDF is actually stored. The server uploads as ONE Google
+   * account (the folder's owner), so the files stay in that folder and nothing depends on a
+   * student's own Drive. Mint the refresh token with `npm run drive:auth`.
+   */
+  GOOGLE_DRIVE_CLIENT_ID: z.string().trim().default(""),
+  GOOGLE_DRIVE_CLIENT_SECRET: z.string().trim().default(""),
+  GOOGLE_DRIVE_REFRESH_TOKEN: z.string().trim().default(""),
+  GOOGLE_DRIVE_FOLDER_ID: z.string().trim().default(""),
+
+  EXCLUTCH_MONGODB_URI: z.string().trim().default(""),
+  EXCLUTCH_MONGODB_DB: z.string().trim().default("Exclutch"),
+  EXCLUTCH_NOTES_COLLECTION: z.string().trim().default("notes"),
+
+  /**
+   * Where this API answers from on the public internet, e.g.
+   * "https://uniconnect-production-7bc7.up.railway.app". It is what a shared link points at:
+   * `<PUBLIC_BASE_URL>/l/<source>/<id>` opens the document in the app, or offers the app to
+   * somebody who does not have it yet. Unset, sharing falls back to a `uniconnect://` link,
+   * which only works for people who already have the app and is not clickable everywhere.
+   *
+   * No trailing slash - one is stripped if given.
+   */
+  PUBLIC_BASE_URL: z
+    .string()
+    .trim()
+    .default("")
+    .transform((value) => value.replace(/\/+$/, "")),
+  /** The app's custom scheme, from app.json. A shared link hands off to `<scheme>://...`. */
+  APP_SCHEME: z.string().trim().default("uniconnect"),
+  /** Store listings, for a share link opened by somebody without the app. */
+  ANDROID_PACKAGE: z.string().trim().default("com.sanskar0810.uniconnect"),
+  IOS_BUNDLE_ID: z.string().trim().default("com.sanskar0810.uniconnect"),
+  /**
+   * Set these two and a shared https link opens the app DIRECTLY, with no browser in between,
+   * because this server then serves the two files Android and iOS check:
+   *
+   *   ANDROID_CERT_FINGERPRINTS - SHA-256 of the app signing certificate, colon-separated.
+   *                               Several (upload key, Play signing key) comma-separated.
+   *                               `eas credentials -p android` prints it.
+   *   IOS_APP_ID                - "<APPLE_TEAM_ID>.<BUNDLE_ID>".
+   *
+   * Left empty, the link still works: it lands on a page that hands off to the app's own
+   * scheme, one tap further. See `share.routes.ts`.
+   */
+  ANDROID_CERT_FINGERPRINTS: z.string().trim().default(""),
+  IOS_APP_ID: z.string().trim().default(""),
+
   CORS_ORIGINS: z.string().default("*"),
   /**
    * Behind a reverse proxy (Railway's edge) every request arrives from the proxy's address, so
@@ -157,6 +221,23 @@ export const env = {
   exposeOtpInResponse: raw.OTP_EXPOSE_IN_RESPONSE && raw.NODE_ENV !== "production",
   /** Profile photo upload is available only when Cloudinary is fully configured. */
   photoUploadsEnabled: cloudinarySet === 3,
+  /** The UniLearn library needs its Mongo source; without a URI there is nothing to read. */
+  libraryEnabled: raw.EXCLUTCH_MONGODB_URI.length > 0,
+  /** Members' uploads are listed and written only when their own cluster is configured. */
+  libraryUploadsEnabled: raw.LIBRARY_MONGODB_URI.length > 0,
+  /** Shareable https links need a public origin to point at. */
+  shareLinksEnabled: raw.PUBLIC_BASE_URL.length > 0,
+  androidCertFingerprints: csv(raw.ANDROID_CERT_FINGERPRINTS),
+  /**
+   * Uploading needs Drive as well as Mongo. Half-configured is treated as off rather than
+   * failing on the first upload, far from the cause.
+   */
+  driveUploadsEnabled:
+    raw.LIBRARY_MONGODB_URI.length > 0 &&
+    raw.GOOGLE_DRIVE_CLIENT_ID.length > 0 &&
+    raw.GOOGLE_DRIVE_CLIENT_SECRET.length > 0 &&
+    raw.GOOGLE_DRIVE_REFRESH_TOKEN.length > 0 &&
+    raw.GOOGLE_DRIVE_FOLDER_ID.length > 0,
 } as const;
 
 export type Env = typeof env;

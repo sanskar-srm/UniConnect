@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error";
 import { globalLimiter } from "./middleware/rateLimit";
 import { requestId } from "./middleware/requestId";
 import { apiRouter } from "./routes";
+import { shareRouter } from "./routes/share.routes";
 
 function buildCorsOptions(): CorsOptions {
   if (env.corsOrigins === "*") {
@@ -59,6 +60,10 @@ export function createApp(): Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  // Public, unauthenticated, and deliberately outside the API prefix: these are URLs that
+  // get pasted into chat apps, and two files that Android and iOS fetch from the site root.
+  app.use(shareRouter);
 
   app.use(env.API_PREFIX, apiRouter);
 

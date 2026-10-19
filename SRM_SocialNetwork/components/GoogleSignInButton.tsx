@@ -80,9 +80,15 @@ function GoogleAuthButton({ consent }: { consent: ConsentInput | null }) {
         variant="outline"
         size="lg"
         className="bg-card h-12 rounded-xl"
-        disabled={!request || !consent}
+        // Tappable without the consent tick, so the reason can be said out loud instead of
+        // leaving a greyed-out button the member cannot explain (18 Oct 2026).
+        disabled={!request}
         loading={busy}
         onPress={() => {
+          if (!consent) {
+            setError('Tick the box above to confirm your age and accept the Terms and Privacy Policy.');
+            return;
+          }
           setError(null);
           void promptAsync();
         }}

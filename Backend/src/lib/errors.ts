@@ -6,6 +6,7 @@ export type ApiErrorCode =
   | "CONFLICT"
   | "RATE_LIMITED"
   | "NOT_IMPLEMENTED"
+  | "SERVICE_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
 export class ApiError extends Error {
@@ -42,6 +43,10 @@ export class ApiError extends Error {
   }
   static notImplemented(message: string) {
     return new ApiError(503, "NOT_IMPLEMENTED", message);
+  }
+  /** A dependency this endpoint needs is temporarily down - unlike notImplemented, it exists. */
+  static unavailable(message = "That is temporarily unavailable. Try again shortly.") {
+    return new ApiError(503, "SERVICE_UNAVAILABLE", message);
   }
   static internal(message = "Something went wrong") {
     return new ApiError(500, "INTERNAL_ERROR", message);

@@ -29,6 +29,7 @@ import type { DepartmentFilter, Post, PostSection } from '../types';
 import { AdminFeedHeader } from './admin/AdminFeedHeader';
 import { AdminPromotionCard } from './admin/AdminBlocks';
 import { describeFilter, isFiltered, type FeedFilter } from './FeedFilterSheet';
+import { LibraryShelfCards } from './LibraryShelfCards';
 import { FeedPostCard } from './PostCard';
 import { FeedSkeleton, LoadMoreSkeleton } from './PostSkeletons';
 import { sectionPanelId, useSectionMeta } from './SectionSwitcher';
@@ -202,6 +203,12 @@ export const SectionFeed = memo(function SectionFeed({
         normal state rather than an error.
       */}
       <AdminFeedHeader section={section} />
+
+      {/*
+        UniLearn's library: Notes and PYQs, each opening its own screen. Above the department
+        chips because material to study is what most people come to this half for.
+      */}
+      {learn ? <LibraryShelfCards /> : null}
 
       {learn ? (
         <View className="-mx-4 mb-3">

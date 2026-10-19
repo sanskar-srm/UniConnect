@@ -70,6 +70,14 @@ export const queryKeys = {
   connectionRequests: ['connections', 'requests'] as const,
   connectionSummary: ['connections', 'summary'] as const,
   mutualConnections: (userId: string) => ['connections', 'mutual', userId] as const,
+  /** Prefix for the whole UniLearn library (both shelves, every filter). */
+  library: ['library'] as const,
+  libraryDocuments: (kind: string, semester: string, department: string, course: string, q: string) =>
+    ['library', kind, semester, department, course, q] as const,
+  /** One document on its own, as a shared link opens it. */
+  libraryDocument: (source: string, id: string) => ['library', 'document', source, id] as const,
+  /** Departments, courses and whether uploading is configured. */
+  libraryMeta: ['library-meta'] as const,
   deletionRequest: ['deletion-request'] as const,
   notificationPreferences: ['notification-preferences'] as const,
 };

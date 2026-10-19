@@ -271,7 +271,13 @@ export function ConnectionStats({
             <View className="flex-row">
               {mutual.preview.map((person, index) => (
                 <View key={person.id} className={cn('border-card rounded-full border-2', index > 0 && '-ml-2')}>
-                  <Avatar name={person.fullName} uri={person.avatarUrl} size={24} role={person.role} />
+                  <Avatar
+                    name={person.fullName}
+                    uri={person.avatarUrl}
+                    preset={person.avatarPreset}
+                    size={24}
+                    role={person.role}
+                  />
                 </View>
               ))}
             </View>

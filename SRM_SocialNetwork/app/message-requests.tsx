@@ -68,7 +68,13 @@ export default function MessageRequestsScreen() {
           className="flex-row items-center active:opacity-85"
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: request.sender.id } })}
         >
-          <Avatar name={request.sender.fullName} uri={request.sender.avatarUrl} size={44} role={request.sender.role} />
+          <Avatar
+            name={request.sender.fullName}
+            uri={request.sender.avatarUrl}
+            preset={request.sender.avatarPreset}
+            size={44}
+            role={request.sender.role}
+          />
           <View className="ml-3 flex-1">
             <View className="flex-row items-center">
               <Text className="shrink text-sm font-bold" numberOfLines={1}>
@@ -121,7 +127,13 @@ export default function MessageRequestsScreen() {
       className="bg-card border-border active:bg-secondary/60 mb-2 flex-row items-center rounded-2xl border p-3"
       onPress={() => router.push({ pathname: '/user/[id]', params: { id: request.receiver.id } })}
     >
-      <Avatar name={request.receiver.fullName} uri={request.receiver.avatarUrl} size={36} role={request.receiver.role} />
+      <Avatar
+        name={request.receiver.fullName}
+        uri={request.receiver.avatarUrl}
+        preset={request.receiver.avatarPreset}
+        size={36}
+        role={request.receiver.role}
+      />
       <View className="ml-3 flex-1">
         <View className="flex-row items-center">
           <Text className="shrink text-sm font-bold" numberOfLines={1}>

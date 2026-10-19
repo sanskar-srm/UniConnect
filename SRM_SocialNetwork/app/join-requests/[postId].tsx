@@ -47,7 +47,13 @@ export default function JoinRequestsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Open ${displayName(item.applicant)}'s profile`}
       >
-        <Avatar name={item.applicant.fullName} uri={item.applicant.avatarUrl} size={40} role={item.applicant.role} />
+        <Avatar
+          name={item.applicant.fullName}
+          uri={item.applicant.avatarUrl}
+          preset={item.applicant.avatarPreset}
+          size={40}
+          role={item.applicant.role}
+        />
         <View className="ml-2.5 flex-1">
           <View className="flex-row items-center">
             <Text className="shrink text-sm font-bold" numberOfLines={1}>

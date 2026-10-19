@@ -1,6 +1,4 @@
-import { Asset } from 'expo-asset';
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
 import type * as NotificationsTypes from 'expo-notifications';
 import type { Href } from 'expo-router';
 import { Linking, Platform } from 'react-native';
@@ -187,24 +185,6 @@ export async function requestPushPermission(): Promise<PushPermission> {
   return run;
 }
 
-/**
- * iOS: the image is a notification attachment, which must be a local file the system can move
- * into its own store - so a fresh copy of the bundled image each time. Android shows the image
- * from the app's resources instead (plugins/withNotificationLargeIcon.js).
- */
-async function welcomeAttachment(): Promise<NotificationsTypes.NotificationContentAttachmentIos[]> {
-  if (Platform.OS !== 'ios') return [];
-  try {
-    const asset = await Asset.fromModule(require('../assets/images/welcome-notification.png')).downloadAsync();
-    if (!asset.localUri) return [];
-    const copy = new File(Paths.cache, `welcome-${Date.now()}.png`);
-    new File(asset.localUri).copySync(copy);
-    return [{ identifier: 'welcome', url: copy.uri, type: 'public.png' } as NotificationsTypes.NotificationContentAttachmentIos];
-  } catch {
-    return [];
-  }
-}
-
 const WELCOME_NOTIF_KEY = 'welcomeNotificationShown';
 let welcomeNotificationInFlight = false;
 
@@ -214,26 +194,29 @@ export async function resetWelcomeNotification(userId?: string | null): Promise<
 }
 
 /**
- * A local "Welcome to UniConnect" notification after notifications are allowed. Shown
- * only once per user when notifications are allowed; never throws. Its image is
- * assets/images/welcome-notification.png - replace that file (keep the name, PNG) to change it.
+ * A local "Welcome to UniConnect" notification after notifications are allowed. Text only - it
+ * carries no image on either platform. Shown once per user; never throws.
+ *
+ * The in-flight flag is claimed synchronously, before the first await, because two callers can
+ * reach this in the same tick (AuthContext's adoptSession and PushContext's permission prompt).
+ * The "already shown" flag cannot stop them on its own: both would read it before either wrote
+ * it, and both would schedule a notification - which is how sign-up produced two of them.
  */
 export async function showWelcomeNotification(userId?: string | null): Promise<void> {
   if (!Notifications || welcomeNotificationInFlight) return;
+  welcomeNotificationInFlight = true;
   try {
     if ((await getPushPermission()) !== 'granted') return;
     const key = userId ? `${WELCOME_NOTIF_KEY}_${userId}` : WELCOME_NOTIF_KEY;
     const alreadyShown = await preferenceStorage.read(key);
     if (alreadyShown === '1') return;
 
-    welcomeNotificationInFlight = true;
     await ensureChannels();
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Welcome to UniConnect',
         body: 'You are all set - connect with your campus, join teams and stay on top of announcements.',
         data: { kind: 'welcome' },
-        attachments: await welcomeAttachment(),
       },
       trigger: Platform.OS === 'android' ? { channelId: 'activity' } : null,
     });

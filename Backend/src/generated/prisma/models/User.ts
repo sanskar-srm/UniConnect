@@ -40,6 +40,7 @@ export type UserMinAggregateOutputType = {
   namePrefix: $Enums.NamePrefix | null
   designation: $Enums.FacultyDesignation | null
   avatarPublicId: string | null
+  avatarPreset: $Enums.AvatarPreset | null
   profileCompletedAt: Date | null
   googleSub: string | null
   isActive: boolean | null
@@ -64,6 +65,7 @@ export type UserMaxAggregateOutputType = {
   namePrefix: $Enums.NamePrefix | null
   designation: $Enums.FacultyDesignation | null
   avatarPublicId: string | null
+  avatarPreset: $Enums.AvatarPreset | null
   profileCompletedAt: Date | null
   googleSub: string | null
   isActive: boolean | null
@@ -88,6 +90,7 @@ export type UserCountAggregateOutputType = {
   namePrefix: number
   designation: number
   avatarPublicId: number
+  avatarPreset: number
   profileCompletedAt: number
   authProviders: number
   googleSub: number
@@ -115,6 +118,7 @@ export type UserMinAggregateInputType = {
   namePrefix?: true
   designation?: true
   avatarPublicId?: true
+  avatarPreset?: true
   profileCompletedAt?: true
   googleSub?: true
   isActive?: true
@@ -139,6 +143,7 @@ export type UserMaxAggregateInputType = {
   namePrefix?: true
   designation?: true
   avatarPublicId?: true
+  avatarPreset?: true
   profileCompletedAt?: true
   googleSub?: true
   isActive?: true
@@ -163,6 +168,7 @@ export type UserCountAggregateInputType = {
   namePrefix?: true
   designation?: true
   avatarPublicId?: true
+  avatarPreset?: true
   profileCompletedAt?: true
   authProviders?: true
   googleSub?: true
@@ -261,6 +267,7 @@ export type UserGroupByOutputType = {
   namePrefix: $Enums.NamePrefix | null
   designation: $Enums.FacultyDesignation | null
   avatarPublicId: string | null
+  avatarPreset: $Enums.AvatarPreset | null
   profileCompletedAt: Date | null
   authProviders: $Enums.AuthProvider[]
   googleSub: string | null
@@ -307,6 +314,7 @@ export type UserWhereInput = {
   namePrefix?: Prisma.EnumNamePrefixNullableFilter<"User"> | $Enums.NamePrefix | null
   designation?: Prisma.EnumFacultyDesignationNullableFilter<"User"> | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.StringNullableFilter<"User"> | string | null
+  avatarPreset?: Prisma.EnumAvatarPresetNullableFilter<"User"> | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   authProviders?: Prisma.EnumAuthProviderNullableListFilter<"User">
   googleSub?: Prisma.StringNullableFilter<"User"> | string | null
@@ -339,6 +347,7 @@ export type UserWhereInput = {
   deletionRequests?: Prisma.DeletionRequestListRelationFilter
   processedDeletions?: Prisma.DeletionRequestListRelationFilter
   pushTokens?: Prisma.PushTokenListRelationFilter
+  libraryRatings?: Prisma.LibraryRatingListRelationFilter
   notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
 }
 
@@ -358,6 +367,7 @@ export type UserOrderByWithRelationInput = {
   namePrefix?: Prisma.SortOrderInput | Prisma.SortOrder
   designation?: Prisma.SortOrderInput | Prisma.SortOrder
   avatarPublicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  avatarPreset?: Prisma.SortOrderInput | Prisma.SortOrder
   profileCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   authProviders?: Prisma.SortOrder
   googleSub?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -390,6 +400,7 @@ export type UserOrderByWithRelationInput = {
   deletionRequests?: Prisma.DeletionRequestOrderByRelationAggregateInput
   processedDeletions?: Prisma.DeletionRequestOrderByRelationAggregateInput
   pushTokens?: Prisma.PushTokenOrderByRelationAggregateInput
+  libraryRatings?: Prisma.LibraryRatingOrderByRelationAggregateInput
   notificationPreference?: Prisma.NotificationPreferenceOrderByWithRelationInput
 }
 
@@ -413,6 +424,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   namePrefix?: Prisma.EnumNamePrefixNullableFilter<"User"> | $Enums.NamePrefix | null
   designation?: Prisma.EnumFacultyDesignationNullableFilter<"User"> | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.StringNullableFilter<"User"> | string | null
+  avatarPreset?: Prisma.EnumAvatarPresetNullableFilter<"User"> | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   authProviders?: Prisma.EnumAuthProviderNullableListFilter<"User">
   isActive?: Prisma.BoolFilter<"User"> | boolean
@@ -444,6 +456,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   deletionRequests?: Prisma.DeletionRequestListRelationFilter
   processedDeletions?: Prisma.DeletionRequestListRelationFilter
   pushTokens?: Prisma.PushTokenListRelationFilter
+  libraryRatings?: Prisma.LibraryRatingListRelationFilter
   notificationPreference?: Prisma.XOR<Prisma.NotificationPreferenceNullableScalarRelationFilter, Prisma.NotificationPreferenceWhereInput> | null
 }, "id" | "email" | "googleSub">
 
@@ -463,6 +476,7 @@ export type UserOrderByWithAggregationInput = {
   namePrefix?: Prisma.SortOrderInput | Prisma.SortOrder
   designation?: Prisma.SortOrderInput | Prisma.SortOrder
   avatarPublicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  avatarPreset?: Prisma.SortOrderInput | Prisma.SortOrder
   profileCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   authProviders?: Prisma.SortOrder
   googleSub?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -494,6 +508,7 @@ export type UserScalarWhereWithAggregatesInput = {
   namePrefix?: Prisma.EnumNamePrefixNullableWithAggregatesFilter<"User"> | $Enums.NamePrefix | null
   designation?: Prisma.EnumFacultyDesignationNullableWithAggregatesFilter<"User"> | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  avatarPreset?: Prisma.EnumAvatarPresetNullableWithAggregatesFilter<"User"> | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   authProviders?: Prisma.EnumAuthProviderNullableListFilter<"User">
   googleSub?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
@@ -516,6 +531,7 @@ export type UserCreateInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -548,6 +564,7 @@ export type UserCreateInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -567,6 +584,7 @@ export type UserUncheckedCreateInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -596,6 +614,7 @@ export type UserUncheckedCreateInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -612,6 +631,7 @@ export type UserUpdateInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -644,6 +664,7 @@ export type UserUpdateInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -663,6 +684,7 @@ export type UserUncheckedUpdateInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -692,6 +714,7 @@ export type UserUncheckedUpdateInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -711,6 +734,7 @@ export type UserCreateManyInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -733,6 +757,7 @@ export type UserUpdateManyMutationInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -758,6 +783,7 @@ export type UserUncheckedUpdateManyInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -801,6 +827,7 @@ export type UserCountOrderByAggregateInput = {
   namePrefix?: Prisma.SortOrder
   designation?: Prisma.SortOrder
   avatarPublicId?: Prisma.SortOrder
+  avatarPreset?: Prisma.SortOrder
   profileCompletedAt?: Prisma.SortOrder
   authProviders?: Prisma.SortOrder
   googleSub?: Prisma.SortOrder
@@ -826,6 +853,7 @@ export type UserMaxOrderByAggregateInput = {
   namePrefix?: Prisma.SortOrder
   designation?: Prisma.SortOrder
   avatarPublicId?: Prisma.SortOrder
+  avatarPreset?: Prisma.SortOrder
   profileCompletedAt?: Prisma.SortOrder
   googleSub?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -850,6 +878,7 @@ export type UserMinOrderByAggregateInput = {
   namePrefix?: Prisma.SortOrder
   designation?: Prisma.SortOrder
   avatarPublicId?: Prisma.SortOrder
+  avatarPreset?: Prisma.SortOrder
   profileCompletedAt?: Prisma.SortOrder
   googleSub?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -1020,6 +1049,10 @@ export type NullableEnumNamePrefixFieldUpdateOperationsInput = {
 
 export type NullableEnumFacultyDesignationFieldUpdateOperationsInput = {
   set?: $Enums.FacultyDesignation | null
+}
+
+export type NullableEnumAvatarPresetFieldUpdateOperationsInput = {
+  set?: $Enums.AvatarPreset | null
 }
 
 export type UserUpdateauthProvidersInput = {
@@ -1357,6 +1390,20 @@ export type UserUpdateOneRequiredWithoutNotificationPreferenceNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationPreferenceInput, Prisma.UserUpdateWithoutNotificationPreferenceInput>, Prisma.UserUncheckedUpdateWithoutNotificationPreferenceInput>
 }
 
+export type UserCreateNestedOneWithoutLibraryRatingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLibraryRatingsInput, Prisma.UserUncheckedCreateWithoutLibraryRatingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLibraryRatingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutLibraryRatingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLibraryRatingsInput, Prisma.UserUncheckedCreateWithoutLibraryRatingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLibraryRatingsInput
+  upsert?: Prisma.UserUpsertWithoutLibraryRatingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLibraryRatingsInput, Prisma.UserUpdateWithoutLibraryRatingsInput>, Prisma.UserUncheckedUpdateWithoutLibraryRatingsInput>
+}
+
 export type UserCreateWithoutUniversityInput = {
   id?: string
   email: string
@@ -1370,6 +1417,7 @@ export type UserCreateWithoutUniversityInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1401,6 +1449,7 @@ export type UserCreateWithoutUniversityInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -1419,6 +1468,7 @@ export type UserUncheckedCreateWithoutUniversityInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1448,6 +1498,7 @@ export type UserUncheckedCreateWithoutUniversityInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1496,6 +1547,7 @@ export type UserScalarWhereInput = {
   namePrefix?: Prisma.EnumNamePrefixNullableFilter<"User"> | $Enums.NamePrefix | null
   designation?: Prisma.EnumFacultyDesignationNullableFilter<"User"> | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.StringNullableFilter<"User"> | string | null
+  avatarPreset?: Prisma.EnumAvatarPresetNullableFilter<"User"> | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   authProviders?: Prisma.EnumAuthProviderNullableListFilter<"User">
   googleSub?: Prisma.StringNullableFilter<"User"> | string | null
@@ -1518,6 +1570,7 @@ export type UserCreateWithoutDepartmentInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1549,6 +1602,7 @@ export type UserCreateWithoutDepartmentInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -1567,6 +1621,7 @@ export type UserUncheckedCreateWithoutDepartmentInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1596,6 +1651,7 @@ export type UserUncheckedCreateWithoutDepartmentInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1638,6 +1694,7 @@ export type UserCreateWithoutBranchInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1669,6 +1726,7 @@ export type UserCreateWithoutBranchInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -1686,6 +1744,7 @@ export type UserUncheckedCreateWithoutBranchInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1715,6 +1774,7 @@ export type UserUncheckedCreateWithoutBranchInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1757,6 +1817,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1788,6 +1849,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -1807,6 +1869,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1835,6 +1898,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1867,6 +1931,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1898,6 +1963,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -1917,6 +1983,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1945,6 +2012,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1961,6 +2029,7 @@ export type UserCreateWithoutPostsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -1992,6 +2061,7 @@ export type UserCreateWithoutPostsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -2011,6 +2081,7 @@ export type UserUncheckedCreateWithoutPostsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2039,6 +2110,7 @@ export type UserUncheckedCreateWithoutPostsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2071,6 +2143,7 @@ export type UserUpdateWithoutPostsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2102,6 +2175,7 @@ export type UserUpdateWithoutPostsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -2121,6 +2195,7 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2149,6 +2224,7 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2165,6 +2241,7 @@ export type UserCreateWithoutPostLikesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2196,6 +2273,7 @@ export type UserCreateWithoutPostLikesInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -2215,6 +2293,7 @@ export type UserUncheckedCreateWithoutPostLikesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2243,6 +2322,7 @@ export type UserUncheckedCreateWithoutPostLikesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2275,6 +2355,7 @@ export type UserUpdateWithoutPostLikesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2306,6 +2387,7 @@ export type UserUpdateWithoutPostLikesInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -2325,6 +2407,7 @@ export type UserUncheckedUpdateWithoutPostLikesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2353,6 +2436,7 @@ export type UserUncheckedUpdateWithoutPostLikesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2369,6 +2453,7 @@ export type UserCreateWithoutPostUpranksInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2400,6 +2485,7 @@ export type UserCreateWithoutPostUpranksInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -2419,6 +2505,7 @@ export type UserUncheckedCreateWithoutPostUpranksInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2447,6 +2534,7 @@ export type UserUncheckedCreateWithoutPostUpranksInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2479,6 +2567,7 @@ export type UserUpdateWithoutPostUpranksInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2510,6 +2599,7 @@ export type UserUpdateWithoutPostUpranksInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -2529,6 +2619,7 @@ export type UserUncheckedUpdateWithoutPostUpranksInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2557,6 +2648,7 @@ export type UserUncheckedUpdateWithoutPostUpranksInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2573,6 +2665,7 @@ export type UserCreateWithoutParticipationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2604,6 +2697,7 @@ export type UserCreateWithoutParticipationsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -2623,6 +2717,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2651,6 +2746,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2683,6 +2779,7 @@ export type UserUpdateWithoutParticipationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2714,6 +2811,7 @@ export type UserUpdateWithoutParticipationsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -2733,6 +2831,7 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2761,6 +2860,7 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2777,6 +2877,7 @@ export type UserCreateWithoutJoinRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2808,6 +2909,7 @@ export type UserCreateWithoutJoinRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -2827,6 +2929,7 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -2855,6 +2958,7 @@ export type UserUncheckedCreateWithoutJoinRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2887,6 +2991,7 @@ export type UserUpdateWithoutJoinRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2918,6 +3023,7 @@ export type UserUpdateWithoutJoinRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -2937,6 +3043,7 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2965,6 +3072,7 @@ export type UserUncheckedUpdateWithoutJoinRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2981,6 +3089,7 @@ export type UserCreateWithoutPollVotesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3012,6 +3121,7 @@ export type UserCreateWithoutPollVotesInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3031,6 +3141,7 @@ export type UserUncheckedCreateWithoutPollVotesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3059,6 +3170,7 @@ export type UserUncheckedCreateWithoutPollVotesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -3091,6 +3203,7 @@ export type UserUpdateWithoutPollVotesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3122,6 +3235,7 @@ export type UserUpdateWithoutPollVotesInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -3141,6 +3255,7 @@ export type UserUncheckedUpdateWithoutPollVotesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3169,6 +3284,7 @@ export type UserUncheckedUpdateWithoutPollVotesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -3185,6 +3301,7 @@ export type UserCreateWithoutQuizAttemptsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3216,6 +3333,7 @@ export type UserCreateWithoutQuizAttemptsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3235,6 +3353,7 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3263,6 +3382,7 @@ export type UserUncheckedCreateWithoutQuizAttemptsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -3295,6 +3415,7 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3326,6 +3447,7 @@ export type UserUpdateWithoutQuizAttemptsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -3345,6 +3467,7 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3373,6 +3496,7 @@ export type UserUncheckedUpdateWithoutQuizAttemptsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -3389,6 +3513,7 @@ export type UserCreateWithoutNotificationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3420,6 +3545,7 @@ export type UserCreateWithoutNotificationsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3439,6 +3565,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3467,6 +3594,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -3488,6 +3616,7 @@ export type UserCreateWithoutNotificationsActedInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3519,6 +3648,7 @@ export type UserCreateWithoutNotificationsActedInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3538,6 +3668,7 @@ export type UserUncheckedCreateWithoutNotificationsActedInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3566,6 +3697,7 @@ export type UserUncheckedCreateWithoutNotificationsActedInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -3598,6 +3730,7 @@ export type UserUpdateWithoutNotificationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3629,6 +3762,7 @@ export type UserUpdateWithoutNotificationsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -3648,6 +3782,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3676,6 +3811,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -3703,6 +3839,7 @@ export type UserUpdateWithoutNotificationsActedInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3734,6 +3871,7 @@ export type UserUpdateWithoutNotificationsActedInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -3753,6 +3891,7 @@ export type UserUncheckedUpdateWithoutNotificationsActedInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3781,6 +3920,7 @@ export type UserUncheckedUpdateWithoutNotificationsActedInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -3797,6 +3937,7 @@ export type UserCreateWithoutSentConnectionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3828,6 +3969,7 @@ export type UserCreateWithoutSentConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3847,6 +3989,7 @@ export type UserUncheckedCreateWithoutSentConnectionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3875,6 +4018,7 @@ export type UserUncheckedCreateWithoutSentConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -3896,6 +4040,7 @@ export type UserCreateWithoutReceivedConnectionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3927,6 +4072,7 @@ export type UserCreateWithoutReceivedConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -3946,6 +4092,7 @@ export type UserUncheckedCreateWithoutReceivedConnectionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -3974,6 +4121,7 @@ export type UserUncheckedCreateWithoutReceivedConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -4006,6 +4154,7 @@ export type UserUpdateWithoutSentConnectionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4037,6 +4186,7 @@ export type UserUpdateWithoutSentConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4056,6 +4206,7 @@ export type UserUncheckedUpdateWithoutSentConnectionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4084,6 +4235,7 @@ export type UserUncheckedUpdateWithoutSentConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -4111,6 +4263,7 @@ export type UserUpdateWithoutReceivedConnectionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4142,6 +4295,7 @@ export type UserUpdateWithoutReceivedConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4161,6 +4315,7 @@ export type UserUncheckedUpdateWithoutReceivedConnectionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4189,6 +4344,7 @@ export type UserUncheckedUpdateWithoutReceivedConnectionsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -4205,6 +4361,7 @@ export type UserCreateWithoutCommentsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4236,6 +4393,7 @@ export type UserCreateWithoutCommentsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -4255,6 +4413,7 @@ export type UserUncheckedCreateWithoutCommentsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4283,6 +4442,7 @@ export type UserUncheckedCreateWithoutCommentsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -4315,6 +4475,7 @@ export type UserUpdateWithoutCommentsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4346,6 +4507,7 @@ export type UserUpdateWithoutCommentsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4365,6 +4527,7 @@ export type UserUncheckedUpdateWithoutCommentsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4393,6 +4556,7 @@ export type UserUncheckedUpdateWithoutCommentsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -4409,6 +4573,7 @@ export type UserCreateWithoutCreatedConversationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4440,6 +4605,7 @@ export type UserCreateWithoutCreatedConversationsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -4459,6 +4625,7 @@ export type UserUncheckedCreateWithoutCreatedConversationsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4487,6 +4654,7 @@ export type UserUncheckedCreateWithoutCreatedConversationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -4519,6 +4687,7 @@ export type UserUpdateWithoutCreatedConversationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4550,6 +4719,7 @@ export type UserUpdateWithoutCreatedConversationsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4569,6 +4739,7 @@ export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4597,6 +4768,7 @@ export type UserUncheckedUpdateWithoutCreatedConversationsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -4613,6 +4785,7 @@ export type UserCreateWithoutConversationMembershipsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4644,6 +4817,7 @@ export type UserCreateWithoutConversationMembershipsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -4663,6 +4837,7 @@ export type UserUncheckedCreateWithoutConversationMembershipsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4691,6 +4866,7 @@ export type UserUncheckedCreateWithoutConversationMembershipsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -4723,6 +4899,7 @@ export type UserUpdateWithoutConversationMembershipsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4754,6 +4931,7 @@ export type UserUpdateWithoutConversationMembershipsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4773,6 +4951,7 @@ export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4801,6 +4980,7 @@ export type UserUncheckedUpdateWithoutConversationMembershipsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -4817,6 +4997,7 @@ export type UserCreateWithoutMessagesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4848,6 +5029,7 @@ export type UserCreateWithoutMessagesInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -4867,6 +5049,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -4895,6 +5078,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -4927,6 +5111,7 @@ export type UserUpdateWithoutMessagesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4958,6 +5143,7 @@ export type UserUpdateWithoutMessagesInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -4977,6 +5163,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5005,6 +5192,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -5021,6 +5209,7 @@ export type UserCreateWithoutSentMessageRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5052,6 +5241,7 @@ export type UserCreateWithoutSentMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -5071,6 +5261,7 @@ export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5099,6 +5290,7 @@ export type UserUncheckedCreateWithoutSentMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -5120,6 +5312,7 @@ export type UserCreateWithoutReceivedMessageRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5151,6 +5344,7 @@ export type UserCreateWithoutReceivedMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -5170,6 +5364,7 @@ export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5198,6 +5393,7 @@ export type UserUncheckedCreateWithoutReceivedMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -5230,6 +5426,7 @@ export type UserUpdateWithoutSentMessageRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5261,6 +5458,7 @@ export type UserUpdateWithoutSentMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -5280,6 +5478,7 @@ export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5308,6 +5507,7 @@ export type UserUncheckedUpdateWithoutSentMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -5335,6 +5535,7 @@ export type UserUpdateWithoutReceivedMessageRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5366,6 +5567,7 @@ export type UserUpdateWithoutReceivedMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -5385,6 +5587,7 @@ export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5413,6 +5616,7 @@ export type UserUncheckedUpdateWithoutReceivedMessageRequestsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -5429,6 +5633,7 @@ export type UserCreateWithoutConsentsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5460,6 +5665,7 @@ export type UserCreateWithoutConsentsInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -5479,6 +5685,7 @@ export type UserUncheckedCreateWithoutConsentsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5507,6 +5714,7 @@ export type UserUncheckedCreateWithoutConsentsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -5539,6 +5747,7 @@ export type UserUpdateWithoutConsentsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5570,6 +5779,7 @@ export type UserUpdateWithoutConsentsInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -5589,6 +5799,7 @@ export type UserUncheckedUpdateWithoutConsentsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5617,6 +5828,7 @@ export type UserUncheckedUpdateWithoutConsentsInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -5633,6 +5845,7 @@ export type UserCreateWithoutDeletionRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5664,6 +5877,7 @@ export type UserCreateWithoutDeletionRequestsInput = {
   consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -5683,6 +5897,7 @@ export type UserUncheckedCreateWithoutDeletionRequestsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5711,6 +5926,7 @@ export type UserUncheckedCreateWithoutDeletionRequestsInput = {
   consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -5732,6 +5948,7 @@ export type UserCreateWithoutProcessedDeletionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5763,6 +5980,7 @@ export type UserCreateWithoutProcessedDeletionsInput = {
   consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -5782,6 +6000,7 @@ export type UserUncheckedCreateWithoutProcessedDeletionsInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -5810,6 +6029,7 @@ export type UserUncheckedCreateWithoutProcessedDeletionsInput = {
   consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -5842,6 +6062,7 @@ export type UserUpdateWithoutDeletionRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5873,6 +6094,7 @@ export type UserUpdateWithoutDeletionRequestsInput = {
   consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -5892,6 +6114,7 @@ export type UserUncheckedUpdateWithoutDeletionRequestsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5920,6 +6143,7 @@ export type UserUncheckedUpdateWithoutDeletionRequestsInput = {
   consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -5947,6 +6171,7 @@ export type UserUpdateWithoutProcessedDeletionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5978,6 +6203,7 @@ export type UserUpdateWithoutProcessedDeletionsInput = {
   consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -5997,6 +6223,7 @@ export type UserUncheckedUpdateWithoutProcessedDeletionsInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6025,6 +6252,7 @@ export type UserUncheckedUpdateWithoutProcessedDeletionsInput = {
   consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -6041,6 +6269,7 @@ export type UserCreateWithoutPushTokensInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6072,6 +6301,7 @@ export type UserCreateWithoutPushTokensInput = {
   consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
@@ -6091,6 +6321,7 @@ export type UserUncheckedCreateWithoutPushTokensInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6119,6 +6350,7 @@ export type UserUncheckedCreateWithoutPushTokensInput = {
   consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -6151,6 +6383,7 @@ export type UserUpdateWithoutPushTokensInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6182,6 +6415,7 @@ export type UserUpdateWithoutPushTokensInput = {
   consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -6201,6 +6435,7 @@ export type UserUncheckedUpdateWithoutPushTokensInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6229,6 +6464,7 @@ export type UserUncheckedUpdateWithoutPushTokensInput = {
   consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -6245,6 +6481,7 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6277,6 +6514,7 @@ export type UserCreateWithoutNotificationPreferenceInput = {
   deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
@@ -6295,6 +6533,7 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6324,6 +6563,7 @@ export type UserUncheckedCreateWithoutNotificationPreferenceInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
   processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationPreferenceInput = {
@@ -6355,6 +6595,7 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6387,6 +6628,7 @@ export type UserUpdateWithoutNotificationPreferenceInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
@@ -6405,6 +6647,7 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6434,9 +6677,10 @@ export type UserUncheckedUpdateWithoutNotificationPreferenceInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
 }
 
-export type UserCreateManyUniversityInput = {
+export type UserCreateWithoutLibraryRatingsInput = {
   id?: string
   email: string
   fullName: string
@@ -6444,13 +6688,12 @@ export type UserCreateManyUniversityInput = {
   bio?: string | null
   role?: $Enums.UserRole
   verificationStatus?: $Enums.VerificationStatus
-  departmentId?: string | null
   dateOfBirth?: Date | string | null
   gender?: $Enums.Gender | null
-  branchId?: string | null
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6458,9 +6701,100 @@ export type UserCreateManyUniversityInput = {
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  university: Prisma.UniversityCreateNestedOneWithoutUsersInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutUsersInput
+  branch?: Prisma.BranchCreateNestedOneWithoutUsersInput
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceCreateNestedOneWithoutUserInput
 }
 
-export type UserUpdateWithoutUniversityInput = {
+export type UserUncheckedCreateWithoutLibraryRatingsInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  universityId: string
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  comments?: Prisma.CommentUncheckedCreateNestedManyWithoutAuthorInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  postLikes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutUserInput
+  postUpranks?: Prisma.PostUprankUncheckedCreateNestedManyWithoutUserInput
+  pollVotes?: Prisma.PollVoteUncheckedCreateNestedManyWithoutUserInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedCreateNestedManyWithoutUserInput
+  participations?: Prisma.PostParticipantUncheckedCreateNestedManyWithoutUserInput
+  joinRequests?: Prisma.JoinRequestUncheckedCreateNestedManyWithoutApplicantInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsActed?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  createdConversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutCreatedByInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedCreateNestedManyWithoutUserInput
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedCreateNestedManyWithoutReceiverInput
+  sentConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutRequesterInput
+  receivedConnections?: Prisma.ConnectionUncheckedCreateNestedManyWithoutReceiverInput
+  consents?: Prisma.UserConsentUncheckedCreateNestedManyWithoutUserInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutUserInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedCreateNestedManyWithoutProcessedByInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutUserInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutLibraryRatingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLibraryRatingsInput, Prisma.UserUncheckedCreateWithoutLibraryRatingsInput>
+}
+
+export type UserUpsertWithoutLibraryRatingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLibraryRatingsInput, Prisma.UserUncheckedUpdateWithoutLibraryRatingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLibraryRatingsInput, Prisma.UserUncheckedCreateWithoutLibraryRatingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLibraryRatingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLibraryRatingsInput, Prisma.UserUncheckedUpdateWithoutLibraryRatingsInput>
+}
+
+export type UserUpdateWithoutLibraryRatingsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6473,6 +6807,7 @@ export type UserUpdateWithoutUniversityInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6480,6 +6815,7 @@ export type UserUpdateWithoutUniversityInput = {
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  university?: Prisma.UniversityUpdateOneRequiredWithoutUsersNestedInput
   department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
   branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
   posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
@@ -6507,7 +6843,7 @@ export type UserUpdateWithoutUniversityInput = {
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
-export type UserUncheckedUpdateWithoutUniversityInput = {
+export type UserUncheckedUpdateWithoutLibraryRatingsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6515,6 +6851,7 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  universityId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
@@ -6522,6 +6859,7 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6554,6 +6892,129 @@ export type UserUncheckedUpdateWithoutUniversityInput = {
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
+export type UserCreateManyUniversityInput = {
+  id?: string
+  email: string
+  fullName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  role?: $Enums.UserRole
+  verificationStatus?: $Enums.VerificationStatus
+  departmentId?: string | null
+  dateOfBirth?: Date | string | null
+  gender?: $Enums.Gender | null
+  branchId?: string | null
+  namePrefix?: $Enums.NamePrefix | null
+  designation?: $Enums.FacultyDesignation | null
+  avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
+  profileCompletedAt?: Date | string | null
+  authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type UserUpdateWithoutUniversityInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  department?: Prisma.DepartmentUpdateOneWithoutUsersNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutUsersNestedInput
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUniversityInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
+  designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
+  avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
+  profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
+  googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  comments?: Prisma.CommentUncheckedUpdateManyWithoutAuthorNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  postLikes?: Prisma.PostLikeUncheckedUpdateManyWithoutUserNestedInput
+  postUpranks?: Prisma.PostUprankUncheckedUpdateManyWithoutUserNestedInput
+  pollVotes?: Prisma.PollVoteUncheckedUpdateManyWithoutUserNestedInput
+  quizAttempts?: Prisma.QuizAttemptUncheckedUpdateManyWithoutUserNestedInput
+  participations?: Prisma.PostParticipantUncheckedUpdateManyWithoutUserNestedInput
+  joinRequests?: Prisma.JoinRequestUncheckedUpdateManyWithoutApplicantNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsActed?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  createdConversations?: Prisma.ConversationUncheckedUpdateManyWithoutCreatedByNestedInput
+  conversationMemberships?: Prisma.ConversationMemberUncheckedUpdateManyWithoutUserNestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  sentMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessageRequests?: Prisma.MessageRequestUncheckedUpdateManyWithoutReceiverNestedInput
+  sentConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutRequesterNestedInput
+  receivedConnections?: Prisma.ConnectionUncheckedUpdateManyWithoutReceiverNestedInput
+  consents?: Prisma.UserConsentUncheckedUpdateManyWithoutUserNestedInput
+  deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
+  processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
+  notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
+}
+
 export type UserUncheckedUpdateManyWithoutUniversityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6569,6 +7030,7 @@ export type UserUncheckedUpdateManyWithoutUniversityInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6593,6 +7055,7 @@ export type UserCreateManyDepartmentInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6615,6 +7078,7 @@ export type UserUpdateWithoutDepartmentInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6646,6 +7110,7 @@ export type UserUpdateWithoutDepartmentInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -6664,6 +7129,7 @@ export type UserUncheckedUpdateWithoutDepartmentInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6693,6 +7159,7 @@ export type UserUncheckedUpdateWithoutDepartmentInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -6711,6 +7178,7 @@ export type UserUncheckedUpdateManyWithoutDepartmentInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6734,6 +7202,7 @@ export type UserCreateManyBranchInput = {
   namePrefix?: $Enums.NamePrefix | null
   designation?: $Enums.FacultyDesignation | null
   avatarPublicId?: string | null
+  avatarPreset?: $Enums.AvatarPreset | null
   profileCompletedAt?: Date | string | null
   authProviders?: Prisma.UserCreateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: string | null
@@ -6756,6 +7225,7 @@ export type UserUpdateWithoutBranchInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6787,6 +7257,7 @@ export type UserUpdateWithoutBranchInput = {
   deletionRequests?: Prisma.DeletionRequestUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUpdateOneWithoutUserNestedInput
 }
 
@@ -6804,6 +7275,7 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6833,6 +7305,7 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   deletionRequests?: Prisma.DeletionRequestUncheckedUpdateManyWithoutUserNestedInput
   processedDeletions?: Prisma.DeletionRequestUncheckedUpdateManyWithoutProcessedByNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutUserNestedInput
+  libraryRatings?: Prisma.LibraryRatingUncheckedUpdateManyWithoutUserNestedInput
   notificationPreference?: Prisma.NotificationPreferenceUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -6850,6 +7323,7 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   namePrefix?: Prisma.NullableEnumNamePrefixFieldUpdateOperationsInput | $Enums.NamePrefix | null
   designation?: Prisma.NullableEnumFacultyDesignationFieldUpdateOperationsInput | $Enums.FacultyDesignation | null
   avatarPublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarPreset?: Prisma.NullableEnumAvatarPresetFieldUpdateOperationsInput | $Enums.AvatarPreset | null
   profileCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   authProviders?: Prisma.UserUpdateauthProvidersInput | $Enums.AuthProvider[]
   googleSub?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6887,6 +7361,7 @@ export type UserCountOutputType = {
   deletionRequests: number
   processedDeletions: number
   pushTokens: number
+  libraryRatings: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6912,6 +7387,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   deletionRequests?: boolean | UserCountOutputTypeCountDeletionRequestsArgs
   processedDeletions?: boolean | UserCountOutputTypeCountProcessedDeletionsArgs
   pushTokens?: boolean | UserCountOutputTypeCountPushTokensArgs
+  libraryRatings?: boolean | UserCountOutputTypeCountLibraryRatingsArgs
 }
 
 /**
@@ -7078,6 +7554,13 @@ export type UserCountOutputTypeCountPushTokensArgs<ExtArgs extends runtime.Types
   where?: Prisma.PushTokenWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountLibraryRatingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LibraryRatingWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -7095,6 +7578,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   namePrefix?: boolean
   designation?: boolean
   avatarPublicId?: boolean
+  avatarPreset?: boolean
   profileCompletedAt?: boolean
   authProviders?: boolean
   googleSub?: boolean
@@ -7127,6 +7611,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
   processedDeletions?: boolean | Prisma.User$processedDeletionsArgs<ExtArgs>
   pushTokens?: boolean | Prisma.User$pushTokensArgs<ExtArgs>
+  libraryRatings?: boolean | Prisma.User$libraryRatingsArgs<ExtArgs>
   notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -7147,6 +7632,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   namePrefix?: boolean
   designation?: boolean
   avatarPublicId?: boolean
+  avatarPreset?: boolean
   profileCompletedAt?: boolean
   authProviders?: boolean
   googleSub?: boolean
@@ -7175,6 +7661,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   namePrefix?: boolean
   designation?: boolean
   avatarPublicId?: boolean
+  avatarPreset?: boolean
   profileCompletedAt?: boolean
   authProviders?: boolean
   googleSub?: boolean
@@ -7203,6 +7690,7 @@ export type UserSelectScalar = {
   namePrefix?: boolean
   designation?: boolean
   avatarPublicId?: boolean
+  avatarPreset?: boolean
   profileCompletedAt?: boolean
   authProviders?: boolean
   googleSub?: boolean
@@ -7212,7 +7700,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "fullName" | "avatarUrl" | "bio" | "role" | "verificationStatus" | "universityId" | "departmentId" | "dateOfBirth" | "gender" | "branchId" | "namePrefix" | "designation" | "avatarPublicId" | "profileCompletedAt" | "authProviders" | "googleSub" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "fullName" | "avatarUrl" | "bio" | "role" | "verificationStatus" | "universityId" | "departmentId" | "dateOfBirth" | "gender" | "branchId" | "namePrefix" | "designation" | "avatarPublicId" | "avatarPreset" | "profileCompletedAt" | "authProviders" | "googleSub" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   university?: boolean | Prisma.UniversityDefaultArgs<ExtArgs>
   department?: boolean | Prisma.User$departmentArgs<ExtArgs>
@@ -7239,6 +7727,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   deletionRequests?: boolean | Prisma.User$deletionRequestsArgs<ExtArgs>
   processedDeletions?: boolean | Prisma.User$processedDeletionsArgs<ExtArgs>
   pushTokens?: boolean | Prisma.User$pushTokensArgs<ExtArgs>
+  libraryRatings?: boolean | Prisma.User$libraryRatingsArgs<ExtArgs>
   notificationPreference?: boolean | Prisma.User$notificationPreferenceArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -7281,6 +7770,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     deletionRequests: Prisma.$DeletionRequestPayload<ExtArgs>[]
     processedDeletions: Prisma.$DeletionRequestPayload<ExtArgs>[]
     pushTokens: Prisma.$PushTokenPayload<ExtArgs>[]
+    libraryRatings: Prisma.$LibraryRatingPayload<ExtArgs>[]
     notificationPreference: Prisma.$NotificationPreferencePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -7318,6 +7808,12 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * (e.g. a Google account picture). Needed to delete the old asset on replacement.
      */
     avatarPublicId: string | null
+    /**
+     * The built-in avatar the member chose instead of a photo. Mutually exclusive with
+     * avatarUrl (CHECK users_avatar_choice_check): picking one clears the other, so there is
+     * always exactly one answer to "what is this member's picture?". Null for both = initials.
+     */
+    avatarPreset: $Enums.AvatarPreset | null
     profileCompletedAt: Date | null
     authProviders: $Enums.AuthProvider[]
     googleSub: string | null
@@ -7744,6 +8240,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   deletionRequests<T extends Prisma.User$deletionRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deletionRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   processedDeletions<T extends Prisma.User$processedDeletionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$processedDeletionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeletionRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushTokens<T extends Prisma.User$pushTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  libraryRatings<T extends Prisma.User$libraryRatingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$libraryRatingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LibraryRatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notificationPreference<T extends Prisma.User$notificationPreferenceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationPreferenceArgs<ExtArgs>>): Prisma.Prisma__NotificationPreferenceClient<runtime.Types.Result.GetResult<Prisma.$NotificationPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -7789,6 +8286,7 @@ export interface UserFieldRefs {
   readonly namePrefix: Prisma.FieldRef<"User", 'NamePrefix'>
   readonly designation: Prisma.FieldRef<"User", 'FacultyDesignation'>
   readonly avatarPublicId: Prisma.FieldRef<"User", 'String'>
+  readonly avatarPreset: Prisma.FieldRef<"User", 'AvatarPreset'>
   readonly profileCompletedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly authProviders: Prisma.FieldRef<"User", 'AuthProvider[]'>
   readonly googleSub: Prisma.FieldRef<"User", 'String'>
@@ -8760,6 +9258,30 @@ export type User$pushTokensArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.PushTokenScalarFieldEnum | Prisma.PushTokenScalarFieldEnum[]
+}
+
+/**
+ * User.libraryRatings
+ */
+export type User$libraryRatingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LibraryRating
+   */
+  select?: Prisma.LibraryRatingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LibraryRating
+   */
+  omit?: Prisma.LibraryRatingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LibraryRatingInclude<ExtArgs> | null
+  where?: Prisma.LibraryRatingWhereInput
+  orderBy?: Prisma.LibraryRatingOrderByWithRelationInput | Prisma.LibraryRatingOrderByWithRelationInput[]
+  cursor?: Prisma.LibraryRatingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LibraryRatingScalarFieldEnum | Prisma.LibraryRatingScalarFieldEnum[]
 }
 
 /**

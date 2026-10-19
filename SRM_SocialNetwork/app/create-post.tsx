@@ -50,6 +50,7 @@ import {
 } from '../lib/format';
 import { getHomeSection, sectionFromParam, setHomeSection } from '../lib/homeSection';
 import { PhotoError, pickPostPhoto, uploadPostPhoto, type PickedPhoto } from '../lib/photoUpload';
+import { toast } from '../lib/toast';
 import type {
   AnnouncementAudience,
   CreatePostInput,
@@ -674,7 +675,10 @@ export default function CreatePostScreen() {
     if (busy) return;
     const problem = validate();
     if (problem) {
+      // Post sits in the header and the banner at the foot of a long form, so the reason is
+      // also toasted - otherwise it lands off screen and the tap looks like it did nothing.
       setError(problem);
+      toast.error('Not ready to post', problem);
       return;
     }
     setError(null);
@@ -688,12 +692,6 @@ export default function CreatePostScreen() {
       setError(describeError(caught, 'Could not publish the post.'));
     }
   };
-
-  const ready =
-    !busy &&
-    (contentRequired ? content.trim().length > 0 : true) &&
-    (type !== 'IMAGE' || photo !== null) &&
-    (!titleRequired || title.trim().length > 0);
 
   const switchType = (item: PostType) => {
     // Tapping the Hackathon tile again keeps whichever of its two options is chosen.
@@ -721,7 +719,9 @@ export default function CreatePostScreen() {
         <Button
           size="sm"
           onPress={() => void submit()}
-          disabled={!ready && !busy}
+          // Tappable even when something is missing: validate() then says which thing it is,
+          // instead of leaving a greyed-out button and no explanation (18 Oct 2026).
+          disabled={busy}
           loading={busy}
           accessibilityLabel="Publish"
           className="h-9 min-w-[72px] rounded-full px-[18px]"

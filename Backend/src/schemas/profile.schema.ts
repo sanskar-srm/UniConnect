@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MINIMUM_AGE_YEARS } from "../config/legal";
-import { FacultyDesignation, Gender, NamePrefix } from "../generated/prisma/enums";
+import { AvatarPreset, FacultyDesignation, Gender, NamePrefix } from "../generated/prisma/enums";
 
 /** Bio length limit (also CHECK users_bio_check). */
 export const BIO_MAX_LENGTH = 200;
@@ -65,6 +65,15 @@ export const saveProfileSchema = z.object({
   gender: z.enum(Object.values(Gender) as [Gender, ...Gender[]]),
   /** public_id returned by Cloudinary for a photo uploaded with a ticket from this API. */
   photoPublicId: z.string().trim().min(1).max(255).optional(),
+  /**
+   * One of the two built-in avatars, for a member who does not want to upload a photo. Omit
+   * to leave the current picture alone; null clears the avatar back to initials. Sending it
+   * together with photoPublicId is rejected (profile.service.ts) - a member has one picture.
+   */
+  avatarPreset: z
+    .enum(Object.values(AvatarPreset) as [AvatarPreset, ...AvatarPreset[]])
+    .nullable()
+    .optional(),
 });
 
 export type SaveProfileBody = z.infer<typeof saveProfileSchema>;

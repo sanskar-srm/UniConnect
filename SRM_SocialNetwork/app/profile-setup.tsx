@@ -8,13 +8,33 @@ import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { FormSkeleton } from '../components/ListSkeletons';
 import { ProfileForm } from '../components/ProfileForm';
 import { useAuth } from '../context/AuthContext';
+import { listPhrase } from '../lib/formErrors';
 import { useTheme } from '../theme';
+import type { CurrentUser } from '../types';
+
+/**
+ * What the server is still waiting for on an already-registered account, in the words the form
+ * uses. It mirrors isProfileComplete (Backend/src/lib/serializers.ts), which is what sent the
+ * account here; a profile picture is deliberately not part of it (18 Oct 2026). Empty means
+ * the server wants something this build does not know about, so the text stays general.
+ */
+function missingForRole(user: CurrentUser): string[] {
+  const missing: string[] = [];
+  if (!user.department) missing.push('your department');
+  if (user.role === 'FACULTY') {
+    if (!user.namePrefix) missing.push('a prefix');
+    if (!user.designation) missing.push('your designation');
+  }
+  return missing;
+}
 
 /**
  * Registration: the step between verifying the email code and the app. The root layout
  * sends every signed-in account with an incomplete profile here - new accounts, sign-ups
  * abandoned half-way, and accounts missing something their role now requires - and on to
  * the tabs once the save lands, so this screen never navigates itself.
+ *
+ * An account sent back to finish up is told *what* is missing, not just that something is.
  */
 export default function ProfileSetupScreen() {
   const { colors } = useTheme();
@@ -28,6 +48,7 @@ export default function ProfileSetupScreen() {
     );
   }
   const finishingOnly = user.profileCompletedAt !== null;
+  const missing = finishingOnly ? missingForRole(user) : [];
 
   return (
     <SafeAreaView className="bg-background flex-1">
@@ -37,9 +58,11 @@ export default function ProfileSetupScreen() {
             {finishingOnly ? 'Finish your profile' : 'Complete registration'}
           </Text>
           <Text className="text-muted-foreground mt-0.5 text-[11.5px]" numberOfLines={2}>
-            {finishingOnly
-              ? 'Your profile is missing something it now needs. Add it to continue.'
-              : `Signed in as ${user.email}`}
+            {!finishingOnly
+              ? `Signed in as ${user.email}`
+              : missing.length > 0
+                ? `Add ${listPhrase(missing)} to continue.`
+                : 'Your profile is missing something it now needs. Add it to continue.'}
           </Text>
         </View>
         <Button

@@ -422,7 +422,8 @@ export const ModelName = {
   UserConsent: 'UserConsent',
   DeletionRequest: 'DeletionRequest',
   PushToken: 'PushToken',
-  NotificationPreference: 'NotificationPreference'
+  NotificationPreference: 'NotificationPreference',
+  LibraryRating: 'LibraryRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -438,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "postParticipant" | "joinRequest" | "pollVote" | "quizAttempt" | "notification" | "connection" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest" | "userConsent" | "deletionRequest" | "pushToken" | "notificationPreference"
+    modelProps: "university" | "department" | "branch" | "user" | "otpCode" | "refreshToken" | "post" | "postLike" | "postUprank" | "postOption" | "quizKey" | "postParticipant" | "joinRequest" | "pollVote" | "quizAttempt" | "notification" | "connection" | "comment" | "conversation" | "conversationMember" | "message" | "messageRequest" | "userConsent" | "deletionRequest" | "pushToken" | "notificationPreference" | "libraryRating"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2366,6 +2367,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LibraryRating: {
+      payload: Prisma.$LibraryRatingPayload<ExtArgs>
+      fields: Prisma.LibraryRatingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LibraryRatingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LibraryRatingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        findFirst: {
+          args: Prisma.LibraryRatingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LibraryRatingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        findMany: {
+          args: Prisma.LibraryRatingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>[]
+        }
+        create: {
+          args: Prisma.LibraryRatingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        createMany: {
+          args: Prisma.LibraryRatingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LibraryRatingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>[]
+        }
+        delete: {
+          args: Prisma.LibraryRatingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        update: {
+          args: Prisma.LibraryRatingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        deleteMany: {
+          args: Prisma.LibraryRatingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LibraryRatingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LibraryRatingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>[]
+        }
+        upsert: {
+          args: Prisma.LibraryRatingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryRatingPayload>
+        }
+        aggregate: {
+          args: Prisma.LibraryRatingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLibraryRating>
+        }
+        groupBy: {
+          args: Prisma.LibraryRatingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LibraryRatingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LibraryRatingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LibraryRatingCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2463,6 +2538,7 @@ export const UserScalarFieldEnum = {
   namePrefix: 'namePrefix',
   designation: 'designation',
   avatarPublicId: 'avatarPublicId',
+  avatarPreset: 'avatarPreset',
   profileCompletedAt: 'profileCompletedAt',
   authProviders: 'authProviders',
   googleSub: 'googleSub',
@@ -2786,6 +2862,18 @@ export const NotificationPreferenceScalarFieldEnum = {
 export type NotificationPreferenceScalarFieldEnum = (typeof NotificationPreferenceScalarFieldEnum)[keyof typeof NotificationPreferenceScalarFieldEnum]
 
 
+export const LibraryRatingScalarFieldEnum = {
+  source: 'source',
+  documentId: 'documentId',
+  userId: 'userId',
+  stars: 'stars',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LibraryRatingScalarFieldEnum = (typeof LibraryRatingScalarFieldEnum)[keyof typeof LibraryRatingScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2949,6 +3037,20 @@ export type EnumFacultyDesignationFieldRefInput<$PrismaModel> = FieldRefInputTyp
  * Reference to a field of type 'FacultyDesignation[]'
  */
 export type ListEnumFacultyDesignationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacultyDesignation[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AvatarPreset'
+ */
+export type EnumAvatarPresetFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AvatarPreset'>
+    
+
+
+/**
+ * Reference to a field of type 'AvatarPreset[]'
+ */
+export type ListEnumAvatarPresetFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AvatarPreset[]'>
     
 
 
@@ -3205,6 +3307,20 @@ export type ListEnumPushPlatformFieldRefInput<$PrismaModel> = FieldRefInputType<
 
 
 /**
+ * Reference to a field of type 'LibrarySource'
+ */
+export type EnumLibrarySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LibrarySource'>
+    
+
+
+/**
+ * Reference to a field of type 'LibrarySource[]'
+ */
+export type ListEnumLibrarySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LibrarySource[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3394,6 +3510,7 @@ export type GlobalOmitConfig = {
   deletionRequest?: Prisma.DeletionRequestOmit
   pushToken?: Prisma.PushTokenOmit
   notificationPreference?: Prisma.NotificationPreferenceOmit
+  libraryRating?: Prisma.LibraryRatingOmit
 }
 
 /* Types for Logging */

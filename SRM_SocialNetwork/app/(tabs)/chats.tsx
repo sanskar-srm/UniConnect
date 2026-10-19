@@ -88,7 +88,13 @@ const ChatRow = memo(function ChatRow({
             <Users size={18} color={colors.secondaryForeground} />
           </View>
         ) : (
-          <Avatar name={displayName(chat)} uri={chat.otherUser?.avatarUrl} size={46} role={chat.otherUser?.role} />
+          <Avatar
+            name={displayName(chat)}
+            uri={chat.otherUser?.avatarUrl}
+            preset={chat.otherUser?.avatarPreset}
+            size={46}
+            role={chat.otherUser?.role}
+          />
         )}
       </View>
 

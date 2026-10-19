@@ -198,7 +198,7 @@ export const SideDrawer: React.FC = () => {
           {/* User Preview Section */}
           {user && (
             <Card className="mt-3.5 flex-row items-center gap-3 rounded-2xl p-3">
-              <Avatar name={user.fullName} uri={user.avatarUrl} size={40} role={user.role} />
+              <Avatar name={user.fullName} uri={user.avatarUrl} preset={user.avatarPreset} size={40} role={user.role} />
               <View className="flex-1">
                 <View className="flex-row items-center">
                   <Text className="shrink text-[13.5px] font-bold" numberOfLines={1}>

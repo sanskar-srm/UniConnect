@@ -103,8 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(session.user);
     setSessionExpired(false);
     setStatus('signedIn');
-    void resetWelcomeNotification(session.user.id);
-    void showWelcomeNotification(session.user.id);
+    // Re-arm, then show - in that order. Both are unawaited, so firing them side by side let the
+    // read in showWelcomeNotification race the write in resetWelcomeNotification.
+    void resetWelcomeNotification(session.user.id).then(() => showWelcomeNotification(session.user.id));
     return session.user;
   }, []);
 

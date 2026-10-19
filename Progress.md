@@ -18,7 +18,43 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 17 October 2026 (phase 24: **a club page** at `/club/[id]`, laid out like a member's
+> Last updated: 19 October 2026 (phase 29: **the library gains departments, courses and members' own
+> uploads**. Filter Notes / PYQs by department and course as well as semester (the archive names
+> neither, so both are read out of its free text against the university's real catalogue, and what
+> cannot be read stays "Not labelled"). A member can **share a PDF**: it goes straight from the phone
+> to this project's Google Drive folder through a resumable session, and the row describing it lands
+> in **this project's own Mongo cluster** - Exclutch is still read-only. An upload is visible at once
+> **without** the tick; **another member** has to vouch for it, and the uploader cannot vouch for
+> their own. Uploading stays switched off (and the button hidden) until the three Google OAuth values
+> are set: `npm run drive:auth`. smoke:library 68/68 - see phase 29). Earlier the same day (phase 28: **UniLearn's library** - two cards at the top of UniLearn,
+> **Notes** and **PYQ's**, each opening its own screen with a **semester filter** and a **search**. The
+> documents are read out of a separate, pre-existing MongoDB database (`Exclutch`), **read-only by
+> instruction**: one module may talk to it, there is no POST route, and nothing in the API writes to it.
+> That collection has **no semester field**, so a semester is read out of each upload's own text and the
+> ones that name none are shown honestly as "Not labelled" with their own count. New
+> `EXCLUTCH_MONGODB_URI` (empty = the endpoint answers 503 and the app shows an empty state). Both cards
+> carry an animated icon. smoke:library 42/42 incl. HTTP, app 78/78 - see phase 28; **not seen on a phone
+> yet**). Later the same day (phase 28a: both shelves show their documents as **cards, two to a row,
+> with a Download button along the bottom**; and the **Supabase links are dead** - 23 of the 100
+> documents point at a Supabase project that no longer exists (NXDOMAIN), with no other copy anywhere
+> in the collection, so they now say **"File unavailable"**, cannot be tapped, and sort to the end
+> instead of filling the first screen - see phase 28a). Previously 18 October 2026 (phase 26: **the society page finished** - phase 24 built it and
+> left it showing only a name, a category, a description and some links, because that was all the
+> dashboard collected. It now carries **what's on** (a society's own events, soonest first, "On
+> now" while one is running), **when and where it meets**, and **how to reach it**. All admin-owned,
+> so next week's event reaches students with no app release; new `admin_club_events` table and
+> three columns on `admin_clubs`, created on the admin server's next restart. Events are filtered
+> twice - the server keeps the payload small, the app keeps it honest while cached. App 78/78, admin
+> smoke +24 checks (**not run**) - see phase 26 and `UniConnect_Admin/Admin_Progress.md` phase 5).
+> Earlier the same day (phase 25: **a profile picture is no longer required**, and
+> **every form warning names what is missing**. Members fed back that registration forced a photo
+> upload, so there are now **two built-in avatars** (Male / Female) beside the upload button, with
+> the initials behind both - picked by the member, never derived from their private `gender`. And
+> the "some details need attention" message that left people hunting now says which fields, on
+> this form and everywhere else that had a dead end: the greyed-out Post and Create buttons are
+> tappable and explain themselves, and the API's own rejections name their fields instead of
+> saying "Invalid request body". New column `users.avatarPreset`, migration
+> `20261018000000_avatar_preset` - **not applied yet**. App 67/67 - see phase 25). Previously 17 October 2026 (phase 24: **a club page** at `/club/[id]`, laid out like a member's
 > profile (cover, logo, name, description, links), opened by tapping a club in Home's search - which is
 > now a compact row matching the people beside it rather than the full directory card. The directory's
 > own cards open the same page, so both ways into a club land in one place. No request behind it: clubs
@@ -44,7 +80,11 @@
 > build-profile-driven `aps-environment` were missing and are now set (new `app.config.js`); the iOS
 > foreground banner already worked through `setNotificationHandler`, so **no Notifee was added**.
 > `ios/` still does not exist - `expo prebuild -p ios` cannot run on Windows, so an iOS build needs EAS
-> or a Mac, and **nothing iOS has ever run on a device** - see phase 20). Previously 16 October 2026 (phase 19: **admin-managed content in the app** - banners, promotions,
+> or a Mac, and **nothing iOS has ever run on a device** - see phase 20). Previously 18 October 2026 (phase 27: **one welcome notification, and no image on it** - sign-up showed
+> two because Home and `PushProvider` each asked for permission and each then showed the welcome; Home no
+> longer asks, and the welcome is single-flight. The image and its Android config plugin are gone - see
+> phase 27; **needs a native rebuild** for the Android manifest to drop the large-icon meta-data).
+> Previously 16 October 2026 (phase 19: **admin-managed content in the app** - banners, promotions,
 > admin announcements and a clubs directory, served by the separate admin dashboard in `UniConnect_Admin/`;
 > where each of them appears is a dashboard setting, so after this build an admin changes any of it
 > **without a rebuild or a Play Store update**. Branch `Admin-Panel-Connection`; first automated tests in
@@ -145,7 +185,7 @@ C:\Projects\AppDev\oxiq\
 
 | Area | State |
 |---|---|
-| Database schema on Supabase | **Live and verified** — 19 tables, 14 enums, 35 FKs, 18 CHECKs, 14 triggers, 66 indexes, 4 migrations |
+| Database schema on Supabase | **Live and verified** — 19 tables, 14 enums, 35 FKs, 18 CHECKs, 14 triggers, 66 indexes, 4 migrations. **Phase 25's `20261018000000_avatar_preset` is written but NOT applied** — the API reads `users.avatarPreset` and will fail against the database until it is |
 | Seed data (SRMUH + 4 departments + 8 Engineering branches) | **Live** |
 | Row Level Security | **Enabled on all 19 tables, deny-by-default, no anon/authenticated grants** |
 | Auth: email OTP signup/login | **Working end to end** — university domains only; the domain decides Student / Faculty |
@@ -166,11 +206,12 @@ C:\Projects\AppDev\oxiq\
 | Realtime (WebSocket on the API) | **Working** — verified in the web build and by the test suite |
 | Profile setup (Student / Faculty) + Edit Profile | **Working** — verified in the web build and by the test suite |
 | Faculty badge + blue avatar ring | **Working** on every identity surface, derived from `role` |
+| Profile picture | **Optional since phase 25** — upload a photo, pick one of two built-in avatars, or keep your initials. Needs migration `20261018000000_avatar_preset` applied |
 | Profile photos (Cloudinary) | **Built and tested against a local stand-in; switched OFF** until real Cloudinary credentials are supplied |
 | Mock data in the mobile app | **Fully removed** (the last piece, `SAMPLE_CHATS`, removed 22 Sep) |
 | Backend automated smoke suites | **170/170** (`npm run smoke:features`) + **37/37** (`npm run smoke`) + **102/102** (`npm run smoke:chat`) + **75/75** (`npm run smoke:profile`, uploads off; 50/50 with uploads on) |
 | Implementation report | **Not written yet** — see Next steps |
-| Working.pdf | **Updated 13 Oct 2026** - Addendum A (pages 35-41) covers phases 16b-18 |
+| Working.pdf | **Updated 19 Oct 2026** - Addendum A (p.35) covers phases 16b-18, Addendum B (p.42) phases 18c-18e, **Addendum C (p.49) phases 18f-30** |
 | UI redesign (phase 12, branch `ui-redesign`) | **Built; type-checked, Android bundle builds, signed-in screens checked in the web build (light + dark). Not yet run on a device - the branch adds native modules and needs `expo prebuild` + a rebuild first** |
 | Dark mode | **Built (phase 12)** - follows the system setting; every colour comes from `theme/tokens.ts` |
 | Admin (phase 13) | **Built** - one hardcoded admin (`Backend/src/config/admin.ts`), golden identity, removes any post as a "Deleted by Admin" tombstone. API verified (`smoke:admin-chat` 21/21); the admin path itself not yet exercised by signing in as the admin |
@@ -184,7 +225,9 @@ C:\Projects\AppDev\oxiq\
 | Account deletion requests (phase 17) | **Built** - in-app flow + admin API (`/admin/deletion-requests`). Erasure itself is **manual** (no hard delete by design). `smoke:privacy` 67/67 |
 | Push notifications (phase 17) | **Built, not yet on a device** - needs a rebuild + FCM / APNs credentials in EAS. Server side verified against a push stand-in. `pushLimiter` split into `pushTokenLimiter` (20/hr) + `preferencesLimiter` (30/hr) to fix 429 on `/push-tokens` (phase 18c). |
 | Minimum age (phase 17) | **18** (was 15), client + server; decision to confirm |
-| Club page (phase 24) | **Built, not seen on screen** - `/club/[id]`, modelled on the profile screen, reached from a search result row or the directory card; served from admin content already in memory, with an honest "no longer listed" for an id the dashboard has removed. Web bundle emits the route |
+| UniLearn library (phases 28-30) | **Built; seen on an Android emulator through phase 29** - Notes and PYQ shelves over two Mongo sources (the read-only Exclutch archive and members' own uploads), semester / department / course filters, upload to Google Drive. Phase 30 added the document sheet: details, 1-5 star ratings (`library_ratings` in Postgres), Download and Share. `smoke:library-rating` 14/14; **the sheet and a real shared link not yet seen on a device** |
+| Shared document links (phase 30) | **Built, not yet exercised end to end** - `<PUBLIC_BASE_URL>/l/<source>/<id>` opens the document's sheet in the app. Needs `PUBLIC_BASE_URL` set on Railway; `ANDROID_CERT_FINGERPRINTS` + `IOS_APP_ID` additionally make the link skip the browser. Unset, Share falls back to a `uniconnect://` link |
+| Society page (phases 24, 26) | **Built, not seen on screen** - `/club/[id]`, modelled on the profile screen, reached from a search result row or the directory card; served from admin content already in memory, with an honest "no longer listed" for an id the dashboard has removed. Since phase 26 it also carries the society's upcoming events, when and where it meets, and a contact. Web bundle emits the route |
 | Clubs in Home search (phase 23) | **Built and tested, not seen on screen** - Home's bar now matches clubs as well as people, ranked name-first and capped at 3, from admin content already in memory. `clubSearch.test.ts` 17/17; verified against the live `Theia` club; web bundle builds (3,656 modules) |
 | Notices (phase 22) | **Built and tested, not seen in a feed** - pinned above banners, undismissable, text and/or image, per-notice UniLife / UniLearn choice. New `admin_notices` table, `/public/notices/active`, a Notices page in the dashboard. `notices.test.ts` 10/10; admin smoke covers the CRUD end to end |
 | Scheduled push notifications (phase 22) | **Built and tested, never fired** - durable rows plus a once-a-minute worker claiming them `FOR UPDATE SKIP LOCKED`; audience resolved at send time; a row more than 2 h late fails rather than arriving at 3am. `scheduler.test.ts` 9/9; smoke covers create / cancel / delete. **No scheduled push has actually been delivered yet** |
@@ -2023,6 +2066,9 @@ packages were added, so neither a dev client built earlier nor an OTA update car
 - **Registration simplified** (same file): one effect registers whenever a user is ready **and** permission is
   `granted` - sign-in, account switch, or permission just granted (dialog or system settings). Still zero requests
   when nothing changed (`syncPushRegistration`'s cache, phase 18d). Foregrounding only re-reads the permission.
+> **Superseded by phase 27 (18 October 2026):** the welcome notification no longer carries an image, and
+> the Android config plugin below was deleted. The permission prompt described here is now the *only* one.
+
 - **Welcome notification** (`lib/push.ts` `showWelcomeNotification()`, called from `AuthContext`'s
   `adoptSession`, i.e. after OTP sign-in / sign-up and Google sign-in). A **local** notification - no server call:
   title "Welcome to UniConnect", a short body, `data.kind = 'welcome'` (tap just opens the app), Android channel
@@ -2059,9 +2105,10 @@ packages were added, so neither a dev client built earlier nor an OTA update car
 
 #### Owner steps
 
-1. Replace `SRM_SocialNetwork/assets/images/welcome-notification.png` with the final image (same name, PNG).
+1. ~~Replace `assets/images/welcome-notification.png` with the final image.~~ Dropped in phase 27: the
+   notification is text only and that file no longer exists.
 2. Rebuild (`npx expo prebuild --clean` then `npx expo run:android`, or `npx eas build -p android --profile
-   preview`) and install. Fresh install -> dialog on open -> sign in -> "Welcome to UniConnect" with the image ->
+   preview`) and install. Fresh install -> dialog on open -> sign in -> "Welcome to UniConnect" (no image) ->
    exactly one `PUT /users/me/push-tokens`.
 
 ### Phase 18f - Activity kept 7 days, one splash, shorter legal texts, less guiding text (15 October 2026)
@@ -2270,7 +2317,7 @@ Recommended but **not** done, because each needs a decision or an Apple approval
   app next opens. Exact counts would need a per-recipient unread query on every send - the phase 17
   decision stands.
 - **Rich media on server pushes** (an image in a remote notification) would need a Notification Service
-  Extension target. Only the local welcome notification has an image.
+  Extension target. Since phase 27 no notification in the app carries an image.
 
 #### Why there is still no `ios/`
 
@@ -2323,8 +2370,8 @@ What stood in for it: `npx expo config --type introspect`, which runs the same I
 
 #### Test plan (iOS, physical iPhone)
 
-1. Fresh install -> open -> the system permission dialog appears -> **Allow** -> sign in -> the
-   **"Welcome to UniConnect"** local notification with its image -> exactly **one**
+1. Fresh install -> open -> the system permission dialog appears -> **Allow** -> sign in -> exactly **one**
+   **"Welcome to UniConnect"** local notification, text only (phase 27) -> exactly **one**
    `PUT /api/v1/users/me/push-tokens` in the Railway logs (`platform: "IOS"`), and a `push_tokens` row.
 2. Reopen, background and foreground the app, visit Settings -> Notifications: **no further** `PUT`.
 3. Prove delivery: `POST /api/v1/users/me/push/test` with that account's access token (or Expo's push tool
@@ -2764,6 +2811,579 @@ Not committed. New: `app/club/[id].tsx`, `components/ClubLogo.tsx`,
 `components/ClubResultRow.tsx`. Changed: `components/ClubCard.tsx`,
 `components/ClubSearchResults.tsx`, `app/_layout.tsx`.
 
+### Phase 25 - A picture is optional, and every warning says what is missing (18 October 2026)
+
+On top of phase 24, branch `Admin_implementation-fixes`. Two pieces of member feedback, both
+about the same thing: the app knew what it wanted and would not say so.
+
+1. Registration **demanded a profile photo**. Members who had none to hand could not get in.
+2. "Some details need attention" did not say *which* details, and on three screens the submit
+   button was simply greyed out with no explanation at all.
+
+This also closes the long-standing open question at Next steps item 4, "Decide on the
+registration photo" (open since phase 9).
+
+#### 1. The picture
+
+A member now has exactly one picture, and it is never required:
+
+```
+  a photo they uploaded   ->  avatarUrl
+  a built-in avatar       ->  avatarPreset = MALE | FEMALE
+  neither                 ->  their initials, as before
+```
+
+- **New enum `AvatarPreset` and column `users.avatarPreset`**, with
+  `CHECK users_avatar_choice_check` so a row can never hold both a photo and an avatar. The API
+  clears the other side on every write; the CHECK makes it a rule regardless of caller, per the
+  project's own convention.
+- **`avatarPreset` is NOT derived from `users.gender`.** Gender is private - `serializeUser`
+  only, by design since phase 9 - and the picture is on every post, comment, chat row and search
+  result. Deriving one from the other would have published a field the app promises to keep to
+  the account itself. The member picks the avatar; the two choices simply happen to be named
+  Male and Female, which is what was asked for.
+- **`isProfileComplete` no longer looks at the picture at all** (`src/lib/serializers.ts`), and
+  `saveProfile` no longer throws "Add a profile photo". The comment there says not to add it
+  back.
+- **`components/AvatarArt.tsx` (new)** - the two avatars are **drawn in SVG**, not shipped as
+  bitmaps: they stay sharp from 24 px (a mutuals row) to 96 px (the registration form), and they
+  follow the theme. Identical figures differing only in the hair, in theme colours - no
+  blue-for-boys, pink-for-girls. The figure is `brand`; the hair is `subtleForeground`, chosen
+  over `primary` because `primary` inverts to near-white in dark mode and read as white hair.
+- **`components/Avatar.tsx`** gains a `preset` prop and falls back photo -> avatar -> initials.
+  All ~20 call sites pass it, including the chat screen's `Row` projection - otherwise a chosen
+  avatar would have appeared on some surfaces and not others.
+- **The registration card** now offers Male, Female and Upload side by side, with "Use my
+  initials instead" under them. Tapping the avatar already chosen clears it.
+
+#### 2. Saying what is missing
+
+| Where | Before | Now |
+|---|---|---|
+| `ProfileForm` | "Some details need attention." | One problem: `Gender: Choose an option`. Several: `3 details need your attention: Name, Department and Gender.` Each field keeps its own inline message |
+| `ProfileForm`, when the **server** refuses | The raw API sentence | `details: [{field, message}]` is mapped onto the matching fields, so a server-side refusal highlights fields exactly like the form's own checks |
+| `app/profile-setup.tsx` header | "Your profile is missing something it now needs." | "Add your department and your designation to continue." |
+| `app/create-group.tsx` | **Create greyed out**, no reason given | Tappable; says `Still needed: a group name and 2 more people.` |
+| `app/create-post.tsx` | **Post greyed out**, no reason given | Tappable; `validate()` already had precise messages, so they are shown - and toasted, because the button is in the header while the banner is at the foot of a long form |
+| `components/GoogleSignInButton.tsx` | Disabled until the consent box is ticked, silently | Tappable; says to tick the box |
+| **Every** rejected request body (API) | `Invalid request body` | `fullName: Enter your full name; gender: Choose an option` - `src/middleware/validate.ts`. Affects every form in the app, not only this one |
+
+`lib/formErrors.ts` (new) holds the phrasing, and `lib/profileValidation.ts` gained
+`FIELD_LABELS`, the on-screen field order, `describeIssues()` and `fieldErrorsFromApi()`.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Derive the avatar from `gender`? | **No** - the member picks it | Gender is private to the account; the picture is public. Deriving it would leak gender |
+| A third "neutral" avatar? | **No** - the initials are that | Two avatars were asked for, and the initials already fill the gap without claiming anything about anyone |
+| Photo and avatar together? | **Mutually exclusive**, enforced by a CHECK | "What is this member's picture?" must have exactly one answer |
+| Picking an avatar when a photo exists | Clears the photo and **deletes the Cloudinary asset** | Otherwise a direct URL keeps serving a photo the member thought they had replaced |
+| Bitmaps or drawn avatars? | **Drawn (SVG)** | Sharp at every size, themeable, no binary assets in the repo, nothing to download |
+| Required-ness of the picture | Gone entirely, not "required once uploads are on" | That conditional rule is precisely what members hit. The comments say not to reinstate it |
+| Greyed-out submit buttons | **Made tappable** wherever a precise reason exists | A disabled button cannot explain itself; it is the same dead end in a different costume |
+| Listing fields or quoting messages | One problem quoted in full; several named by label | With one there is nothing to go looking for; with several, a list of labels is shorter than a wall of sentences and the inline errors carry the detail |
+
+#### Verification actually performed
+
+- `npx tsc --noEmit` clean in both `SRM_SocialNetwork/` and `Backend/`.
+- `npm test` **67/67** (was 49/49): 18 new in `lib/__tests__/profileValidation.test.ts`, which
+  pins down that a complete profile needs no picture, that no rule option can ask for one again,
+  the exact wording of the one-problem and several-problem warnings, and the mapping of the
+  server's field errors.
+  - The test script now loads `lib/__tests__/resolve-ts.mjs`, a 12-line `--import` hook that
+    retries a failed relative specifier with `.ts`. Without it Node's ESM resolver cannot load
+    any app module that imports another one, which is why every testable module had been written
+    import-free until now. **App source is unchanged by this** - nothing in the bundle knows the
+    hook exists, and Metro never sees it.
+- `npx expo lint`: 29 errors, every one pre-existing (`Date.now` in render, setState in effects,
+  Reanimated immutability) and none on a line this phase added.
+- **The two avatars were rendered and looked at**, at 96/56/44/38/28/24 px in light and dark,
+  across three shape variants and three hair colours before the final pair was chosen. The first
+  attempt read as a hood, and in dark mode as white hair; both were fixed.
+- **Not verified:** anything against the database or on a device. The migration has not been
+  applied, so no sign-in, no save and no smoke suite has been run against this.
+
+#### Owner steps, in order
+
+1. **Apply the migration** - nothing works until it is. Per `Backend/DATABASE.md`:
+   `npm run db:apply prisma/migrations/20261018000000_avatar_preset/migration.sql`, then
+   `npm run db:record`, then `npm run prisma:generate`. Rollback is `rollback.sql` in the same
+   folder. Railway's pre-deploy `prisma migrate deploy` picks it up on the next deploy; **deploy
+   the API before shipping an app build**, because the app reads `avatarPreset`.
+2. `npm run smoke:profile` - it now asserts the opposite of what it used to: setup without a
+   photo succeeds with uploads on, an avatar can replace a photo, the old asset is deleted, and a
+   photo plus an avatar in one body is refused.
+3. On a device or the web build: register a fresh account **without touching the picture** and
+   confirm it lets you through; then pick each avatar and check it appears on your profile, on a
+   post, in a comment, in the chat list and in search. Then upload a photo and confirm the avatar
+   is dropped.
+4. Submit the registration form empty and read the warning; do the same on New group and on a new
+   post.
+5. Decide whether two avatars are enough, and whether anything else should offer them.
+
+#### Commit
+
+Not committed. New: `SRM_SocialNetwork/components/AvatarArt.tsx`,
+`SRM_SocialNetwork/lib/formErrors.ts`,
+`SRM_SocialNetwork/lib/__tests__/profileValidation.test.ts`,
+`SRM_SocialNetwork/lib/__tests__/resolve-ts.mjs`,
+`Backend/prisma/migrations/20261018000000_avatar_preset/` (migration + rollback).
+Changed, backend: `prisma/schema.prisma`, `src/lib/serializers.ts`,
+`src/schemas/profile.schema.ts`, `src/services/profile.service.ts`, `src/middleware/validate.ts`,
+`scripts/profile-smoke-test.ts`. Changed, app: `components/Avatar.tsx`,
+`components/ProfileForm.tsx`, `components/GoogleSignInButton.tsx`, `lib/profileValidation.ts`,
+`types/index.ts`, `app/profile-setup.tsx`, `app/create-group.tsx`, `app/create-post.tsx`,
+`app/chat/[id].tsx`, `package.json`, plus the `<Avatar>` call sites in
+`app/(tabs)/chats.tsx`, `app/(tabs)/notifications.tsx`, `app/(tabs)/profile.tsx`,
+`app/comments.tsx`, `app/group-info/[id].tsx`, `app/join-requests/[postId].tsx`,
+`app/message-requests.tsx`, `app/settings.tsx`, `app/user/[id].tsx`,
+`components/AuthorHeader.tsx`, `components/ConnectionUI.tsx`, `components/PostBlocks.tsx`,
+`components/SideDrawer.tsx`, `components/UserResultRow.tsx`. Changed, admin (untracked):
+`UniConnect_Admin/server/routes/users.routes.ts` - "clear the picture" now clears the built-in
+avatar too.
+
+### Phase 26 - The society page finished: what's on, when it meets, how to reach it (18 October 2026)
+
+On top of phase 25, branch `Admin_implementation-fixes`. Phase 24 built the society page and
+phase 24's own follow-up left the question open: "decide whether the club page should carry
+members, events or a follow - each would need new admin fields first." Decided: **events, plus
+where it meets and how to reach it.** A follow and a members list were both turned down, for the
+reasons in the table below.
+
+The page previously showed every field the dashboard collected - a name, a category, a
+description and some links - which is why it read as a stub. Nothing said what the society
+actually *does*. The new fields are admin-owned like the rest, so next week's event reaches
+students with no app release.
+
+#### What the page has now
+
+```
+  cover · logo · name · category · description     (unchanged, phase 24)
+  What's on        -> upcoming events, soonest first, "On now" while one is running
+  When and where   -> "Thursdays, 6pm" · "Block C, Room 204"
+  Links            -> unchanged
+  Get in touch     -> the society's address, opening a mail composer
+```
+
+Every block renders only when the dashboard has filled it, so a society with nothing but a name
+looks the same as it did rather than showing four empty headings.
+
+#### The admin side
+
+Covered in full in `UniConnect_Admin/Admin_Progress.md` phase 5. In short: three columns on
+`admin_clubs` (`meets_at`, `meets_where`, `contact_email`), a new `admin_club_events` table with
+`ON DELETE CASCADE` from its society, CRUD under `/api/clubs/:id/events`, an Events dialog in
+the dashboard, and `/public/clubs` carrying the new fields plus **only the events that have not
+finished**, five per society at most.
+
+#### The app side
+
+- **`lib/clubEvents.ts` (new)** - `hasEnded`, `isHappeningNow`, `upcomingEvents`. The admin
+  server already filters finished events out, but **the app holds the admin payload in memory
+  and reuses it for as long as that cache lives**, so an event can end while the page is open.
+  Deciding it again here is what stops a society advertising last Tuesday. An event is over once
+  its **end** has passed, not its start - an open day is still on at four in the afternoon.
+- **`lib/adminContent.ts`** - `AdminClubEvent`, and the clubs array is now read by a real
+  `readClubs()` rather than passed through `asArray`. Each field is read rather than trusted: an
+  event with no title or an unparseable start is dropped, and an end earlier than its start
+  becomes null, because every "is it over?" test reads the end first and would otherwise think
+  the event finished before it began.
+- **`app/club/[id].tsx`** - the three new blocks, plus `Block`, `Detail` and `EventCard`.
+  `upcomingEvents` is called on every render, deliberately **not** memoised on the events array:
+  "still to come" depends on the clock, so a memo keyed on an unchanged list would keep a
+  finished event on screen.
+
+#### Design decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Events, members, or a follow? | **Events**, with meet and contact details | The two questions a student opens a society page with. A follow needs per-member state - a table in the main app's Postgres, endpoints, notifications - and is a feature in its own right, not a page |
+| Office bearers / members | **No** | The dashboard has no link between a society and real accounts, so any list would be admin-typed names. That is a directory of strings, not members |
+| A new table, or reuse `admin_announcements`? | **New table** | An announcement is platform-wide and authorless; an event belongs to one society and expires. Sharing a table would mean a column saying which kind each row is |
+| Where events are filtered | **Server and app, both** | The server keeps the payload small; the app keeps it honest while cached. Neither alone is enough |
+| "Meets" as a date column | **No - free text** | "Thursdays, 6pm, odd weeks" is the truth far more often. A date column would have forced a lie |
+| How many events per society | **5**, server-side | The app holds every society's events in memory at once; a weekly society would grow the payload without bound |
+| Past events | Listed in the dashboard, **never sent to the app** | Someone running a society needs to see what already ran; a student does not |
+| An event with no end | Over once it starts | Nothing else is known about it, and leaving it up forever is worse than dropping it a little early |
+| Contact as a phone number too | **No, email only** | A number on a public page is harder to take back, and `LEGAL_AUDIT.md`'s data inventory would need a new entry. The existing links already carry Instagram and the rest |
+
+#### Verification actually performed
+
+- `npx tsc --noEmit` clean in `SRM_SocialNetwork/`; `npm run typecheck` and
+  `tsc -p tsconfig.json --noEmit` clean in `UniConnect_Admin/` (server and client).
+- `npm test` **78/78** (was 67/67): 11 new in `lib/__tests__/clubEvents.test.ts` - an event with
+  no end is over once it starts, a running one is not, the end decides and not the start, an
+  event starting exactly now counts as happening, an unparseable date is treated as over rather
+  than shown forever, the list is upcoming-only and soonest-first, ties break stably, the limit
+  takes the soonest rather than the first given, and sorting does not mutate its input.
+- `npx expo export --platform web` bundles clean and still emits `/club/[id]`.
+- `npx expo lint`: the same 29 pre-existing errors as phase 25, none in a file this phase
+  touched.
+- **Not verified:** the page on screen, and the dashboard's Events dialog. Both need the admin
+  server restarted against the shared Postgres (it is still running pre-phase-4 code, so the new
+  tables do not exist on it yet) and a student sign-in - the same gap as phases 19 and 21-25.
+  The admin smoke suite was extended by 24 checks but, for the same reason, **has not been run**.
+
+#### Owner steps, in order
+
+1. **Restart the admin server.** `createAdminSchema()` runs at startup and is idempotent, so the
+   restart creates `admin_club_events` and the three new `admin_clubs` columns. Until then every
+   club route 500s on the missing columns.
+2. `cd UniConnect_Admin && npm run smoke` - 24 of its checks are new and none has ever run.
+3. In the dashboard: **Clubs & societies** -> edit a society, fill Meets / Where / Contact ->
+   **Events -> Add event**, a few days out, with a sign-up link.
+4. In the app: open that society from the Home search or the drawer directory and check all four
+   blocks, the countdown, and that a sign-up link and the contact address both open. Set an event
+   to start in a minute and confirm it flips to **On now**, and that one that has just ended
+   disappears without a refetch.
+5. Decide whether the next event should also show on the directory card and the Home search row -
+   the helper is shared, so each surface is about one line - and whether an event should be able
+   to notify anyone, which needs a follow first.
+
+#### Commit
+
+Not committed. New: `SRM_SocialNetwork/lib/clubEvents.ts`,
+`SRM_SocialNetwork/lib/__tests__/clubEvents.test.ts`. Changed, app:
+`app/club/[id].tsx`, `lib/adminContent.ts`. Changed, admin (untracked):
+`server/lib/bootstrap.ts`, `server/routes/clubs.routes.ts`, `server/routes/public.routes.ts`,
+`client/src/pages/Clubs.tsx`, `tests/smoke.ts`, `Admin_Progress.md`.
+
+### Phase 27 - One welcome notification, with no image (18 October 2026)
+
+Sign-up delivered **two** "Welcome to UniConnect" notifications. Two places asked for notification
+permission, and each showed the welcome after a grant:
+
+- `context/PushContext.tsx` - `PushProvider`'s "ask once when the app opens" effect (phase 18e), which
+  owns the prompt.
+- `app/(tabs)/index.tsx` - a second effect on the Home screen that asked again.
+
+Both scheduled their `enable()` behind a 100 ms timer, so on the first Home render after sign-up they
+fired in the same tick. `requestPushPermission()` is single-flight, so both got one system dialog and
+both saw `granted` - and both then called `showWelcomeNotification()`. The `welcomeNotificationShown`
+preference could not stop the second: the flag was read, and the in-flight guard claimed, only *after*
+two `await`s, so both calls passed the check before either wrote. Two notifications.
+
+Fixed in two places, either of which alone would have done it - the pair makes a third call site safe:
+
+- **Home no longer asks.** The effect and the `usePush` import are gone from `app/(tabs)/index.tsx`;
+  `PushProvider` is the single owner of the prompt, as phase 18e intended.
+- **`showWelcomeNotification()` is genuinely single-flight** (`lib/push.ts`): `welcomeNotificationInFlight`
+  is now claimed **synchronously, before the first `await`**, and released in `finally`.
+- **`AuthContext.adoptSession` sequences its two calls.** `resetWelcomeNotification` and
+  `showWelcomeNotification` were both fired unawaited, so the read in one raced the write in the other;
+  the show is now chained off the reset.
+
+**The image is removed.** The welcome notification is text only, on both platforms:
+
+- `lib/push.ts`: `welcomeAttachment()` (the iOS attachment, copied to the cache) and the `attachments`
+  field are deleted, with the `expo-asset` and `expo-file-system` imports they needed. Both packages stay
+  in `package.json` - they are Expo dependencies regardless, and nothing else imports them.
+- `assets/images/welcome-notification.png` - deleted.
+- `plugins/withNotificationLargeIcon.js` - deleted, and unregistered from `app.json`. It existed only to
+  put that image in `res/drawable` and set the `expo.modules.notifications.large_notification_icon`
+  meta-data for Android local notifications. `plugins/` is now empty; the small status-bar icon
+  (`assets/images/notification-icon.png`, configured on `expo-notifications`) is untouched.
+
+**`android/` regenerated.** The large-icon meta-data is baked into the manifest at prebuild, so
+`npx expo prebuild --clean --platform android` was run (18 Oct 2026). Verified afterwards:
+`expo.modules.notifications.large_notification_icon` is **gone** from
+`android/app/src/main/AndroidManifest.xml` and `res/drawable/notification_large_icon.png` no longer
+exists, while the small status-bar icon and channel meta-data
+(`expo.modules.notifications.default_notification_icon` / `_color`, Firebase's equivalents, channel
+`activity`) are intact. `android/app/google-services.json` was copied back from the project root by
+`googleServicesFile` (identical checksum) and `android/app/debug.keystore` is byte-for-byte the same
+file, so the debug SHA-1 that Google Sign-In depends on did not change. An **APK still has to be built
+and installed** for any of this to reach a phone.
+
+Prebuild repeats one pre-existing, unrelated warning: *"userInterfaceStyle: Install expo-system-ui in
+your project to enable this feature"* - `app.json` sets `"userInterfaceStyle": "automatic"` but
+`expo-system-ui` is not a dependency. Unchanged by this phase; left alone.
+
+**Verified:** `npx tsc --noEmit` clean, `npm test` 78/78 pass, and `npx eslint` on the three touched files
+reports the same single pre-existing `set-state-in-effect` error as before the change (an unrelated effect
+in `app/(tabs)/index.tsx`). **Not verified on a device** - the two-notification bug and its fix were read
+from the code; a fresh install on a phone should now show exactly one, with no picture.
+
+### Phase 28 - UniLearn's library: Notes and PYQs from the Exclutch database (19 October 2026)
+
+UniLearn opens on two cards - **Notes** and **PYQ's** - above the department chips. Each opens its own
+screen (`/library/notes`, `/library/pyq`) where the documents can be filtered **by semester** and
+**searched**. Both cards carry a moving icon.
+
+**Where the documents come from.** A separate, pre-existing MongoDB database (`Exclutch`, collection
+`notes`, 100 documents at the time of writing) that belongs to another project. The owner's instruction
+was explicit: **read only, never write**. That rule is enforced in three places and should stay that way:
+
+- `Backend/src/db/mongo.ts` - the only module in the API that talks to Mongo. Lazy connection (the first
+  library request opens it, so a missing or unreachable Mongo never blocks startup), `retryWrites: false`,
+  `readPreference: "secondaryPreferred"`, 8-second server selection so a mobile screen fails fast rather
+  than hanging, closed on shutdown.
+- `Backend/src/services/library.service.ts` - reads through `libraryCollection()` and calls nothing but
+  `find`.
+- `Backend/src/routes/library.routes.ts` - `GET /library` and nothing else. There is deliberately no POST:
+  the app cannot add to that collection and must not look as though it could.
+
+Credentials live in `EXCLUTCH_MONGODB_URI` (`.env`, not committed; `.env.example` documents it). Leave it
+empty and the endpoint answers 503 and the app shows its honest empty state - no mock data, as always.
+
+**Two things about that data shaped the design, and both are visible in the UI:**
+
+1. **There is no semester field.** The collection has `title`, `content`, `subject`, `branch` and
+   `college`, and nothing that names a semester. So a document's semester is read out of its text where
+   the uploader wrote one ("PYQ Semester 3", "SEM 1 AND 2", "Sem-4.", "3rd semester", "semester 3-4" -
+   ranges and pairs included, anything outside 1-8 dropped because it is a year, not a semester). About a
+   third say one. The rest are **"Not labelled"** - its own chip, with its own count - and each card says
+   "Semester not labelled" rather than being filed under a semester it may not belong to. A real semester
+   field upstream would replace all of this; `readSemesters()` is the one function to delete that day.
+2. **`document_type` is not normalised** - "notes", "Notes", "question_paper" and "Exam" all occur. It is
+   matched case-insensitively (`notes?` -> Notes; `question_paper|exam|pyq|paper` -> PYQs), and a value
+   that names neither is left out of both lists instead of being filed under a guess.
+
+Because the semester is derived rather than stored it cannot be a Mongo filter: the kind and the search
+term are (the server does that work), and the semester filter and paging run in process over at most
+`MAX_SCAN = 600` rows, so a growing collection cannot turn one request into an unbounded read. Search is a
+case-insensitive regex over title, content, subject and branch, with the user's text **escaped** - a
+search for `.*` matches nothing, and there is a check for exactly that.
+
+**The response carries counts.** `counts.total`, `counts.unlabelled` and `counts.bySemester` describe the
+current kind and search *before* the semester filter, which is what the chips show ("All 62", "Sem 3 3",
+"Not labelled 52"). An empty semester is visible and dimmed before it is tapped, instead of being
+discovered by tapping it.
+
+**App side.** `hooks/useLibrary.ts` (infinite query, 5-minute `staleTime` - study material changes by the
+week, not the minute), `api.listLibrary()`, `queryKeys.libraryDocuments(kind, semester, q)` so each filter
+keeps its own cached pages, types in `types/index.ts`, `components/LibraryShelfCards.tsx` (the two cards),
+`components/AnimatedLibraryIcon.tsx` and the screen `app/library/[kind].tsx`. Search is debounced 350 ms,
+so typing a subject is one request rather than ten. A tap opens the document's Drive preview or its stored
+file URL; where the download link differs from the preview link a Download chip appears beside it.
+
+**The animated icons** are one shared value each, driven on the UI thread, opacity and transform only -
+nothing that could stutter the feed scrolling behind them. Notes: two sheets leaf out and back. PYQs: the
+sheets only breathe and a question-mark badge taps up and settles. The two start half a beat apart, and
+with **reduce motion** on neither moves.
+
+**Two web-build bugs found and fixed while verifying** (both would have been wrong on a phone too):
+the Download chip was a `Pressable` *inside* the card's `Pressable` (one button inside another - invalid
+HTML on web, and it swallows the inner tap), now a sibling in the card's footer row; and the horizontal
+semester-chip `ScrollView` was a flex child beside the list, so it was squeezed to a sliver - it now holds
+its own height (`flexGrow: 0, flexShrink: 0`).
+
+**Verified:** `npm run smoke:library` **42/42** - the semester derivation, the kind split, the counts, the
+filters, the search (including the escaped `.*`), paging and a malformed cursor against the live Mongo;
+then an API instance on :4310 and `GET /library` as a registered student: 401 without a token, the payload
+the app expects, counts, `semester=3`, `semester=unlabelled`, search, 400 for a missing / unknown kind and
+for semester 9, and 404 on a POST. Backend and app `tsc --noEmit` clean, app `npm test` 78/78. Walked in
+the browser on the web build against the local API: the two cards on UniLearn, the Notes screen (62
+documents, real titles from the collection), semester 3 (3 documents, all labelled Semester 3), a search
+for "java" (3 hits, counts re-stated for the search), and the PYQ's screen (38 documents). **Not seen on a
+phone yet** - no native build has run with this.
+
+#### Phase 28a - A grid of cards, and the dead Supabase links (19 October 2026)
+
+**Two to a row.** Both shelves lay their documents out as cards, two per row (`numColumns={2}`,
+a 12 px gap in both directions), with the **Download button along the bottom of each card**. Cards in
+a row stretch to the tallest, so the buttons line up. Each card is title (up to 3 lines, with the
+verified tick), two lines of description, subject • branch, the semester line, then the button; the
+body opens the document and the button downloads it. The loading placeholder is the same grid.
+
+**What the Supabase links were.** 77 of the 100 documents are on Google Drive and open. The other 23
+were uploaded through the Exclutch web app's newer path, which stored the file in a Supabase bucket
+and kept only that public URL - **no `gapis_file_id`, no second copy, and no other document in the
+collection shares their title**. That Supabase project is gone: `fmobttanewizydvdydco.supabase.co`
+does not resolve at all (NXDOMAIN against 8.8.8.8, 19 Oct 2026). So there is **no correct file to open
+for those 23** - the documents are still in the database, their files are not.
+
+Handled honestly rather than hidden:
+
+- `library.service.ts` has `RETIRED_FILE_HOSTS`, and a link on one of those hosts is not served:
+  those documents arrive with `viewUrl: null` and `downloadUrl: null`.
+- The card for one shows **"File unavailable"** in place of the Download button, has no open affordance
+  and is not tappable. The title stays listed and searchable, because the title is real.
+- They are **sorted to the end** of their shelf. Mongo orders newest first and those 23 *are* the
+  newest, so before this the first screen of Notes was six unopenable cards in a row. Anything with a
+  file now comes first, newest first within each group; the order inside each group is untouched.
+- If the files are ever restored (the project returns, or they are re-uploaded and the document gets a
+  new URL), delete the host from that one list - nothing else changes.
+
+**The cards collapsed on a phone** (reported from a device, after the web build looked right).
+The card body was `flex-1`, meaning "take the leftover height" - but a card's height comes from its
+own content, and Yoga reads `flex: 1` as a **zero basis with no automatic minimum**, so the body
+contributed nothing and each card shrank to its Download button. CSS saves this on the web
+(`min-height: auto` is the content size), which is exactly why it looked fine there. The body now
+keeps its content height and the card is `justify-between`, which is what pushes the button to the
+bottom of the taller card in a row. **A layout rule worth remembering: never put `flex-1` on the
+thing that is supposed to give a card its height.**
+
+**An odd number of results no longer breaks the grid.** A card is `flex-1`, so the last one on a
+row of its own stretched across the full width - which is what a one-result semester or a narrow
+search looked like. The data is padded with empty cells instead, which take the leftover half and
+draw nothing; checked with Sem 1 (one note) and Sem 3 (three).
+
+**Verified:** `npm run smoke:library` 42/42 again, now including "no link points at the retired
+storage", "every link that is served is absolute" and a document with no file keeping both links null.
+`tsc --noEmit` clean on both sides, app `npm test` 78/78, eslint clean on the touched files. Walked in
+the browser on the web build: the Notes grid (Drive documents with Download buttons first, the 23
+"File unavailable" ones last, "That is everything here for now" at the end) and the PYQ's grid at phone
+width. **Still not seen on a phone.**
+
+### Phase 29 - The library gains departments, courses and members' own uploads (19 October 2026)
+
+Three things, all in UniLearn's library:
+
+**1. Filter by department and course, as well as semester.** Semester stays on the chips above
+the list - it is the one people change constantly - and department / course live in a sheet behind
+the filter button, because they are set once. Every filter is applied by the server, and each
+carries its real count, including a "Not labelled" option.
+
+The archive has **no department field** either (only free text in `branch`: "B.Tech. CSE DSAI",
+"cs", "Other", ""), so `lib/academics.ts` reads that text against the university's **real**
+departments and branches - the same catalogue registration uses, read from Postgres and cached for
+ten minutes. A course matches only when every token of its short name appears ("B.Tech. CSE DSAI"
+-> CSE_DSAI; "B.Tech. CSE Others" keeps Engineering and no course), and a short alias list covers
+text that names a department and nothing else ("cs" -> Engineering). Anything else stays unlabelled
+rather than being guessed into the wrong department. An uploaded document carries what its uploader
+picked, so none of this guessing applies to it.
+
+**2. Members can upload a notes or PYQ PDF.** The file goes **straight from the phone to Google
+Drive** - the API never touches the bytes:
+
+- `POST /library/uploads/ticket` asks Drive for a **resumable upload session** (one file, short
+  lived) inside the project's folder, as the one Google account that owns it.
+- The app sends the PDF to that session with `expo-file-system`'s `File.pickFileAsync` +
+  `file.upload` (SDK 57 has both, so **no new native module** and no rebuild for the picker), with
+  a progress bar.
+- `POST /library/uploads` then says which file id it was. The server asks Drive what actually
+  arrived - right folder, a PDF, inside the size limit - shares it with "anyone with the link",
+  and only then writes the row. A file that fails those checks is deleted again, so nothing is
+  left orphaned, and a member cannot attach somebody else's Drive file id to a note.
+
+The row lives in **this project's own Mongo cluster** (`LIBRARY_MONGODB_URI`, database
+`UniConnect`, collection `library_uploads`). Exclutch is still read-only and is never written to;
+`db/mongo.ts` now holds the two connections apart, with `retryWrites: false` and a secondary read
+preference on the archive side. Uploading needs a **verified** university address, like posting.
+
+**3. Verification is by other members.** An upload is visible to everyone the moment it lands,
+**without** the tick - the uploader's own word is not evidence. Any other signed-in member can
+vouch for it with one tap, the first who does marks it verified, vouching twice changes nothing,
+and the uploader is refused by the service (403), not merely hidden from the button. The card says
+who shared it and where its tick stands. An uploader (or an admin) can take their own document
+down, which deletes the PDF from Drive as well.
+
+**Configuration.** New: `LIBRARY_MONGODB_URI`, `LIBRARY_MONGODB_DB`, `LIBRARY_UPLOADS_COLLECTION`,
+`LIBRARY_UPLOAD_MAX_BYTES` (25 MB), `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`,
+`GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`. The Mongo URI and the folder id are set;
+**the three Google OAuth values are not**, so `GET /library/meta` reports `uploadsEnabled: false`
+and the app hides the Upload button entirely rather than offering something this deployment cannot
+do. `npm run drive:auth` mints the refresh token - see the comment at the top of
+`scripts/drive-auth.mjs` for the four Google Cloud steps that come first.
+
+**Filter counts are facets.** Each filter's numbers leave that filter out and apply the others,
+so with Engineering / CSE DSAI chosen the semester chips say "All 32, Sem 3 1" rather than the
+whole shelf's 62 - which is what they did at first, and it contradicted the list right under them
+(caught on the emulator, not in a test).
+
+**Verified:** `npm run smoke:library` **68/68**, which now also covers the department mapping
+("B.Tech. CSE DSAI" -> Engineering / CSE DSAI, "cs" -> Engineering, "Other" -> unlabelled),
+department and course filtering over HTTP, a 400 for a department that is not an id, the honest 503
+when Drive is unconfigured, and the whole verify flow with two real accounts: the uploader cannot
+verify their own (403), another member can, twice changes nothing, the tick then shows, a stranger
+cannot remove it, the uploader can, and a removed upload never appears again. Backend and app
+`tsc --noEmit` clean, app `npm test` 78/78, eslint clean on the new files.
+
+**Seen running on an Android emulator** (Pixel_9a, API 36, `npx expo run:android` against the local
+API on `10.0.2.2:4000`) - the first time any of this library work has run on Android rather than in
+the web build. The grid renders properly there (phase 28a's collapse is gone), the filter sheet
+shows Department with counts (ENGG 57, Not labelled 5) and then Course (CSE CORE 17, CSE DSAI 32),
+applying Engineering / CSE DSAI narrows the list to 32 and re-counts the semester chips, and the
+Upload button is correctly absent while Drive is unconfigured. The emulator had an older build of
+`com.sanskar0810.uniconnect` installed with a different signature; it was uninstalled so the debug
+APK could go on.
+
+**Then Drive was configured and the whole thing was walked on the emulator (19 Oct 2026).** An
+OAuth client of the project's own (`uniconnect-510520`, a **Web** client) now backs the uploads;
+because its registered redirects are all remote, `drive:auth` grew a two-step mode - `--url` prints
+the authorization link, `--code` exchanges what the browser hands back - so a client that cannot
+redirect to localhost still works. The consent screen refused the first attempt (**Error 403:
+access_denied**) until the account was added under **Test users**.
+
+On the emulator, as a signed-in member: the **+** appears on both shelves once the server reports
+`uploadsEnabled`, Share notes picks a PDF with the system picker (`File.pickFileAsync`), the title
+fills itself from the file name, and sharing it put the card at the top of Notes - "Shared by you •
+not verified", no tick, counts 62 -> 63 and Sem 3 3 -> 4. **A member can now remove their own
+upload**: a bin beside Download on their own card, behind a confirm, which deletes the row and the
+PDF from Drive. Used it on the test upload; the shelf went back to 62 and the folder is empty again
+(`files this server can see in the uploads folder: 0` - and `drive.file` means it can only ever see
+what it created itself).
+
+**Still to check:** a **second** account verifying someone else's upload on a device (the rules are
+covered by smoke:library, not by hand), and whether the OAuth consent screen is in Production - a
+refresh token issued while it is in **Testing expires after seven days**, which would stop uploading
+without any code changing.
+
+### Phase 30 - A document opens in a sheet: details, star ratings, download, share (19 October 2026)
+
+Tapping a card on either shelf used to open the PDF straight away, which left nowhere to put
+anything a card has no room for. A tap now slides up **the document's own sheet** - the subject,
+the semester, who shared it, when, how many have vouched for it - with three things to do:
+**rate it 1-5**, **Download**, and **Share**. The same sheet is what a shared link opens, which is
+why the actions live in `components/LibraryDocumentSheet.tsx` and not in the shelf: it has to work
+with nothing behind it.
+
+**Ratings are rows in Postgres, not in Mongo.** Neither half of the library could hold them: the
+Exclutch archive is another project's database and read-only by instruction, and our own uploads
+cluster is a separate Mongo that an outage can take away (it was unreachable the morning this was
+built). `library_ratings` is keyed by `(source, documentId, userId)`, so both halves live in one
+table, one query rates a whole shelf, and "one rating per member per document" is a primary key
+rather than a rule the code has to remember. Rating again **replaces** your own star instead of
+adding another. 1-5 is a CHECK constraint as well as a Zod schema. You cannot rate your own
+upload, the same rule the tick follows. An average is **null until somebody rates it**, never 0 -
+"nobody has said" and "scored zero" are different things, and the sheet says the first one.
+
+New endpoints: `GET /library/documents/:source/:id` (one document, which is also what a link
+resolves to) and `PUT /library/documents/:source/:id/rating`. The listing carries each document's
+rating already, read for the **page being returned** rather than for the 600 rows scanned to build
+it, and a rating lookup that fails leaves the stars empty instead of failing the shelf.
+
+**Sharing is an https link, because WhatsApp only linkifies https.** `PUBLIC_BASE_URL` gives
+`<origin>/l/<source>/<id>`; the server serves that path itself (`routes/share.routes.ts`, outside
+the API prefix and unauthenticated) as a small page that hands straight off to
+`uniconnect://library/doc/<source>/<id>` and otherwise offers the store. The page **never looks the
+document up** - no title is readable without signing in, nothing public depends on either Mongo
+cluster, and a crawler cannot walk the library through these URLs. Helmet's CSP would have blocked
+its inline style and script, so that one response carries its own nonce-based policy rather than
+loosening the policy everywhere. With `PUBLIC_BASE_URL` unset, Share falls back to a
+`uniconnect://` link that works only for somebody who already has the app.
+
+Set **`ANDROID_CERT_FINGERPRINTS`** and **`IOS_APP_ID`** and the link skips the browser entirely:
+the server then serves `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`,
+and `app.json` already claims `https://uniconnect-production-7bc7.up.railway.app/l/*` through
+`android.intentFilters` (`autoVerify`) and `ios.associatedDomains`. Unconfigured, those two files
+are a 404 on purpose - a file claiming a link it cannot prove is worse than no file. The iOS one is
+fetched at install, so **changing it later needs a new build**; the path claim is the generous
+`/l/*` for that reason.
+
+In the app, `app/library/doc/[source]/[id].tsx` is the landing route - transparent, holding only
+the sheet, so a link slides the document up over the app. **No `Linking` listener anywhere**:
+expo-router maps the URL onto that file from the path alone (checked against the SDK 57 docs).
+What it does *not* do is survive the auth gate - `app/_layout.tsx` sent a signed-out visitor to
+Welcome and dropped where they were going - so the pending path is now remembered and resumed
+after sign-in. Closing is two steps, the sheet sliding down and only then the screen leaving;
+navigating on the tap unmounted it mid-slide.
+
+The shelf keeps the **identity** of the open card, not a copy of it: rating re-writes the cached
+page, and a snapshot taken on tap would have gone on showing the old stars. The rating mutation
+**patches** the cached shelves rather than invalidating them, so the grid does not reorder under
+the reader's thumb. A card with no file is now tappable too - the title and the ratings are still
+worth reading, and the sheet says plainly there is nothing to open.
+
+Verified: `npm run smoke:library-rating` (new, 14/14 - it needs only Exclutch and Postgres, so
+ratings stay testable while our uploads cluster is down), both `tsc --noEmit` clean, `expo lint`
+introducing no new findings, and `expo export --platform android` bundling. The share page, the
+404s and both well-known files were exercised with curl against a running server. **Not yet seen on
+a device:** the sheet itself, and a real link tapped in WhatsApp - which needs `PUBLIC_BASE_URL`
+set on Railway, and the two fingerprints for the no-browser path.
+
 ## 5. Backend file inventory
 
 `C:\Projects\AppDev\oxiq\Backend\` — ~3,078 lines excluding generated code.
@@ -2877,6 +3497,32 @@ Not committed. New: `app/club/[id].tsx`, `components/ClubLogo.tsx`,
 | `scripts/connections-smoke-test.ts` | ~560 | 153 assertions: connections, cooldown, mutuals, count cap, feed badge / filter / pin, likes, expiry sweeper incl. cancel-on-withdraw, DOB / bio, raw-SQL rules (:4400) |
 | `prisma/migrations/20261006000000_connections_expiry/` | | Connections, notification subjects, post expiry columns + trigger, bio CHECK, graduationYear drop; `rollback.sql` |
 
+**The UniLearn library (phases 28-30).** These were added after the inventory above was last
+rewritten, so they are listed together rather than slotted in:
+
+| File | Purpose |
+|---|---|
+| `src/db/mongo.ts` | The **only** module in the API that talks to either Mongo cluster: the read-only Exclutch archive and this project's uploads cluster, each connected lazily so neither can block start-up. Since phase 30 a cluster that refuses a connection is left alone for 30 s instead of being re-dialled on every request, and a client that failed to connect is closed rather than left monitoring a dead cluster |
+| `src/services/library.service.ts` | The listing: reads both sources, derives semester and department from the archive's free text, merges, sorts (files that are gone sink), facet counts, paging. One source being down no longer empties the shelf - each is awaited separately and whatever answered is served |
+| `src/services/library.types.ts` | The shapes both library services speak in, kept apart to break an import cycle |
+| `src/services/libraryUpload.service.ts` | Members' own uploads: the Drive ticket, the row that describes the PDF, verification by other members, removal (which now also forgets the ratings) |
+| `src/services/libraryRating.service.ts` | **Phase 30.** Star ratings, 1-5, one per member per document, in Postgres - see the model note below. Batched averages for a whole shelf, the viewer's own star, upsert-on-rate |
+| `src/services/drive.service.ts` | Google Drive: resumable upload sessions, `describe`, link sharing, delete. The PDF bytes never pass through the API |
+| `src/lib/academics.ts` | Reads the archive's free-text `branch` against the university's real departments and courses, cached ten minutes. Anything unreadable stays unlabelled rather than guessed |
+| `src/routes/library.routes.ts` | `GET /library`, `GET /library/meta`, the upload endpoints, and (phase 30) `GET /library/documents/:source/:id` and `PUT /library/documents/:source/:id/rating` |
+| `src/routes/share.routes.ts` | **Phase 30.** Public and unauthenticated, mounted **outside** the API prefix: `/l/:source/:id` (the link that gets pasted into chat apps, which hands off to the app's scheme), plus `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`. It never looks the document up, so nothing about the library is readable without signing in |
+| `src/schemas/library.schema.ts` | Zod for the query, the uploads, the `(source, id)` pair a link carries, and the 1-5 rating |
+| `prisma/migrations/20261019000000_library_ratings/` | `LibrarySource` enum + `library_ratings`, keyed `(source, documentId, userId)`, stars CHECKed 1-5, `ON DELETE CASCADE` to `users`; `rollback.sql` |
+| `scripts/library-smoke-test.ts` | The library end to end. Needs **both** Mongo clusters |
+| `scripts/library-rating-smoke-test.ts` | **Phase 30**, 14 assertions: ratings and the shared-link lookup. Needs only Exclutch and Postgres, so it still runs while the uploads cluster is unreachable |
+| `scripts/drive-auth.mjs` | Mints the Drive refresh token; `--url` / `--code` for OAuth clients that cannot redirect to localhost |
+
+> **Why ratings are in Postgres and not beside the documents.** Neither half of the library could
+> hold them: the Exclutch archive is another project's database and read-only by instruction, and
+> the uploads cluster is a separate Mongo that an outage can take away. One table keyed by
+> `(source, documentId)` covers both halves, lets one query rate a whole shelf, and makes "one
+> rating per member per document" a primary key rather than a convention.
+
 ---
 
 ## 6. Mobile file inventory
@@ -2950,6 +3596,18 @@ Phase 16: `ConnectionUI.tsx` (Connect button, connection note, count + mutuals, 
 `DateTimeField.tsx` (wheel date-time picker in a `Sheet`); hooks `useConnections.ts`; lib
 `pinnedPosts.ts` (pinned new posts per half), `confirm.ts` (Alert on native, `window.confirm` on web).
 
+Phases 28-30, the UniLearn library: `components/LibraryShelfCards.tsx` (the two cards at the top
+of UniLearn) and `components/AnimatedLibraryIcon.tsx`; `app/library/[kind].tsx` (one shelf, a
+two-card grid with semester chips), `app/library/upload.tsx` (Share notes),
+`components/LibraryFilterSheet.tsx` (department and course), `hooks/useLibrary.ts`,
+`lib/libraryUpload.ts` (phone -> Drive, resumable). Phase 30 adds
+**`components/LibraryDocumentSheet.tsx`** - the detail sheet a card now opens: subject, semester,
+who shared it, 1-5 stars, Download and Share - and **`app/library/doc/[source]/[id].tsx`**, the
+transparent route a shared link lands on, which shows that same sheet. There is **no `Linking`
+listener anywhere**: expo-router maps the incoming URL onto that file from its path. What it does
+not do is survive the auth gate, so `app/_layout.tsx` remembers where a signed-out visitor was
+headed and resumes it after sign-in.
+
 ### Deleted (recoverable from mobile commit `2854177`)
 
 `store/useAppStore.ts` (545 lines of mock data), `components/StoriesBar.tsx`,
@@ -2984,6 +3642,11 @@ As of 24 September 2026, after phase 10 and test cleanup: 6 users (5 students, 1
 finished setup, all on Engineering - 4 students with a branch; the faculty account will be asked
 for prefix and designation), 6 posts (all `type = POST`, `rankedAt = createdAt`), 4 departments,
 8 branches, and the new tables empty (0 likes, upranks, options, votes, attempts, notifications).
+
+As of 19 October 2026 (phase 30): `library_ratings` created by migration
+`20261019000000_library_ratings` and **empty** after `npm run db:clean-test` - the smoke suite's
+ratings went with its throwaway accounts (`ON DELETE CASCADE` on `userId`). It is the only table
+holding data *about* the library; the documents themselves are in Mongo, not Postgres.
 
 Seeded verification rules:
 
@@ -3137,6 +3800,20 @@ the test suite can point a second instance at a local stand-in; leave it unset.)
 Phase 18d: `TRUST_PROXY` unset = on when Railway's `RAILWAY_ENVIRONMENT` is present, off elsewhere.
 Phase 17: `PUSH_NOTIFICATIONS_ENABLED` (default `true`), `EXPO_ACCESS_TOKEN` (secret; only when Expo
 push "enhanced security" is on), `EXPO_PUSH_API_URL` (tests only - leave unset).
+Phases 28-29 (the library): `EXCLUTCH_MONGODB_URI`, `EXCLUTCH_MONGODB_DB`, `EXCLUTCH_NOTES_COLLECTION`
+(the read-only archive - empty URI switches the shelves off rather than failing);
+`LIBRARY_MONGODB_URI`, `LIBRARY_MONGODB_DB`, `LIBRARY_UPLOADS_COLLECTION`, `LIBRARY_UPLOAD_MAX_BYTES`
+(members' own uploads); `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`,
+`GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID` (all four or uploading is off).
+Phase 30 (shared links): `PUBLIC_BASE_URL` - this API's public origin, which is what a shared document
+link points at (`<origin>/l/<source>/<id>`). **Unset, Share still works** but emits a `uniconnect://`
+link, which chat apps do not make tappable. `APP_SCHEME` (default `uniconnect`), `ANDROID_PACKAGE` and
+`IOS_BUNDLE_ID` default to the real ones. Set `ANDROID_CERT_FINGERPRINTS` (SHA-256 of the app signing
+cert, from `eas credentials -p android`; comma-separate several) and `IOS_APP_ID`
+(`<APPLE_TEAM_ID>.<BUNDLE_ID>`) and the server serves `/.well-known/assetlinks.json` and
+`/.well-known/apple-app-site-association`, which make a shared link open the app with no browser in
+between. Left empty those two files are a deliberate 404 - a site claiming a link it cannot prove is
+worse than one claiming nothing.
 
 **SRM_SocialNetwork/.env** — all optional: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_PREFIX`,
 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`,
@@ -3214,6 +3891,10 @@ blocking users, reporting (deliberately excluded from message requests by the us
 editing/deleting individual messages (whole chats can be deleted since phase 13), typing indicators, online presence, per-message read receipts,
 renaming groups, removing other members from a group, and cancelling a sent request.
 
+**No longer required** (not the same as absent): a **profile photo at registration** - since
+phase 25 a member may upload one, pick one of two built-in avatars, or keep their initials. Do
+not reinstate the requirement; `isProfileComplete` and `validateProfile` both say so in comments.
+
 **Out of scope per the original brief** (phase 11 added hackathon teams, teammate calls and
 UniLife photo posts; the rest still stands): clubs/events, mentorship,
 resource vault, opportunity board, AI features, a moderation/admin panel (phase 13 added only the hardcoded admin's post removal),
@@ -3225,10 +3906,51 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 
 ## 12. Next steps, in priority order
 
+00000000000000. **Phase 29: finish the Google Drive setup, then upload something.** Uploading is
+   built but **off**: `GET /library/meta` reports `uploadsEnabled: false` and the app hides the button
+   until the server has Drive credentials. In the Google Cloud project that owns the uploads folder:
+   enable the **Google Drive API**, add yourself as a **Test user** on the OAuth consent screen, create
+   an OAuth client of type **Desktop app**, put its id and secret in `Backend/.env`, then
+   `cd Backend && npm run drive:auth` - **all of this is done** (19 Oct 2026) and an upload has been
+   walked end to end on the emulator. What is left: (a) **publish the OAuth consent screen** (Testing ->
+   Production) or the refresh token dies after seven days and uploading stops; `drive.file` is not a
+   sensitive scope, so no Google verification is needed. (b) Have a **second** account verify someone
+   else's upload on a device. (c) Set `LIBRARY_MONGODB_URI`, the four `GOOGLE_DRIVE_*` values and
+   `EXCLUTCH_MONGODB_URI` on Railway before an app build with phase 29 ships. (d) The Mongo password and
+   the OAuth client secret were pasted in chat - rotate both before this is public.
+
+0000000000000. **Phase 28: the library on a phone, and the API deployed.** (a) Set
+   `EXCLUTCH_MONGODB_URI` on Railway (and `EXCLUTCH_MONGODB_DB` / `EXCLUTCH_NOTES_COLLECTION` if they ever
+   differ) and deploy **before** an app build with phase 28 ships - without it the two screens show
+   "not configured". (b) Open both screens on a device: the cards' animation (and with reduce motion on),
+   a semester chip, a search, and a tap that opens a Drive document and a Supabase-hosted one. (c) Decide
+   whether the derived semester is good enough: 52 of 62 notes name none, so "Not labelled" is the biggest
+   shelf. (e) **Decide what happens to the 23 documents whose files are gone** (phase 28a): the Supabase
+   project behind them no longer exists, so the only real fixes are upstream - re-upload the files and
+   update those documents' `url`, or accept that the titles stay listed as "File unavailable". The honest fixes are upstream (a semester field on the collection) or a mapping the dashboard
+   owns - not more guessing in `readSemesters()`. (d) Decide whether the library deserves a search over
+   both shelves at once, and whether it should also be reachable from the drawer.
+
+000000000000. **Phase 26: restart the admin server, then look at a society.** The new
+   `admin_club_events` table and the three new `admin_clubs` columns are created at startup
+   (`createAdminSchema()`, idempotent), so until the restart every club route 500s on the missing
+   columns. Then `cd UniConnect_Admin && npm run smoke` (24 new checks, never run), add an event
+   to a society in the dashboard, and open that society in the app: What's on, When and where,
+   Links, Get in touch. See phase 26.
+
+00000000000. **Phase 25: apply the migration.** `20261018000000_avatar_preset` is written but
+   **not applied**, and the API now reads `users.avatarPreset` - so every user read fails against
+   the database until it is. Per `Backend/DATABASE.md`:
+   `npm run db:apply prisma/migrations/20261018000000_avatar_preset/migration.sql`,
+   `npm run db:record`, `npm run prisma:generate`. Then `npm run smoke:profile` (it asserts the
+   new rules), then walk registration on a device: no picture at all, each avatar, then a photo
+   replacing an avatar. Deploy the API **before** an app build ships. See phase 25.
+
 0000000000. **Phase 24 follow-up.** Search a club on Home, tap it, and check the page - cover, logo,
    description and each link. Open the same club from the drawer directory and confirm it lands on the
-   same page, and that a link chip there still opens the link rather than the page. Then decide whether
-   the club page should carry members, events or a "follow" - each would need new admin fields first.
+   same page, and that a link chip there still opens the link rather than the page. (The "members,
+   events or a follow" question this item used to end on was **answered in phase 26**: events, plus
+   meet and contact details. A follow and a members list were both turned down - see phase 26.)
 
 000000000. **Phase 23 follow-up.** Type a club name into the Home search bar and check the card appears
    above a "People" heading, and that the chat "+" still searches people only. Then decide whether clubs
@@ -3339,9 +4061,9 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    Android phone and an iPhone: sign-in, verify, both registration forms, the composer (poll/quiz
    options near the bottom), comments, chat, and the message-request composer on a profile.
 
-4. **Decide on the registration photo.** With Cloudinary configured, registration requires a
-   photo (existing phase-9 rule). If the Student/Faculty forms should be exactly the listed fields,
-   drop the photo requirement in `isProfileComplete` and `saveProfile`.
+4. ~~Decide on the registration photo~~ - decided in **phase 25** (18 Oct 2026) after member
+   feedback: the requirement is gone from `isProfileComplete` and `saveProfile`, and two built-in
+   avatars sit beside the upload button with the initials behind both.
 
 5. ~~Push notifications~~ - built in phase 17 (Android device test pending, see 00000 (d); iOS
    config done in phase 20, never built or run, see 000000).

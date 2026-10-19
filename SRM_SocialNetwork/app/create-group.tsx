@@ -13,6 +13,7 @@ import { SearchBar } from '../components/SearchBar';
 import { UserSearchResults } from '../components/UserSearchResults';
 import { useAddGroupMembers, useConversation, useCreateGroup } from '../hooks/useChat';
 import { ApiError } from '../lib/api';
+import { missingMessage } from '../lib/formErrors';
 import { firstName } from '../lib/format';
 import type { UserCard } from '../types';
 import { useTheme } from '../theme';
@@ -23,6 +24,9 @@ const MAX_GROUP_MEMBERS = 50;
 /**
  * New group: name it, pick people, create. With a `conversationId` param the same picker
  * adds people to an existing group instead (owner only - the server enforces that).
+ *
+ * Create stays tappable while something is missing and says what it is (18 Oct 2026): a
+ * greyed-out button with no explanation was the same dead end members hit on registration.
  */
 export default function CreateGroupScreen() {
   const { colors } = useTheme();
@@ -57,12 +61,26 @@ export default function CreateGroupScreen() {
   };
 
   const pending = createGroup.isPending || addMembers.isPending;
-  const canSubmit = addMode
-    ? selected.size > 0 && !pending
-    : name.trim().length > 0 && selected.size >= MIN_OTHER_MEMBERS && !pending;
+
+  /** What the member still has to do, in the order the screen asks for it. */
+  const missing = useMemo(() => {
+    const todo: string[] = [];
+    if (addMode) {
+      if (selected.size === 0) return ['at least one person to add'];
+      return todo;
+    }
+    if (!name.trim()) todo.push('a group name');
+    const short = MIN_OTHER_MEMBERS - selected.size;
+    if (short > 0) todo.push(`${short} more ${short === 1 ? 'person' : 'people'}`);
+    return todo;
+  }, [addMode, name, selected.size]);
 
   const submit = () => {
-    if (!canSubmit) return;
+    if (pending) return;
+    if (missing.length > 0) {
+      setError(missingMessage(missing));
+      return;
+    }
     setError(null);
     const ids = [...selected.keys()];
     const onError = (caught: Error) =>
@@ -96,7 +114,7 @@ export default function CreateGroupScreen() {
           <Button
             size="sm"
             onPress={submit}
-            disabled={!canSubmit && !pending}
+            disabled={pending}
             loading={pending}
             accessibilityLabel={addMode ? 'Add selected people' : 'Create group'}
             className="h-9 min-w-16 rounded-full px-3.5"
@@ -114,7 +132,10 @@ export default function CreateGroupScreen() {
               placeholder="Group name"
               placeholderTextColor={colors.mutedForeground}
               value={name}
-              onChangeText={setName}
+              onChangeText={(text) => {
+                setName(text);
+                setError(null);
+              }}
               maxLength={80}
             />
           )}

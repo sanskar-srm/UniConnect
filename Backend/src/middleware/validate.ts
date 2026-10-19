@@ -8,11 +8,34 @@ export interface ValidationSchemas {
   params?: ZodType;
 }
 
-function formatIssues(error: { issues: { path: PropertyKey[]; message: string }[] }) {
+interface Issue {
+  field: string;
+  message: string;
+}
+
+function formatIssues(error: { issues: { path: PropertyKey[]; message: string }[] }): Issue[] {
   return error.issues.map((issue) => ({
     field: issue.path.join(".") || "(root)",
     message: issue.message,
   }));
+}
+
+/** How many fields a message names before it just says how many more there are. */
+const MAX_NAMED_FIELDS = 4;
+
+/**
+ * A rejected body is almost always someone's form, so the message names the fields rather
+ * than saying "Invalid request body" and leaving them to guess (18 Oct 2026 - members got
+ * stuck on registration for exactly this reason). `details` still carries the per-field
+ * messages, which is what the app maps onto its own labels; this is the fallback text for
+ * anything that only shows `message`. A bad query or path is never a form, so it is left alone.
+ */
+function describeIssues(key: "body" | "query" | "params", issues: Issue[]): string {
+  if (key !== "body" || issues.length === 0) return `Invalid request ${key}`;
+
+  const named = issues.slice(0, MAX_NAMED_FIELDS).map((issue) => `${issue.field}: ${issue.message}`);
+  const rest = issues.length - named.length;
+  return rest > 0 ? `${named.join("; ")}; and ${rest} more` : named.join("; ");
 }
 
 /**
@@ -29,7 +52,8 @@ export function validate(schemas: ValidationSchemas) {
 
       const result = schema.safeParse(req[key]);
       if (!result.success) {
-        next(ApiError.badRequest(`Invalid request ${key}`, formatIssues(result.error)));
+        const issues = formatIssues(result.error);
+        next(ApiError.badRequest(describeIssues(key, issues), issues));
         return;
       }
       req.validated[key] = result.data;

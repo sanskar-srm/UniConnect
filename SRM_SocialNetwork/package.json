@@ -73,7 +73,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test lib/__tests__/*.test.ts"
+    "test": "node --experimental-strip-types --import ./lib/__tests__/resolve-ts.mjs --test lib/__tests__/*.test.ts"
   },
   "private": true
 }

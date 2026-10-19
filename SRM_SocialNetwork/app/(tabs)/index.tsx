@@ -22,7 +22,6 @@ import { SectionSwitcher, useSectionMeta } from '../../components/SectionSwitche
 import { UserSearchResults } from '../../components/UserSearchResults';
 import { useAuth } from '../../context/AuthContext';
 import { useDrawer } from '../../context/DrawerContext';
-import { usePush } from '../../context/PushContext';
 import { useNavbarScroll } from '../../context/ScrollContext';
 import { useCategories, usePostTypes } from '../../hooks/useMeta';
 import { isVerified, verificationLabel } from '../../lib/format';
@@ -79,20 +78,9 @@ export default function HomeScreen() {
   const searching = peopleQuery.trim().length > 0;
   const canPost = user ? isVerified(user.verificationStatus) : false;
 
-  const { permission, enable } = usePush();
-  const askedNotificationRef = useRef(false);
-
-  // Ask for notification permission when the user sees the Home Screen if not already granted.
-  useEffect(() => {
-    if (askedNotificationRef.current) return;
-    if (permission !== 'granted' && permission !== 'blocked' && permission !== 'unsupported') {
-      askedNotificationRef.current = true;
-      const timer = setTimeout(() => {
-        void enable();
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [permission, enable]);
+  // Notification permission is asked by PushProvider (context/PushContext.tsx), which owns the
+  // "ask once when the app opens" prompt. Home used to ask as well, and the two prompts each
+  // showed a welcome notification, so sign-up produced two.
 
   // URL -> state. A section in the URL wins; otherwise the remembered one (default UniLife).
   const urlSection = sectionFromParam(params.section);

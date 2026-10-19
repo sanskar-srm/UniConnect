@@ -76,7 +76,8 @@ export const ModelName = {
   UserConsent: 'UserConsent',
   DeletionRequest: 'DeletionRequest',
   PushToken: 'PushToken',
-  NotificationPreference: 'NotificationPreference'
+  NotificationPreference: 'NotificationPreference',
+  LibraryRating: 'LibraryRating'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -153,6 +154,7 @@ export const UserScalarFieldEnum = {
   namePrefix: 'namePrefix',
   designation: 'designation',
   avatarPublicId: 'avatarPublicId',
+  avatarPreset: 'avatarPreset',
   profileCompletedAt: 'profileCompletedAt',
   authProviders: 'authProviders',
   googleSub: 'googleSub',
@@ -474,6 +476,18 @@ export const NotificationPreferenceScalarFieldEnum = {
 } as const
 
 export type NotificationPreferenceScalarFieldEnum = (typeof NotificationPreferenceScalarFieldEnum)[keyof typeof NotificationPreferenceScalarFieldEnum]
+
+
+export const LibraryRatingScalarFieldEnum = {
+  source: 'source',
+  documentId: 'documentId',
+  userId: 'userId',
+  stars: 'stars',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LibraryRatingScalarFieldEnum = (typeof LibraryRatingScalarFieldEnum)[keyof typeof LibraryRatingScalarFieldEnum]
 
 
 export const SortOrder = {

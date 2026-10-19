@@ -242,6 +242,31 @@ export function FormSkeleton({ fields = 6, label = 'Loading the form' }: { field
 }
 
 /**
+ * Library document cards (UniLearn Notes / PYQs), laid out two to a row like the real grid:
+ * title, a line of detail, the semester row and the Download button along the bottom.
+ * `count` is rows, not cards.
+ */
+export function LibraryCardsSkeleton({ count = 3, label = 'Loading documents' }: { count?: number; label?: string }) {
+  return (
+    <SkeletonBlock label={label}>
+      {Array.from({ length: count }, (_, row) => (
+        <View key={row} className="mb-3 flex-row gap-3">
+          {[0, 1].map((column) => (
+            <View key={column} className="bg-card border-border flex-1 rounded-2xl border p-3">
+              <Skeleton className={cn('h-3', WIDTHS[(row * 2 + column) % WIDTHS.length])} />
+              <Skeleton className="mt-2 h-2.5 w-11/12" />
+              <Skeleton className="mt-2 h-2.5 w-2/5" />
+              <Skeleton className="mt-2.5 h-2.5 w-1/2" />
+              <Skeleton className="mt-3 h-8 w-full rounded-xl" />
+            </View>
+          ))}
+        </View>
+      ))}
+    </SkeletonBlock>
+  );
+}
+
+/**
  * "Load more" at the end of a list of rows: one slim row instead of a spinner. `card` for
  * lists whose rows are cards.
  */

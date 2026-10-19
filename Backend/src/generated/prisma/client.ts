@@ -195,3 +195,17 @@ export type PushToken = Prisma.PushTokenModel
  * sending; in-app Activity rows are unaffected.
  */
 export type NotificationPreference = Prisma.NotificationPreferenceModel
+/**
+ * Model LibraryRating
+ * One member's star rating of one library document, 1 to 5.
+ * 
+ * Keyed by source + document id rather than by a relation, because neither half of the
+ * library is in Postgres: the Exclutch archive is another project's database and read-only
+ * by instruction, and our own uploads cluster is a separate Mongo that an outage can take
+ * away. Postgres is the only store that can hold ratings for both halves, and the only one
+ * that can make "one rating per member per document" a constraint rather than a convention.
+ * 
+ * `documentId` is a Mongo ObjectId as text (24 characters); the column is wider so a future
+ * source with longer ids does not need a migration.
+ */
+export type LibraryRating = Prisma.LibraryRatingModel

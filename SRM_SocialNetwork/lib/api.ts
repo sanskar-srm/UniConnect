@@ -21,7 +21,16 @@ import type {
   FeedFrom,
   ImageAspect,
   IncomingConnectionRequest,
+  AcademicFilter,
   JoinRequest,
+  LibraryDocument,
+  LibraryKind,
+  LibraryMeta,
+  LibraryPage,
+  LibraryRating,
+  LibrarySource,
+  LibraryUploadInput,
+  SemesterFilter,
   MessageRequest,
   NotificationPreferences,
   OtpRequestResult,
@@ -671,6 +680,96 @@ export const api = {
 
   async rejectMessageRequest(requestId: string): Promise<void> {
     await request(`/message-requests/${requestId}/reject`, { method: 'POST' });
+  },
+
+
+  // -------------------------------------------------------- UniLearn library
+  /**
+   * Notes and past year papers, from the read-only Exclutch archive and from members' own
+   * uploads, in one list.
+   *
+   * Every filter may be a value or 'unlabelled' - the documents that name no semester,
+   * department or course (the archive has none of those fields; see the server's library
+   * service).
+   */
+  async listLibrary(params: {
+    kind: LibraryKind;
+    semester?: SemesterFilter;
+    department?: AcademicFilter;
+    course?: AcademicFilter;
+    q?: string | null;
+    limit?: number;
+    cursor?: string | null;
+  }): Promise<LibraryPage> {
+    const search = new URLSearchParams({ kind: params.kind });
+    if (params.semester !== null && params.semester !== undefined) search.set('semester', String(params.semester));
+    if (params.department !== null && params.department !== undefined) search.set('department', params.department);
+    if (params.course !== null && params.course !== undefined) search.set('course', params.course);
+    if (params.q) search.set('q', params.q);
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.cursor) search.set('cursor', params.cursor);
+
+    return request<LibraryPage>(`/library?${search.toString()}`);
+  },
+
+  /** What the filter sheet offers, and whether this server can take an upload at all. */
+  async getLibraryMeta(): Promise<LibraryMeta> {
+    const res = await request<Envelope<LibraryMeta>>('/library/meta');
+    return res.data;
+  },
+
+  /**
+   * Step one of an upload: a Google Drive session to send the PDF straight to. The bytes never
+   * pass through the API - see `lib/libraryUpload.ts`.
+   */
+  async createLibraryUploadTicket(input: { fileName: string; sizeBytes?: number }): Promise<{ uploadUrl: string }> {
+    const res = await request<Envelope<{ uploadUrl: string }>>('/library/uploads/ticket', {
+      method: 'POST',
+      body: input,
+    });
+    return res.data;
+  },
+
+  /** Step two: the document that describes the PDF now sitting in Drive. */
+  async createLibraryUpload(input: LibraryUploadInput): Promise<{ id: string }> {
+    const res = await request<Envelope<{ id: string }>>('/library/uploads', { method: 'POST', body: input });
+    return res.data;
+  },
+
+  /** Vouching for someone else's upload. The uploader's own is refused by the server. */
+  async verifyLibraryUpload(id: string): Promise<{ verifications: number; verified: boolean }> {
+    const res = await request<Envelope<{ verifications: number; verified: boolean }>>(
+      `/library/uploads/${id}/verify`,
+      { method: 'POST' },
+    );
+    return res.data;
+  },
+
+  async deleteLibraryUpload(id: string): Promise<void> {
+    await request(`/library/uploads/${id}`, { method: 'DELETE' });
+  },
+
+  /**
+   * One document, by the pair a shared link carries. This is what a tapped share link opens,
+   * and the only way the app can show a document it did not already have in a list.
+   */
+  async getLibraryDocument(source: LibrarySource, id: string): Promise<LibraryDocument> {
+    const res = await request<Envelope<LibraryDocument>>(`/library/documents/${source}/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
+  /** Rating a document 1-5. Rating again replaces your own star rather than adding another. */
+  async rateLibraryDocument(source: LibrarySource, id: string, stars: number): Promise<LibraryRating> {
+    const res = await request<Envelope<LibraryRating>>(
+      `/library/documents/${source}/${encodeURIComponent(id)}/rating`,
+      { method: 'PUT', body: { stars } },
+    );
+    return res.data;
+  },
+
+  /** Counted when a member opens an uploaded file. Failure here never matters to the caller. */
+  async countLibraryDownload(id: string): Promise<void> {
+    await request(`/library/uploads/${id}/downloads`, { method: 'POST' });
   },
 
   // ------------------------------------------------------------ reference

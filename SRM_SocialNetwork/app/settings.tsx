@@ -185,7 +185,13 @@ export default function SettingsScreen() {
           <SectionTitle>ACADEMIC IDENTITY</SectionTitle>
           <Card className="gap-0 rounded-2xl p-3.5">
             <View className="flex-row items-center gap-3.5">
-              <Avatar name={user?.fullName ?? ''} uri={user?.avatarUrl} size={48} role={user?.role} />
+              <Avatar
+                name={user?.fullName ?? ''}
+                uri={user?.avatarUrl}
+                preset={user?.avatarPreset}
+                size={48}
+                role={user?.role}
+              />
               <View className="flex-1">
                 <View className="flex-row items-center">
                   <Text className="shrink text-[15px] font-bold">{user?.fullName}</Text>

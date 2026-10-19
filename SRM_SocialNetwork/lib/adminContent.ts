@@ -142,6 +142,23 @@ export interface AdminAnnouncement {
   endsAt: string | null;
 }
 
+/**
+ * One thing a society has on. The admin server only ever sends events that have not finished
+ * yet, and at most five per society - but this payload is cached, so by the time it is read an
+ * event may be over. `lib/clubEvents.ts` is what decides that, never this file.
+ */
+export interface AdminClubEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  linkUrl: string | null;
+  /** ISO 8601, and guaranteed parseable: an event whose start is not a date is dropped. */
+  startsAt: string;
+  /** ISO 8601, never earlier than startsAt. Null when no end was given. */
+  endsAt: string | null;
+}
+
 export interface AdminClub {
   id: string;
   name: string;
@@ -150,6 +167,11 @@ export interface AdminClub {
   logoUrl: string | null;
   coverUrl: string | null;
   links: { label: string; url: string }[];
+  /** Free text, as the dashboard holds it: "Thursdays, 6pm". */
+  meetsAt: string | null;
+  meetsWhere: string | null;
+  contactEmail: string | null;
+  events: AdminClubEvent[];
 }
 
 export interface AdminContent {
@@ -207,6 +229,77 @@ function readNotices(value: unknown): AdminNotice[] {
   });
 }
 
+/** '' and a non-string both become null, so a caller only ever tests for null. */
+const text = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+
+/** An ISO string back out, or null - never an unparseable date reaching a screen. */
+function isoOrNull(value: unknown): string | null {
+  const raw = text(value);
+  if (!raw) return null;
+  const time = Date.parse(raw);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/**
+ * An event has to have a title and a start, or it cannot be listed or ordered. An end earlier
+ * than the start is dropped rather than kept, because every "is it over?" test in the app reads
+ * the end first and would then think the event finished before it began.
+ */
+function readClubEvents(value: unknown): AdminClubEvent[] {
+  if (!Array.isArray(value)) return [];
+  return (value as Record<string, unknown>[]).flatMap((row) => {
+    if (!row || typeof row !== 'object' || !hasId(row)) return [];
+    const title = text(row.title);
+    const startsAt = isoOrNull(row.startsAt);
+    if (!title || !startsAt) return [];
+    const endsAt = isoOrNull(row.endsAt);
+    return [{
+      id: row.id as string,
+      title,
+      description: text(row.description),
+      location: text(row.location),
+      linkUrl: text(row.linkUrl),
+      startsAt,
+      endsAt: endsAt && endsAt >= startsAt ? endsAt : null,
+    }];
+  });
+}
+
+/**
+ * A society needs a name to be worth showing. Everything else is optional, and each field is
+ * read rather than passed through, so a dashboard that starts sending something unexpected
+ * cannot put it on a screen.
+ */
+function readClubs(value: unknown): AdminClub[] {
+  if (!Array.isArray(value)) return [];
+  return (value as Record<string, unknown>[]).flatMap((row) => {
+    if (!row || typeof row !== 'object' || !hasId(row)) return [];
+    const name = text(row.name);
+    if (!name) return [];
+    const links = Array.isArray(row.links)
+      ? (row.links as Record<string, unknown>[]).flatMap((link) => {
+          const label = text(link?.label);
+          const url = text(link?.url);
+          return label && url ? [{ label, url }] : [];
+        })
+      : [];
+    return [{
+      id: row.id as string,
+      name,
+      category: text(row.category),
+      description: text(row.description),
+      logoUrl: text(row.logoUrl),
+      coverUrl: text(row.coverUrl),
+      links,
+      meetsAt: text(row.meetsAt),
+      meetsWhere: text(row.meetsWhere),
+      contactEmail: text(row.contactEmail),
+      events: readClubEvents(row.events),
+    }];
+  });
+}
+
 function asArray<T extends { id?: unknown }>(value: unknown, extra: (row: T) => boolean = () => true): T[] {
   if (!Array.isArray(value)) return [];
   return (value as T[]).filter((row) => row && typeof row === 'object' && hasId(row) && extra(row));
@@ -246,7 +339,7 @@ export async function fetchAdminContent(universityId?: string | null): Promise<A
       banners: asArray<AdminBanner>(payload.banners, (row) => typeof row.imageUrl === 'string'),
       promotions: asArray<AdminPromotion>(payload.promotions),
       announcements: asArray<AdminAnnouncement>(payload.announcements),
-      clubs: asArray<AdminClub>(payload.clubs, (row) => typeof row.name === 'string'),
+      clubs: readClubs(payload.clubs),
     };
     devLog('loaded', {
       notices: content.notices.length,
@@ -254,6 +347,7 @@ export async function fetchAdminContent(universityId?: string | null): Promise<A
       promotions: content.promotions.length,
       announcements: content.announcements.length,
       clubs: content.clubs.length,
+      clubEvents: content.clubs.reduce((total, club) => total + club.events.length, 0),
       bannersShowIn: content.config.surfaces.banners.sections,
       promotionsShowIn: content.config.surfaces.promotions.sections,
     });

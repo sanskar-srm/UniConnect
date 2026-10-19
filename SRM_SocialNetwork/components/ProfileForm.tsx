@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig, useDepartments } from '../hooks/useMeta';
 import { ApiError, api } from '../lib/api';
+import { fieldIssuesMessage } from '../lib/formErrors';
 import {
   DESIGNATION_OPTIONS,
   GENDER_OPTIONS,
@@ -24,6 +25,8 @@ import { PhotoError, pickProfilePhoto, uploadProfilePhoto, type PickedPhoto } fr
 import {
   BIO_MAX_LENGTH,
   EARLIEST_BIRTH_YEAR,
+  describeIssues,
+  fieldErrorsFromApi,
   hasErrors,
   latestBirthDate,
   validateProfile,
@@ -31,8 +34,9 @@ import {
   type ProfileFormValues,
 } from '../lib/profileValidation';
 import { queryKeys } from '../lib/queryClient';
-import type { CurrentUser, ProfileRole } from '../types';
+import type { AvatarPreset, CurrentUser, ProfileRole } from '../types';
 import { Avatar } from './Avatar';
+import { AvatarArt } from './AvatarArt';
 import { DateField } from './DateField';
 import { FacultyBadge } from './FacultyBadge';
 import { FilterChip } from './FilterChip';
@@ -42,6 +46,28 @@ import { ErrorState } from './StateViews';
 import { useTheme } from '../theme';
 
 type Stage = 'idle' | 'uploading' | 'saving';
+
+/**
+ * What the member has decided about their picture in this session. A picture is optional
+ * (18 Oct 2026): they may upload a photo, pick one of the two built-in avatars, or leave it
+ * and show their initials. The four cases map one-to-one onto what the save sends, so there is
+ * no second guess about whether a missing photo means "keep mine" or "remove it":
+ *
+ *   keep     -> send nothing about the picture; the stored one stays
+ *   photo    -> upload, then send photoPublicId (the server clears any avatar)
+ *   preset   -> send avatarPreset (the server clears any photo and deletes the asset)
+ *   initials -> send avatarPreset: null (the server clears both)
+ */
+type Picture =
+  | { kind: 'keep' }
+  | { kind: 'photo'; photo: PickedPhoto }
+  | { kind: 'preset'; preset: AvatarPreset }
+  | { kind: 'initials' };
+
+const PRESETS: { preset: AvatarPreset; label: string }[] = [
+  { preset: 'MALE', label: 'Male' },
+  { preset: 'FEMALE', label: 'Female' },
+];
 
 const DEFAULT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 const MIN_DATE = new Date(EARLIEST_BIRTH_YEAR, 0, 1);
@@ -62,7 +88,13 @@ interface ProfileFormProps {
  *
  *   Student: Name, Date of birth, Department, Branch (only for a department that has branches), Gender
  *   Faculty: Name, Prefix, Department, Designation, Gender
- *   Both: an optional bio
+ *   Both: an optional bio and an optional picture
+ *
+ * A picture is NOT required (18 Oct 2026, after member feedback): the card at the top offers a
+ * photo upload and the two built-in avatars, and behind both sit the member's initials.
+ *
+ * When a save is refused, the banner names the fields involved rather than saying that details
+ * are missing - from this form's own checks, or from the fields the server reports back.
  *
  * Edit Profile shows the role read-only and lets faculty add an optional date of birth.
  */
@@ -85,9 +117,8 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
     namePrefix: user.namePrefix,
     designation: user.designation,
     gender: user.gender,
-    hasPhoto: Boolean(user.avatarUrl),
   });
-  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [picture, setPicture] = useState<Picture>({ kind: 'keep' });
   const [errors, setErrors] = useState<ProfileFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -107,10 +138,15 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
       role,
       requireDepartment: departmentList.length > 0,
       departmentHasBranches: branches.length > 0,
-      requirePhoto: uploadsEnabled && !user.avatarUrl,
     }),
-    [role, departmentList.length, branches.length, uploadsEnabled, user.avatarUrl],
+    [role, departmentList.length, branches.length],
   );
+
+  // What the avatar at the top of the card shows right now.
+  const photo = picture.kind === 'photo' ? picture.photo : null;
+  const photoUri = photo?.uri ?? (picture.kind === 'keep' ? user.avatarUrl : null);
+  const chosenPreset =
+    picture.kind === 'preset' ? picture.preset : picture.kind === 'keep' ? (user.avatarPreset ?? null) : null;
 
   const clearError = (key: keyof ProfileFormValues) =>
     setErrors((previous) => {
@@ -139,11 +175,16 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
     try {
       const picked = await pickProfilePhoto(maxBytes);
       if (!picked) return;
-      setPhoto(picked);
-      update('hasPhoto', true);
+      setPicture({ kind: 'photo', photo: picked });
     } catch (error) {
       setPhotoError(error instanceof PhotoError ? error.message : 'Could not use that photo. Try another one.');
     }
+  };
+
+  /** Tapping the avatar that is already chosen turns it off again, back to the initials. */
+  const choosePreset = (preset: AvatarPreset) => {
+    setPhotoError(null);
+    setPicture(chosenPreset === preset ? { kind: 'initials' } : { kind: 'preset', preset });
   };
 
   const submit = async () => {
@@ -153,7 +194,8 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
     const found = validateProfile(values, rules);
     setErrors(found);
     if (hasErrors(found)) {
-      setFormError('Some details need attention.');
+      // Name the fields rather than saying details are missing: members could not tell which.
+      setFormError(fieldIssuesMessage(describeIssues(found)));
       return;
     }
 
@@ -184,11 +226,14 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         // Required for students (registration and edits); optional for faculty, in Edit Profile.
         ...(role === 'STUDENT' || !registering ? { dateOfBirth: values.dateOfBirth || null } : {}),
         bio: values.bio.trim(),
+        // A photo and an avatar are never sent together - Picture allows only one of them.
         ...(photoPublicId ? { photoPublicId } : {}),
+        ...(picture.kind === 'preset' ? { avatarPreset: picture.preset } : {}),
+        ...(picture.kind === 'initials' ? { avatarPreset: null } : {}),
       });
 
       applyUser(saved);
-      setPhoto(null);
+      setPicture({ kind: 'keep' });
       // Name, prefix and photo appear on posts, comments, chats and profiles.
       void queryClient.invalidateQueries({ queryKey: ['feed'] });
       void queryClient.invalidateQueries({ queryKey: ['comments'] });
@@ -199,7 +244,15 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
       if (error instanceof ApiError && error.isNetworkError) {
         setFormError('Cannot reach the server. Your profile was not saved.');
       } else {
-        setFormError(error instanceof Error ? error.message : 'Your profile could not be saved.');
+        // The server reports which fields it refused; show them the same way this form's own
+        // checks do, so a rejection never arrives as an unexplained "could not be saved".
+        const fromServer = error instanceof ApiError ? fieldErrorsFromApi(error.details) : {};
+        if (hasErrors(fromServer)) {
+          setErrors(fromServer);
+          setFormError(fieldIssuesMessage(describeIssues(fromServer)));
+        } else {
+          setFormError(error instanceof Error ? error.message : 'Your profile could not be saved.');
+        }
       }
     } finally {
       submitting.current = false;
@@ -212,7 +265,6 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
     return <ErrorState error={departments.error} onRetry={() => void departments.refetch()} />;
   }
 
-  const photoUri = photo?.uri ?? user.avatarUrl;
   const emailDomain = user.email.slice(user.email.lastIndexOf('@'));
   const faculty = role === 'FACULTY';
 
@@ -250,27 +302,65 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         </Card>
       )}
 
-      {/* ------------------------------------------------------------------ photo */}
+      {/* ---------------------------------------------------------------- picture */}
       <Card className="mb-3.5 items-center gap-0 rounded-[18px] p-4">
         {/* Initials follow what is typed; the server's placeholder name is never shown. */}
-        <Avatar name={values.fullName.trim() || (registering ? '' : user.fullName)} uri={photoUri} size={96} role={role} />
-        <Button
-          variant="secondary"
-          size="sm"
-          className="border-border mt-3 h-9 rounded-full border px-3.5"
-          onPress={() => void choosePhoto()}
-          disabled={!uploadsEnabled || busy}
-          accessibilityLabel={photoUri ? 'Change profile photo' : 'Add profile photo'}
-        >
-          <Camera size={15} color={colors.primary} />
-          <Text className="text-primary text-[12.5px] font-bold">{photoUri ? 'Change photo' : 'Add photo'}</Text>
-        </Button>
+        <Avatar
+          name={values.fullName.trim() || (registering ? '' : user.fullName)}
+          uri={photoUri}
+          preset={chosenPreset}
+          size={96}
+          role={role}
+        />
+        <Text className="text-muted-foreground mt-2.5 text-[11.5px]">Profile picture (optional)</Text>
+
+        <View className="mt-2.5 flex-row items-start justify-center gap-2.5">
+          {PRESETS.map(({ preset, label }) => (
+            <PresetChoice
+              key={preset}
+              preset={preset}
+              label={label}
+              isActive={chosenPreset === preset}
+              disabled={busy}
+              onPress={() => choosePreset(preset)}
+            />
+          ))}
+          <Pressable
+            onPress={() => void choosePhoto()}
+            disabled={!uploadsEnabled || busy}
+            accessibilityRole="button"
+            accessibilityLabel={photoUri ? 'Change your profile photo' : 'Upload a profile photo'}
+            className="w-[76px] items-center"
+          >
+            <View
+              className={cn(
+                'h-14 w-14 items-center justify-center rounded-full border-[1.5px] bg-background',
+                photoUri ? 'border-primary' : 'border-border',
+                !uploadsEnabled && 'opacity-40',
+              )}
+            >
+              <Camera size={20} color={colors.primary} />
+            </View>
+            <Text className="text-secondary-foreground mt-1.5 text-center text-[11.5px] font-semibold">
+              {photoUri ? 'Change' : 'Upload'}
+            </Text>
+          </Pressable>
+        </View>
+
         {photo ? <Hint>New photo - it uploads when you save</Hint> : null}
-        {!uploadsEnabled ? (
-          <Hint>Photo upload is not available yet. You can add a photo once it is switched on.</Hint>
+        {photoUri || chosenPreset ? (
+          <Pressable
+            onPress={() => setPicture({ kind: 'initials' })}
+            disabled={busy}
+            accessibilityRole="button"
+            className="mt-2.5"
+          >
+            <Text className="text-brand text-xs font-semibold">Use my initials instead</Text>
+          </Pressable>
         ) : null}
+        {!photoUri && !chosenPreset ? <Hint>Your initials are shown until you pick one.</Hint> : null}
+        {!uploadsEnabled ? <Hint>Uploading your own photo is not available yet.</Hint> : null}
         <FieldError message={photoError} />
-        <FieldError message={errors.hasPhoto} />
       </Card>
 
       {/* ----------------------------------------------------------------- fields */}
@@ -434,6 +524,50 @@ export function ProfileForm({ user, submitLabel, onSaved }: ProfileFormProps) {
         </Text>
       </Button>
     </KeyboardAwareScrollView>
+  );
+}
+
+/** One of the two built-in avatars, as a tappable circle. Tapping the chosen one clears it. */
+function PresetChoice({
+  preset,
+  label,
+  isActive,
+  disabled,
+  onPress,
+}: {
+  preset: AvatarPreset;
+  label: string;
+  isActive: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isActive }}
+      accessibilityLabel={`${label} avatar`}
+      accessibilityHint={isActive ? 'Clears it and shows your initials' : 'Uses it as your profile picture'}
+      className="w-[76px] items-center"
+    >
+      <View
+        className={cn(
+          'bg-secondary h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[1.5px]',
+          isActive ? 'border-primary' : 'border-border',
+        )}
+      >
+        <AvatarArt preset={preset} size={56} />
+      </View>
+      <Text
+        className={cn(
+          'mt-1.5 text-center text-[11.5px]',
+          isActive ? 'text-primary font-bold' : 'text-secondary-foreground font-semibold',
+        )}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

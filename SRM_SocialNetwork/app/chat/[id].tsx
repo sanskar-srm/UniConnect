@@ -38,7 +38,7 @@ import {
   messageTime,
   roleLabel,
 } from '../../lib/format';
-import type { ChatMessage, UserRole } from '../../types';
+import type { AvatarPreset, ChatMessage, UserRole } from '../../types';
 import { useTheme } from '../../theme';
 
 /** A row in the list: a confirmed message, or one of ours still in the outbox. */
@@ -49,6 +49,7 @@ interface Row {
   senderId: string;
   senderName: string;
   senderAvatar: string | null;
+  senderAvatarPreset: AvatarPreset | null;
   senderRole: UserRole | null;
   pending?: { clientId: string; status: 'sending' | 'failed' };
 }
@@ -68,6 +69,7 @@ function confirmedRow(message: ChatMessage): Row {
       senderId: message.sender.id,
       senderName: message.sender.fullName,
       senderAvatar: message.sender.avatarUrl,
+      senderAvatarPreset: message.sender.avatarPreset ?? null,
       senderRole: message.sender.role,
     };
     confirmedRows.set(message, row);
@@ -103,6 +105,7 @@ export default function ChatScreen() {
       senderId: user?.id ?? '',
       senderName: user?.fullName ?? '',
       senderAvatar: user?.avatarUrl ?? null,
+      senderAvatarPreset: user?.avatarPreset ?? null,
       senderRole: user?.role ?? null,
       pending: { clientId: item.clientId, status: item.status },
     }));
@@ -289,6 +292,7 @@ export default function ChatScreen() {
               <Avatar
                 name={title}
                 uri={conversation.otherUser?.avatarUrl}
+                preset={conversation.otherUser?.avatarPreset}
                 size={38}
                 role={conversation.otherUser?.role}
                 admin={conversation.otherUser?.isAdmin}
@@ -445,7 +449,13 @@ const MessageRow = memo(function MessageRow({
           {isGroup && !mine && (
             <View className="mr-1.5 w-7">
               {showSender ? (
-                <Avatar name={item.senderName} uri={item.senderAvatar} size={28} role={item.senderRole} />
+                <Avatar
+                  name={item.senderName}
+                  uri={item.senderAvatar}
+                  preset={item.senderAvatarPreset}
+                  size={28}
+                  role={item.senderRole}
+                />
               ) : null}
             </View>
           )}

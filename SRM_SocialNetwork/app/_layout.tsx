@@ -3,8 +3,8 @@ import '../lib/nativewind-interop';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { Stack, useRouter, usePathname, useSegments, type Href } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../lib/toast';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -42,7 +42,18 @@ function RootNavigator() {
   const { status, user } = useAuth();
   const { colors, isDark } = useTheme();
   const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
+  /**
+   * Where a deep link was headed before the gate below sent a signed-out visitor to Welcome.
+   * Expo Router resolves a shared link to its route on its own, but the redirect here would
+   * otherwise throw the destination away, and somebody tapping a friend's link would sign in
+   * only to land on the feed. Held in a ref: remembering it must not re-run this effect.
+   *
+   * Only the path is kept, which is all our links carry - a shared document is
+   * `/library/doc/<source>/<id>`, with nothing in the query string.
+   */
+  const pendingLink = useRef<Href | null>(null);
   const profileComplete = user?.profileComplete ?? false;
   // Servers before 13 Oct 2026 send no consent status; treat that as nothing to ask.
   const consentRequired = user?.consent?.required ?? false;
@@ -60,7 +71,10 @@ function RootNavigator() {
     if (segments[0] === 'legal') return;
 
     if (status === 'signedOut') {
-      if (!inAuthGroup) router.replace('/(auth)/welcome');
+      if (!inAuthGroup) {
+        if (pathname && pathname !== '/') pendingLink.current = pathname as Href;
+        router.replace('/(auth)/welcome');
+      }
     } else if (consentRequired) {
       // Terms / Privacy not accepted in their current version: nothing else until they are.
       if (!inConsent) router.replace('/consent');
@@ -69,9 +83,12 @@ function RootNavigator() {
       // requires): the Student / Faculty registration form is the only reachable screen.
       if (!inSetup) router.replace('/profile-setup');
     } else if (inAuthGroup || inSetup || inConsent) {
-      router.replace('/(tabs)');
+      // Signing in finishes the journey a shared link started, if there was one.
+      const resume = pendingLink.current;
+      pendingLink.current = null;
+      router.replace(resume ?? '/(tabs)');
     }
-  }, [status, profileComplete, consentRequired, segments, router]);
+  }, [status, profileComplete, consentRequired, segments, pathname, router]);
 
   // Students registered before date of birth became required are asked once per launch, after
   // the splash - never blocked. The Profile tab keeps a button for it until it is added.
@@ -119,6 +136,18 @@ function RootNavigator() {
             <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="user/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="club/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="library/[kind]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="library/upload" options={{ animation: 'slide_from_bottom' }} />
+            {/* A shared document link. Transparent and un-animated: the screen itself draws
+                nothing, and the sheet inside it does its own slide up from the bottom. */}
+            <Stack.Screen
+              name="library/doc/[source]/[id]"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
             <Stack.Screen name="group-info/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="search-users" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="message-requests" options={{ animation: 'slide_from_right' }} />

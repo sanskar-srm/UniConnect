@@ -1,5 +1,6 @@
 import { MINIMUM_AGE_YEARS } from '../content/legal/entity';
 import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../types';
+import type { FieldIssue } from './formErrors';
 
 /**
  * One set of rules for Student registration, Faculty registration and Edit Profile. They
@@ -9,7 +10,10 @@ import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../typ
  *
  *   Student: name, date of birth, department, branch (when the department has branches), gender
  *   Faculty: name, prefix, department, designation, gender (date of birth optional)
- *   Both: an optional bio of up to BIO_MAX_LENGTH characters
+ *   Both: an optional bio of up to BIO_MAX_LENGTH characters, and an optional picture
+ *
+ * `FIELD_LABELS` is what the member sees above each field, so a form-level warning can name
+ * exactly which ones still need attention (lib/formErrors.ts).
  */
 
 /** UniConnect is 18+ (content/legal/entity.ts, Backend/src/config/legal.ts). */
@@ -31,8 +35,6 @@ export interface ProfileFormValues {
   namePrefix: NamePrefix | null;
   designation: FacultyDesignation | null;
   gender: Gender | null;
-  /** True when a photo is already on the profile or a new one has been picked. */
-  hasPhoto: boolean;
 }
 
 export interface ProfileRuleOptions {
@@ -41,7 +43,6 @@ export interface ProfileRuleOptions {
   requireDepartment: boolean;
   /** Whether the chosen department has branches (Engineering does, the others do not). */
   departmentHasBranches: boolean;
-  requirePhoto: boolean;
 }
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileFormValues, string>>;
@@ -96,10 +97,65 @@ export function validateProfile(values: ProfileFormValues, rules: ProfileRuleOpt
   }
 
   if (!values.gender) errors.gender = 'Choose an option';
-  if (rules.requirePhoto && !values.hasPhoto) errors.hasPhoto = 'Add a profile photo';
+  // A profile picture is deliberately not checked: it is optional since 18 Oct 2026, with two
+  // built-in avatars and the initials behind them. See ProfileForm's picture card.
   return errors;
 }
 
 export function hasErrors(errors: ProfileFieldErrors): boolean {
   return Object.keys(errors).length > 0;
+}
+
+/** The on-screen label of every field this file can report on. */
+export const FIELD_LABELS: Record<keyof ProfileFormValues, string> = {
+  fullName: 'Name',
+  dateOfBirth: 'Date of birth',
+  bio: 'Bio',
+  departmentId: 'Department',
+  branchId: 'Branch',
+  namePrefix: 'Prefix',
+  designation: 'Designation',
+  gender: 'Gender',
+};
+
+/** Field order on the form, so the warning reads top to bottom like the screen does. */
+const FIELD_ORDER: (keyof ProfileFormValues)[] = [
+  'fullName',
+  'namePrefix',
+  'departmentId',
+  'branchId',
+  'designation',
+  'gender',
+  'dateOfBirth',
+  'bio',
+];
+
+/** Label + message for each field with a problem, in the order they appear on the form. */
+export function describeIssues(errors: ProfileFieldErrors): FieldIssue[] {
+  return FIELD_ORDER.filter((key) => errors[key]).map((key) => ({
+    label: FIELD_LABELS[key],
+    message: errors[key]!,
+  }));
+}
+
+/**
+ * The same errors, but read off a rejected save. The API answers a refused body with
+ * `details: [{ field, message }]` (Backend/src/middleware/validate.ts), and its field names are
+ * this form's field names, so a server-side refusal can be shown against the right fields
+ * instead of as one opaque sentence. Anything the form has no field for is ignored - the
+ * caller falls back to the API's own message then.
+ */
+export function fieldErrorsFromApi(details: unknown): ProfileFieldErrors {
+  if (!Array.isArray(details)) return {};
+  const errors: ProfileFieldErrors = {};
+
+  for (const entry of details) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { field, message } = entry as { field?: unknown; message?: unknown };
+    if (typeof field !== 'string' || typeof message !== 'string') continue;
+    // "body.gender" from a nested path, "gender" from a flat one.
+    const key = field.split('.').pop() as keyof ProfileFormValues;
+    if (key in FIELD_LABELS && !errors[key]) errors[key] = message;
+  }
+  return errors;
 }
