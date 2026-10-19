@@ -3633,6 +3633,28 @@ Until then the app behaves correctly: `GET /library/uploads/mine` answers 503 an
 "Your uploads are unreachable right now" with a Try again, rather than claiming you have shared
 nothing. The shelves keep working, because Exclutch is a separate cluster and is healthy.
 
+#### Resolved: the cluster came back (20 October 2026, later)
+
+`cluster0.w06qnnn` now completes the TLS handshake on all three nodes with a valid
+`*.w06qnnn.mongodb.net` certificate, so it was **paused, not deleted** - the diagnosis above held,
+and resuming it in Atlas was the whole fix. No code changed.
+
+What that lets us confirm, rebuilt and re-run on the emulator (`gradlew assembleDebug` SUCCESSFUL,
+1m 7s; zero fatal exceptions):
+
+- `GET /library/uploads/mine` answers **200** with an empty list, and "Your uploads" shows **0** with
+  the real empty state - *"You have not shared anything yet / Notes and past papers you share with
+  UniLearn's library show up here."* So the happy path works; the 503 seen earlier was the outage
+  being reported correctly, not a bug.
+- The Notes shelf still loads its 62 archived documents with the Share button bottom-centre and **no
+  bin on any of them**, which is `canRemove: false` for the read-only archive.
+
+**Still not exercised:** an **admin removing a member's upload**. The uploads collection currently
+holds **zero** rows, so there is nothing to remove. That needs one real upload through the Share
+flow (Drive credentials are set), and then the bin checked from the admin account against somebody
+else's document. `npm run smoke:library` also needs both clusters and is now runnable again - it has
+not been run since the cluster returned.
+
 **Also seen, unrelated:** an **error toast with no text** sits over the floating tab bar and swallows
 taps on it until dismissed (reproducible with the admin server on :4100 down - the app logs
 `fetch failed` and raises an empty toast). It made every navigation during this session harder than it
