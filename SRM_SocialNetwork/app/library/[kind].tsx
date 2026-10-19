@@ -12,10 +12,9 @@ import {
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { KeyboardAvoidingWrapper } from '../../components/KeyboardAvoidingWrapper';
 import {
   describeLibraryFilter,
@@ -52,18 +51,23 @@ import type { LibraryDocument, LibraryKind, LibrarySource, SemesterFilter } from
  * before it is tapped. A document uploaded through this app carries what its uploader picked.
  */
 
-const KIND_COPY: Record<LibraryKind, { title: string; search: string; empty: string; emptyHint: string }> = {
+const KIND_COPY: Record<
+  LibraryKind,
+  { title: string; search: string; empty: string; emptyHint: string; share: string }
+> = {
   notes: {
     title: 'Notes',
     search: 'Search notes by subject or title...',
     empty: 'No notes here yet',
     emptyHint: 'Nothing in the library matches this semester yet.',
+    share: 'Share notes',
   },
   pyq: {
     title: "PYQ's",
     search: 'Search past papers by subject or title...',
     empty: 'No past papers here yet',
     emptyHint: 'Nothing in the library matches this semester yet.',
+    share: 'Share a past paper',
   },
 };
 
@@ -71,12 +75,15 @@ const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 /** Long enough that typing a subject is one request, short enough to feel live. */
 const SEARCH_DEBOUNCE_MS = 350;
 const CARDS_PER_ROW = 2;
+/** Matches the centre circle of Home's tab bar (BottomNavBar's CENTER_CIRCLE_SIZE). */
+const FAB_SIZE = 62;
 
 function isKind(value: unknown): value is LibraryKind {
   return value === 'notes' || value === 'pyq';
 }
 
 export default function LibraryScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ kind?: string }>();
@@ -173,9 +180,14 @@ export default function LibraryScreen() {
   const removeMutate = remove.mutate;
   const takeDown = useCallback(
     (document: LibraryDocument) => {
+      // An admin removing somebody else's work is a different act from withdrawing your own,
+      // so it is named as one rather than hidden behind the same wording.
+      const mine = document.isMine;
       Alert.alert(
-        'Remove this upload?',
-        'It disappears from the library for everyone, and the PDF is deleted from Drive. This cannot be undone.',
+        mine ? 'Remove this upload?' : `Remove ${document.uploader?.fullName ?? 'this member'}'s upload?`,
+        mine
+          ? 'It disappears from the library for everyone, and the PDF is deleted from Drive. This cannot be undone.'
+          : 'You are removing it as an admin. It disappears from the library for everyone, and the PDF is deleted from Drive. This cannot be undone.',
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -183,7 +195,8 @@ export default function LibraryScreen() {
             style: 'destructive',
             onPress: () =>
               removeMutate(document.id, {
-                onSuccess: () => toast.success('Removed', 'Your upload and its file are gone.'),
+                onSuccess: () =>
+                  toast.success('Removed', mine ? 'Your upload and its file are gone.' : 'The upload and its file are gone.'),
                 onError: () => toast.error('Could not remove it', 'Try again in a moment.'),
               }),
           },
@@ -232,26 +245,7 @@ export default function LibraryScreen() {
 
   return (
     <SafeAreaView className="bg-background flex-1">
-      <ScreenHeader
-        title={copy.title}
-        onBack={() => router.back()}
-        right={
-          // Only when the server actually has somewhere to put a PDF; otherwise the button
-          // would promise something this deployment cannot do.
-          meta.data?.uploadsEnabled ? (
-            <Button
-              variant="secondary"
-              size="icon"
-              haptic="selection"
-              onPress={() => router.push({ pathname: '/library/upload', params: { kind } })}
-              accessibilityLabel="Share notes"
-              className="h-10 w-10 rounded-full sm:h-10 sm:w-10"
-            >
-              <Plus size={20} color={colors.secondaryForeground} strokeWidth={2.4} />
-            </Button>
-          ) : undefined
-        }
-      />
+      <ScreenHeader title={copy.title} onBack={() => router.back()} />
 
       <KeyboardAvoidingWrapper>
         <View className="px-4 pt-3">
@@ -330,7 +324,13 @@ export default function LibraryScreen() {
           // buttons line up.
           numColumns={CARDS_PER_ROW}
           columnWrapperStyle={{ gap: 12 }}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 12 }}
+          // Bottom padding clears the floating Share button, so the last row of cards can
+          // always be scrolled out from under it.
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingBottom: FAB_SIZE + insets.bottom + 36,
+            gap: 12,
+          }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -377,6 +377,51 @@ export default function LibraryScreen() {
           }
         />
       </KeyboardAvoidingWrapper>
+
+      {/*
+        Sharing sits bottom-centre, where Home's "+" is, so the one thing you can add on a
+        screen is always in the same place and within thumb reach - a top-right corner is the
+        hardest part of a tall phone to reach one-handed.
+
+        It floats over the list rather than sitting in the layout, because nothing above a
+        scrolling list may change height while it scrolls (Progress.md section 13); the list's
+        own bottom padding leaves room so the last row of cards is never trapped underneath.
+
+        Still only when the server has somewhere to put a PDF - otherwise the button would
+        promise something this deployment cannot do.
+      */}
+      {meta.data?.uploadsEnabled ? (
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 18 }}
+          className="items-center"
+        >
+          <Pressable
+            onPress={() => {
+              haptics.selection();
+              router.push({ pathname: '/library/upload', params: { kind } });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={copy.share}
+            style={{
+              width: FAB_SIZE,
+              height: FAB_SIZE,
+              borderRadius: FAB_SIZE / 2,
+              backgroundColor: colors.navbar,
+              borderColor: colors.navbarBorder,
+              borderWidth: 1.5,
+              shadowColor: '#000000',
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.35,
+              shadowRadius: 10,
+              elevation: 10,
+            }}
+            className="items-center justify-center active:opacity-90"
+          >
+            <Plus size={24} color={colors.brand} strokeWidth={2.6} />
+          </Pressable>
+        </View>
+      ) : null}
 
       <LibraryDocumentSheet
         visible={selectedKey !== null}
@@ -507,8 +552,13 @@ function DocumentCard({
               <Text className="text-on-accent text-[12px] font-bold">Download</Text>
             </Pressable>
 
-            {/* Your own upload is yours to take down - the PDF goes from Drive with it. */}
-            {document.isMine ? (
+            {/*
+              Your own upload is yours to take down, and an admin may take down anyone's -
+              both are `canRemove`, which the server works out, so this never offers a
+              removal the server would refuse. Archived documents never show it: that
+              collection is read-only.
+            */}
+            {document.canRemove ? (
               <Pressable
                 className="border-border rounded-xl border px-2.5 py-2 active:opacity-80"
                 onPress={() => onRemove(document)}
