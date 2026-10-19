@@ -54,6 +54,8 @@ async function send(to: string, subject: string, html: string, kind: string) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ raw: buildRawMessage(to, subject, html) }),
+    // The OTP request waits on this send; a stalled provider must not hang sign-in.
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {

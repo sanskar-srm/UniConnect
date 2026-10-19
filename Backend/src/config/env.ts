@@ -25,6 +25,11 @@ const envSchema = z.object({
   OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().nonnegative().default(60),
+  /** Codes one IP may request per 15 minutes, across all addresses. A campus NAT is one IP. */
+  OTP_IP_LIMIT: z.coerce.number().int().positive().default(40),
+  /** bcrypt cost for OTP hashes. Each sign-in hashes and compares once on the main thread, so this
+   *  sets the sign-up burst capacity. Stored hashes carry their own cost, so changing it is safe. */
+  OTP_BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(12).default(10),
   OTP_EXPOSE_IN_RESPONSE: z
     .string()
     .default("true")

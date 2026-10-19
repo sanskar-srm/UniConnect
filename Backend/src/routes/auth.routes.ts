@@ -8,6 +8,7 @@ import {
   otpIpLimiter,
   otpRequestLimiter,
   otpVerifyLimiter,
+  refreshLimiter,
 } from "../middleware/rateLimit";
 import { validate, validatedBody } from "../middleware/validate";
 import {
@@ -70,7 +71,7 @@ authRouter.post(
   },
 );
 
-authRouter.post("/refresh", authLimiter, validate({ body: refreshSchema }), async (req, res) => {
+authRouter.post("/refresh", refreshLimiter, validate({ body: refreshSchema }), async (req, res) => {
   const body = validatedBody<RefreshBody>(req);
   const tokens = await rotateSession(body.refreshToken, requestContext(req));
   res.status(200).json({ data: { tokens } });
