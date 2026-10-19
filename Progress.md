@@ -18,7 +18,11 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
-> Last updated: 19 October 2026 (phase 29: **the library gains departments, courses and members' own
+> Last updated: 19 October 2026 (phase 31: **a dead-code and hardcoded-value audit** - 22 files,
+> ~880 lines and 573 KB of unreachable scaffolding removed on branch `dead-code-audit`, one category
+> per commit; no behaviour change, and five items left for the owner's decision incl. a required-but-
+> never-read `JWT_REFRESH_SECRET`. No secrets, TODOs, commented-out code or mock data found anywhere
+> in non-test source - see phase 31). Earlier the same day (phase 29: **the library gains departments, courses and members' own
 > uploads**. Filter Notes / PYQs by department and course as well as semester (the archive names
 > neither, so both are read out of its free text against the university's real catalogue, and what
 > cannot be read stays "Not labelled"). A member can **share a PDF**: it goes straight from the phone
@@ -3383,6 +3387,80 @@ introducing no new findings, and `expo export --platform android` bundling. The 
 404s and both well-known files were exercised with curl against a running server. **Not yet seen on
 a device:** the sheet itself, and a real link tapped in WhatsApp - which needs `PUBLIC_BASE_URL`
 set on Railway, and the two fingerprints for the no-browser path.
+
+### Phase 31 - A dead-code and hardcoded-value audit (19 October 2026)
+
+An audit for code nothing reaches and values written into source that should not be. Nothing
+here changes behaviour: it removes files, functions and packages that no entry point can reach,
+on branch `dead-code-audit`, one category per commit so any of it can be reverted on its own.
+
+**Removed** (5 commits, 22 files, ~880 lines of source and 573 KB of assets):
+
+| Commit | What | Why it was dead |
+|---|---|---|
+| `724bf56` | 9 files, 182 lines - `Themed.tsx`, `StyledText.tsx`, `useColorScheme{,.web}`, `useClientOnlyValue{,.web}`, `constants/Colors.ts`, `constants/theme.ts`, `ExternalLink.tsx` | `create-expo-app`'s theming layer, replaced by `theme/tokens.ts` + `useTheme()` in phase 12. `constants/theme.ts` said it was "kept so existing imports keep working" - there were none left. Every `ExternalLink` in the app is the lucide icon, which is what made the component look alive |
+| `fc65939` | 8 files, 670 lines - `components/ui/`: `alert-dialog`, `avatar`, `dialog`, `tabs`, `toggle`, `toggle-group`, and the two only they reached (`icon`, `native-only-animated-view`) | Came across from the react-native-reusables registry and never rendered. A closed subgraph: nothing outside it imports any of it. The app's dialogs are `Sheet` + `lib/confirm.ts`, its avatar is `components/Avatar.tsx`. Re-fetchable from the registry in one command |
+| `2d41738` | 5 assets, 573 KB - `SpaceMono-Regular.ttf`, `icon.png`, `android-icon-{background,foreground,monochrome}.png` | First-scaffold leftovers. No `require()`, and `app.json` names `UniConnectIcon.png` and the `uniconnect-icon-*` set instead. SpaceMono was never loaded at all - no `useFonts`, and the expo-font plugin lists only the five Inter weights |
+| `a5e03a8` | 3 functions, 23 lines - `SectionHeaderSkeleton` (`PostSkeletons.tsx`), `sectionLabel` (`lib/format.ts`), `connectedUserCount` (`realtime/hub.ts`) | No caller, no re-export, no string lookup in either codebase. The one orphaned style and type import went with them |
+| `d7a043c` | 7 dependencies - `@rn-primitives/{alert-dialog,avatar,dialog,tabs,toggle,toggle-group}`, `@types/bcryptjs` | The six were imported only by the files removed in `fc65939`. `bcryptjs` 3.x ships its own `index.d.ts`, so `@types/bcryptjs` only shadowed it. `openSourceLicenses.ts` regenerated per section 13 - 51 direct packages, down from 57 |
+
+**Verified before and after**, identical or better: `tsc --noEmit` clean in Backend, the mobile app
+and both admin configs; `npm run build` clean in Backend; **78/78** app tests; `expo export
+--platform web` bundling and emitting all 30 routes; `expo lint` **34 problems, down from 35** (the
+one that went was inside a deleted file - no new findings). Admin tests **45/46**, the same single
+pre-existing failure as before (`the public endpoints need no session, and health is open`).
+
+**NOT verified:** the backend smoke suites were not run. They write accounts into the live Supabase
+database, and phase 25's `20261018000000_avatar_preset` is still unapplied, so a failure could not
+be told apart from that. `npm run db:doctor` is OK on both URLs. The only backend change is one
+unused function and a redundant `@types` package, and `npm run build` is clean.
+
+**Left alone deliberately - these look dead and are not:**
+
+- `clearDismissedBanners` (`lib/dismissedBanners.ts`), `clearAcademicCache` (`src/lib/academics.ts`) -
+  both carry a comment saying they are waiting for a control / route that does not exist yet.
+- `TEAM_FULL_DELETE_AFTER_MS`, `EXPIRY_WARNING_LEAD_MS` (`src/config/expiry.ts`) - read by nothing
+  in TypeScript on purpose: they mirror the `post_participants_count` trigger and the file says to
+  change both together.
+- `IOS_BUNDLE_ID` (`src/config/env.ts:143`) - declared, never read, but it belongs to phase 30's
+  shared links, which section 3 still lists as not exercised end to end.
+- `babel.config.js`, `metro.config.js`, `scripts/generate-licenses.js` - knip calls all three
+  unused files; they are framework convention and a documented tool.
+- `@expo-google-fonts/inter` - knip calls it an unused dependency; `app.json` loads five weights
+  from inside it by path.
+- Everything exported from `components/ui/` that the app does not consume but a kept primitive
+  defines (`CardFooter`, `buttonVariants`, `badgeVariants`, ...) - registry surface, not dead code.
+- `UniConnect_Admin/` entirely - see below.
+
+**Pending the owner's decision** (nothing done, nothing removed):
+
+1. **`JWT_REFRESH_SECRET` is required and never read.** `src/config/env.ts:19` demands at least 32
+   characters or the process exits, but no module reads it: refresh tokens are opaque and SHA-256
+   hashed (`lib/jwt.ts`), not JWTs. Dropping it would relax a start-up check that currently catches
+   a half-filled `.env`, so it is a behaviour change at boot either way - your call. It is also in
+   `.env.example` and section 9.
+2. **Five more mobile dependencies have no source usage** - `expo-blur`, `expo-symbols`,
+   `expo-status-bar`, `@expo/vector-icons`, `postcss`. Not removed because three are autolinked
+   native modules and `postcss` is a Tailwind peer, so the web bundle cannot prove them safe; that
+   needs a native rebuild, which has not happened since phase 27 anyway.
+3. **Two dependencies are used but unlisted** - `app.json` configures `expo-updates` and
+   `expo-system-ui`, neither of which is in `package.json`. They resolve transitively today, which
+   is luck rather than design.
+4. **`ADMIN_EMAILS` is hardcoded in two places** - `Backend/src/config/admin.ts:9` and
+   `SRM_SocialNetwork/constants/admin.ts:6`, the same address in both. Intentional per phase 13,
+   but the duplication means client and server can drift. Not made an env var, because the mobile
+   half would have to become `EXPO_PUBLIC_*` and ship in the bundle regardless.
+5. **`UniConnect_Admin/` is untracked** (`?? UniConnect_Admin/` - it has never been committed), so
+   no removal there could be reverted. Audited, nothing touched. knip finds 7 unused files
+   (`client/src/components/capitalio/{icons,logo}.tsx` plus 5 registry `ui/` components) and 3
+   unused dependencies (`@base-ui/react`, `clsx`, `tailwind-merge`). Commit the folder first and
+   this is a 20-minute job.
+
+**Clean, for the record:** no hardcoded secrets, API keys, tokens or passwords anywhere in
+non-test source. No `TODO`, `FIXME`, `XXX` or `HACK` in either codebase. No commented-out code. No
+mock, placeholder or lorem data (the phase-8 rule holds). Every `console.log` is a logger
+implementation, the console email provider, or the `__DEV__`-gated admin-content log from phase 21.
+Every backend script and every test file has a live caller - no orphans.
 
 ## 5. Backend file inventory
 
