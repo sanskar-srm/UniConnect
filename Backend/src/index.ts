@@ -70,6 +70,12 @@ async function main() {
     void checkHealth();
   });
 
+  // Node's default keep-alive (5s) is shorter than a reverse proxy's idle timeout, so the proxy
+  // can reuse a socket the server is closing at that moment - the request fails as a reset / 502.
+  // The server must outlast the proxy; headersTimeout must exceed keepAliveTimeout.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+
   server.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code === "EADDRINUSE") {
       logger.error(`Port ${env.PORT} is already in use - stop the other server or change PORT in .env`);

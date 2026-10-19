@@ -19,6 +19,8 @@ async function send(to: string, subject: string, html: string, kind: string) {
       subject,
       htmlContent: html,
     }),
+    // The OTP request waits on this send; a stalled provider must not hang sign-in.
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {

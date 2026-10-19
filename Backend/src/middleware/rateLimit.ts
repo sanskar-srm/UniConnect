@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
 import rateLimit, { ipKeyGenerator, type Options } from "express-rate-limit";
+import { env } from "../config/env";
 import { ApiError } from "../lib/errors";
-import { verifyAccessToken } from "../lib/jwt";
+import { hashRefreshToken, verifyAccessToken } from "../lib/jwt";
 
 function rejectWith(message: string) {
   return (_req: Request, _res: Response, next: (error: unknown) => void) => {
@@ -49,7 +50,7 @@ export const otpEmailLimiter = rateLimit({
 export const otpIpLimiter = rateLimit({
   ...base,
   windowMs: 15 * 60 * 1000,
-  limit: 40,
+  limit: env.OTP_IP_LIMIT,
   handler: rejectWith("Too many verification codes requested from this network. Try again shortly."),
 });
 
@@ -68,10 +69,29 @@ export const authLimiter = rateLimit({
   handler: rejectWith("Too many authentication requests. Try again shortly."),
 });
 
+/** Keyed per session (the refresh token's hash), not per IP: every signed-in user refreshes about
+ *  once per access-token TTL, so a campus Wi-Fi NAT would otherwise exhaust one shared bucket -
+ *  and the app signs the user out when a refresh is refused. Anonymous floods from one IP are
+ *  still capped by globalLimiter. */
+export const refreshLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => {
+    const body = req.body as { refreshToken?: unknown } | undefined;
+    return typeof body?.refreshToken === "string"
+      ? `refresh:${hashRefreshToken(body.refreshToken)}`
+      : `ip:${ipKeyGenerator(req.ip ?? "")}`;
+  },
+  handler: rejectWith("Too many authentication requests. Try again shortly."),
+});
+
+/** Per user, like the limiters below: keyed by IP, a whole campus NAT shared 20 writes a minute. */
 export const writeLimiter = rateLimit({
   ...base,
   windowMs: 60 * 1000,
   limit: 20,
+  keyGenerator: userKey,
   handler: rejectWith("You are posting too quickly. Slow down."),
 });
 
