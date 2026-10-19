@@ -3587,12 +3587,51 @@ live local API:
   tests, eslint still 34 problems.
 
 **NOT verified, and why:** the **uploads Mongo cluster is refusing TLS** (`tlsv1 alert internal error`,
-SSL alert 80 - it appears paused, as phase 30 also noted). So there are no member uploads in existence
+SSL alert 80). Diagnosed properly afterwards - see "Why the uploads cluster is unreachable" below.
+So there are no member uploads in existence
 right now, and neither **"Your uploads" with actual rows** nor **an admin removing somebody else's
 upload** could be exercised end to end. Both paths type-check, the server rule they rely on is phase
 29's and unchanged, and the archive half of `canRemove` was confirmed on screen - but the happy path
 needs that cluster back. `npm run smoke:library` needs it too and was not run for the same reason;
 `smoke:library-rating` only needs Exclutch and Postgres.
+
+#### Why the uploads cluster is unreachable (diagnosed 20 October 2026)
+
+`LIBRARY_MONGODB_URI` points at the Atlas cluster `cluster0.w06qnnn.mongodb.net`; `EXCLUTCH_MONGODB_URI`
+points at `cluster0.ullyfub.mongodb.net`. **Same driver, same Node, same process, one works and one
+does not**, which rules out the usual suspects before any testing: it is not the driver, not Node's
+OpenSSL, not the URI format, and not our code.
+
+What the probing showed:
+
+| Check | Exclutch (works) | UniConnect uploads (fails) |
+|---|---|---|
+| SRV + TXT records | 3 hosts, `replicaSet=atlas-8tdqpa-shard-0` | 3 hosts, `replicaSet=atlas-8as27f-shard-0` - **DNS is fine** |
+| TCP to :27017 | connects, 26 ms | **connects, 53 ms** - nothing is blocked |
+| TLS handshake | OK, TLSv1.3, cert `*.ullyfub.mongodb.net` | **alert 80 `internal_error`, all three nodes** |
+| TLS with SNI omitted / bogus / forced TLSv1.2 | - | **identical alert 80 every time** |
+
+The control is what settles it: on the **working** cluster, presenting a *bogus* SNI
+(`bogus.mongodb.net`) produces **the same alert 80**. So on Atlas's shared-tier proxy, alert 80 means
+exactly *"the name you presented does not map to a cluster I can route to"*. The uploads cluster
+returns that for **its own correct hostname**.
+
+**Conclusion: Atlas has no running cluster behind that name - it is paused or deleted.** TCP
+succeeding in 53 ms proves the network path, the firewall and the port are all fine, and that the
+failure happens before authentication is ever attempted, so credentials and the IP allowlist are not
+what is being tested here either. Nothing in this repository can fix it; no code change will help.
+
+**What to do:** open Atlas, find the project that owns `cluster0` (`w06qnnn`), and look at it.
+- Listed as **Paused** -> Resume. Data comes back intact; M0 free clusters auto-pause after 60 days
+  idle, which fits a cluster that has had one upload walked through it since phase 29.
+- **Not listed at all** -> it was deleted, and the uploads are gone with it. Re-create it, put the new
+  URI in `LIBRARY_MONGODB_URI`, and note that phase 29's one test upload will need redoing.
+- While there, confirm **Network Access** still allows this machine (or `0.0.0.0/0` in development).
+  That is not what is failing now, but it is the next thing that would.
+
+Until then the app behaves correctly: `GET /library/uploads/mine` answers 503 and the profile says
+"Your uploads are unreachable right now" with a Try again, rather than claiming you have shared
+nothing. The shelves keep working, because Exclutch is a separate cluster and is healthy.
 
 **Also seen, unrelated:** an **error toast with no text** sits over the floating tab bar and swallows
 taps on it until dismissed (reproducible with the admin server on :4100 down - the app logs
