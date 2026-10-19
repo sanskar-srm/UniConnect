@@ -4299,8 +4299,10 @@ login (this app is OTP + Google only — there is no password field anywhere, by
    build the admin dashboard on `/admin/deletion-requests`.
    (f) Decide: 18+ (R4), report / block (R5), gender optional (M1), replace `SRM_SocialNetwork/LICENSE` (R6).
    (g) Commit (see phase 17, "Commit").
-   (h) Project log book (`Project Log Book Record (1).docx`, repo root, untracked) has entries 13-19 for
-   13 October 2026; keep adding a row per working day.
+   (h) Project log book (`Project Log Book Record (1).docx`, repo root, **tracked**) is current to
+   **20 October 2026 with 31 entries** (rows 19-31 added for phases 18d-32, the load test and the
+   admin-repo split). Keep adding a row per working day; the Student and Supervisor signature
+   columns are deliberately left blank for signing on paper.
 
 0000. **Phase 16 follow-ups.** (a) Deploy: make sure Railway's pre-deploy runs `npx prisma migrate deploy`,
    then push - the API must be live before an app build with phase 16 ships (older builds keep working).
