@@ -104,12 +104,6 @@ export const DIRECT_DEPENDENCIES: OpenSourcePackage[] = [
     "url": "https://github.com/expo/expo"
   },
   {
-    "name": "expo-blur",
-    "version": "57.0.3",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
     "name": "expo-constants",
     "version": "57.0.22",
     "license": "MIT",
@@ -184,18 +178,6 @@ export const DIRECT_DEPENDENCIES: OpenSourcePackage[] = [
   {
     "name": "expo-splash-screen",
     "version": "57.0.8",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-status-bar",
-    "version": "57.0.1",
-    "license": "MIT",
-    "url": "https://github.com/expo/expo"
-  },
-  {
-    "name": "expo-symbols",
-    "version": "57.0.2",
     "license": "MIT",
     "url": "https://github.com/expo/expo"
   },
@@ -664,6 +646,7 @@ export const TRANSITIVE_DEPENDENCIES: OpenSourceLicenseGroup[] = [
       "expo-modules-core",
       "expo-modules-jsi",
       "expo-server",
+      "expo-symbols",
       "fast-deep-equal",
       "fast-glob",
       "fast-json-stable-stringify",
