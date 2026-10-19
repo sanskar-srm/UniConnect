@@ -135,19 +135,6 @@ export function CommentsSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
-/** The home header + switcher before the account has loaded. */
-export function SectionHeaderSkeleton() {
-  return (
-    <SkeletonBlock label="Loading home" style={styles.headerBlock}>
-      <View style={skeletonStyles.row}>
-        <Bone height={52} radius={16} style={{ flex: 1 }} />
-        <Bone height={52} radius={16} style={[{ flex: 1 }, styles.gap8h]} />
-      </View>
-      <Bone height={44} radius={22} style={styles.gap10} />
-    </SkeletonBlock>
-  );
-}
-
 const styles = StyleSheet.create({
   // Colours come from classes (bg-card / border-border) so they follow the theme.
   card: {
@@ -174,7 +161,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
   },
-  headerBlock: { paddingHorizontal: 16, paddingTop: 12 },
   gap4: { marginTop: 4 },
   gap6: { marginTop: 6 },
   gap8: { marginTop: 8 },

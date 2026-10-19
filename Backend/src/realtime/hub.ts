@@ -98,7 +98,3 @@ export function publish(userIds: Iterable<string>, event: RealtimeEvent): void {
     }
   }
 }
-
-export function connectedUserCount(): number {
-  return socketsByUser.size;
-}

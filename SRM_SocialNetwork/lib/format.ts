@@ -6,7 +6,6 @@ import type {
   MeetupCategory,
   NamePrefix,
   PostCategory,
-  PostSection,
   PostType,
   TeamPurpose,
   UserRole,
@@ -264,10 +263,6 @@ export const MEETUP_CATEGORY_OPTIONS = Object.keys(MEETUP_CATEGORY_LABELS) as Me
 
 export function meetupCategoryLabel(category: MeetupCategory): string {
   return MEETUP_CATEGORY_LABELS[category] ?? category;
-}
-
-export function sectionLabel(section: PostSection): string {
-  return section === 'UNILEARN' ? 'UniLearn' : 'UniLife';
 }
 
 /** "Sat, 4 Oct, 7:30 am" - a meetup time or deadline, in the device's locale. */
