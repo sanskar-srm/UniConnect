@@ -22,7 +22,10 @@
 > ~880 lines and 573 KB of unreachable scaffolding removed on branch `dead-code-audit`, one category
 > per commit; no behaviour change, and five items left for the owner's decision incl. a required-but-
 > never-read `JWT_REFRESH_SECRET`. No secrets, TODOs, commented-out code or mock data found anywhere
-> in non-test source - see phase 31). Earlier the same day (phase 29: **the library gains departments, courses and members' own
+> in non-test source. **Verified on a native Android build** (20 Oct): `gradlew assembleDebug`
+> succeeds, runs on a Pixel_9a emulator with zero fatal exceptions, and a follow-up dropped
+> `expo-blur` / `expo-symbols` / `expo-status-bar` once autolinking could prove them unused - see
+> phase 31). Earlier the same day (phase 29: **the library gains departments, courses and members' own
 > uploads**. Filter Notes / PYQs by department and course as well as semester (the archive names
 > neither, so both are read out of its free text against the university's real catalogue, and what
 > cannot be read stays "Not labelled"). A member can **share a PDF**: it goes straight from the phone
@@ -3444,15 +3447,40 @@ and unbuildable here, as section 3 already says.
   `package.json` - absent from `node_modules`. Prebuild says so out loud: *"android:
   userInterfaceStyle: Install expo-system-ui in your project to enable this feature."* So
   `app.json`'s `userInterfaceStyle: "automatic"` and its `expo-updates` block are **inert**, and
-  have been. This is worse than item 3 below suggested and worth fixing on its own.
-- **`expo-blur` is compiled into every build.** `expo-modules-autolinking search -p android` lists
-  it among the linked Expo modules even though no source file imports it - so it costs native
-  binary size for nothing. That makes item 2 below concrete rather than theoretical, and the
-  emulator and the build pipeline are now set up to clear it in one rebuild.
+  have been. **This does not break the app's own dark mode**, which was checked afterwards:
+  Appearance -> System follows the emulator's light / dark setting correctly and survives a
+  force-stop, because `theme/ThemeProvider.tsx` reads nativewind's `useColorScheme` (React Native's
+  `Appearance` API), not the native config. So what is inert is the *native* window styling and
+  over-the-air updates - still worth fixing, but not the emergency it first looked like.
+- **`expo-blur` was compiled into every build.** `expo-modules-autolinking search -p android`
+  listed it among the linked Expo modules even though no source file imports it. **Fixed the same
+  day in `abc53c0`** - see the follow-up below.
 
 Also seen, unrelated to the audit: an **error toast with no text** sits over the floating tab bar
 and **swallows taps on it** until dismissed (reproduced with the admin server on :4100 down - the
 app logs `fetch failed` and shows an empty toast). Worth a look in `lib/toast.ts`.
+
+**Follow-up the same day: `expo-blur`, `expo-symbols`, `expo-status-bar` removed (`abc53c0`).**
+Item 2 below was "five mobile dependencies with no source usage, not removed because a web bundle
+cannot clear a native module". With the emulator and the Android pipeline now set up, three of the
+five were cleared properly:
+
+- Re-checked first: no import in any source file, no config plugin, no `app.json` key. The only
+  `StatusBar` in the app is React Native's own in `app/_layout.tsx` - which is exactly what made
+  `expo-status-bar` look alive to grep.
+- `expo-modules-autolinking search -p android` no longer lists any of the three, and
+  `unzip -l app-debug.apk | grep -iE 'blur|symbol|statusbar'` finds nothing. `expo-blur` is no
+  longer compiled in.
+- **`expo-symbols` stays in `node_modules`** as a transitive dependency of `expo-router@57.0.17`.
+  That is correct and was the point: it was wrong as a *direct* dependency, not wrong to exist.
+- `gradlew assembleDebug` **BUILD SUCCESSFUL in 9m 7s** (523 tasks, four ABIs), installed and run on
+  the emulator, zero fatal exceptions, no unresolved module. Feed, Settings and a theme change all
+  walked. `tsc` clean, 78/78, eslint still 34, `expo export --platform web` emits 39 static routes.
+- The debug APK is **40 KB** smaller, which at 253 MB is a rounding error. The gain is one fewer
+  native module to link, license and audit - not bytes. `openSourceLicenses.ts` regenerated: **48**
+  direct packages, down from 51 (and 57 before the audit).
+
+The other two in item 2 stay: `@expo/vector-icons` and `postcss` were not part of this change.
 
 **Left alone deliberately - these look dead and are not:**
 
@@ -3478,10 +3506,11 @@ app logs `fetch failed` and shows an empty toast). Worth a look in `lib/toast.ts
    hashed (`lib/jwt.ts`), not JWTs. Dropping it would relax a start-up check that currently catches
    a half-filled `.env`, so it is a behaviour change at boot either way - your call. It is also in
    `.env.example` and section 9.
-2. **Five more mobile dependencies have no source usage** - `expo-blur`, `expo-symbols`,
-   `expo-status-bar`, `@expo/vector-icons`, `postcss`. Not removed because three are autolinked
-   native modules and `postcss` is a Tailwind peer, so the web bundle cannot prove them safe; that
-   needs a native rebuild, which has not happened since phase 27 anyway.
+2. **Two mobile dependencies still have no source usage** - `@expo/vector-icons` and `postcss`.
+   (`expo-blur`, `expo-symbols` and `expo-status-bar` were the other three and are now gone - see
+   the follow-up above.) Both are plausible transitive requirements rather than dead weight:
+   `postcss` is a Tailwind peer, and `@expo/vector-icons` ships with Expo. Removing them from
+   `package.json` would be cosmetic at best and is not obviously safe, so they are left for you.
 3. **Two dependencies are configured but not installed** - `app.json` configures `expo-updates` and
    `expo-system-ui`; neither is in `package.json` **or `node_modules`**, so both features are inert
    and prebuild warns about one of them. Installing them changes behaviour (dark mode would start
