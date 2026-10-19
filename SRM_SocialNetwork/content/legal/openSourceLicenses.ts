@@ -4,7 +4,7 @@
  */
 import type { OpenSourcePackage, OpenSourceLicenseGroup } from './types';
 
-export const OPEN_SOURCE_GENERATED_AT = "2026-10-14";
+export const OPEN_SOURCE_GENERATED_AT = "2026-10-19";
 
 export const DIRECT_DEPENDENCIES: OpenSourcePackage[] = [
   {
@@ -24,24 +24,6 @@ export const DIRECT_DEPENDENCIES: OpenSourcePackage[] = [
     "version": "5.2.14",
     "license": "MIT",
     "url": "https://github.com/gorhom/react-native-bottom-sheet"
-  },
-  {
-    "name": "@rn-primitives/alert-dialog",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
-  },
-  {
-    "name": "@rn-primitives/avatar",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
-  },
-  {
-    "name": "@rn-primitives/dialog",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
   },
   {
     "name": "@rn-primitives/label",
@@ -75,24 +57,6 @@ export const DIRECT_DEPENDENCIES: OpenSourcePackage[] = [
   },
   {
     "name": "@rn-primitives/switch",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
-  },
-  {
-    "name": "@rn-primitives/tabs",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
-  },
-  {
-    "name": "@rn-primitives/toggle",
-    "version": "1.5.2",
-    "license": "MIT",
-    "url": null
-  },
-  {
-    "name": "@rn-primitives/toggle-group",
     "version": "1.5.2",
     "license": "MIT",
     "url": null
@@ -483,7 +447,6 @@ export const TRANSITIVE_DEPENDENCIES: OpenSourceLicenseGroup[] = [
       "@nodelib/fs.walk",
       "@nolyfill/is-core-module",
       "@radix-ui/primitive",
-      "@radix-ui/react-alert-dialog",
       "@radix-ui/react-collection",
       "@radix-ui/react-compose-refs",
       "@radix-ui/react-context",
@@ -503,8 +466,6 @@ export const TRANSITIVE_DEPENDENCIES: OpenSourceLicenseGroup[] = [
       "@radix-ui/react-slot",
       "@radix-ui/react-switch",
       "@radix-ui/react-tabs",
-      "@radix-ui/react-toggle",
-      "@radix-ui/react-toggle-group",
       "@radix-ui/react-use-callback-ref",
       "@radix-ui/react-use-controllable-state",
       "@radix-ui/react-use-effect-event",
@@ -525,9 +486,7 @@ export const TRANSITIVE_DEPENDENCIES: OpenSourceLicenseGroup[] = [
       "@react-native/metro-config",
       "@react-native/normalize-colors",
       "@react-native/virtualized-lists",
-      "@rn-primitives/hooks",
       "@rn-primitives/types",
-      "@rn-primitives/utils",
       "@rtsao/scc",
       "@sinclair/typebox",
       "@tanstack/query-core",
