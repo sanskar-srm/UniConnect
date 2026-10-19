@@ -25,7 +25,11 @@
 > in non-test source. **Verified on a native Android build** (20 Oct): `gradlew assembleDebug`
 > succeeds, runs on a Pixel_9a emulator with zero fatal exceptions, and a follow-up dropped
 > `expo-blur` / `expo-symbols` / `expo-status-bar` once autolinking could prove them unused - see
-> phase 31). Earlier the same day (phase 29: **the library gains departments, courses and members' own
+> phase 31). Later the same day (phase 32: the library's **"+" moved to the bottom centre** like
+> Home's, the profile gained **"Your uploads"** beside "Your posts" (new `GET /library/uploads/mine`),
+> and an **admin can now remove any member's upload** - documents carry `canRemove`, which is always
+> false for the read-only Exclutch archive. The uploads Mongo cluster is refusing TLS, so the rows-
+> present path is unverified - see phase 32). Earlier the same day (phase 29: **the library gains departments, courses and members' own
 > uploads**. Filter Notes / PYQs by department and course as well as semester (the archive names
 > neither, so both are read out of its free text against the university's real catalogue, and what
 > cannot be read stays "Not labelled"). A member can **share a PDF**: it goes straight from the phone
@@ -3530,6 +3534,70 @@ non-test source. No `TODO`, `FIXME`, `XXX` or `HACK` in either codebase. No comm
 mock, placeholder or lorem data (the phase-8 rule holds). Every `console.log` is a logger
 implementation, the console email provider, or the `__DEV__`-gated admin-content log from phase 21.
 Every backend script and every test file has a live caller - no orphans.
+
+### Phase 32 - Share moves to the thumb, your uploads get a home, an admin gets the bin (20 October 2026)
+
+Three changes asked for by the owner, on branch `dead-code-audit`.
+
+**1. The library's "+" moved from the top-right corner to the bottom centre** (`app/library/[kind].tsx`),
+the same circle as Home's tab bar - 62px, the navbar fill, the brand "+". The top-right corner is the
+hardest part of a tall phone to reach one-handed, and the one thing you can add on a screen should sit
+in the same place everywhere. It floats over the list rather than sitting in the layout (section 13:
+nothing above a scrolling list may change height while it scrolls), and the list's bottom padding grew
+to clear it. It still only appears when the server has Drive credentials.
+
+**2. "Your posts" became a two-way switch, with "Your uploads" beside it** (`app/(tabs)/profile.tsx`).
+There was previously no way to find your own uploads again, or take one down, without hunting the
+shelf for them. New `GET /library/uploads/mine` returns both kinds, newest first. The counts sit on
+the chips, but only once the list has arrived - while it loads, or if the uploads store is unreachable,
+a "0" would be a claim we cannot make, so no number is shown. Posts and uploads are different shapes
+from different services, so the list takes a tagged row and `getItemType` keeps a post's cell from
+being recycled into an upload's. Tapping an upload opens the same `LibraryDocumentSheet` the shelf
+opens.
+
+**3. An admin can remove any member's upload.** `removeUpload()` has in fact allowed this since phase
+29 - what was missing was any way for the app to know, so it drew the bin from `isMine` and an admin
+saw nothing. Documents now carry **`canRemove`** (your own, or anyone's for an admin) and the bin
+follows that, so the button and the server's rule cannot disagree. The confirmation names what is
+happening: removing somebody else's work as an admin is a different act from withdrawing your own.
+
+> **The Exclutch archive cannot be deleted from, by an admin or anybody.** `canRemove` is **always
+> false** for an archived document. That collection is another project's database and read-only by
+> instruction (section 11, phase 28), so there is no delete for the server to perform - a bin there
+> would be a button that is always refused. "Admin can delete Notes and PYQs" therefore means
+> **members' uploads**, which is everything this app owns. Removing one of the 100 archived documents
+> is upstream work, not an app change.
+
+**One thing found while testing and fixed.** `listMyUploads` first let a cluster failure out as a raw
+500. It now answers **503** with "Your uploads are unreachable right now", because telling somebody
+who has shared ten papers that they have shared none invites them to upload all ten again. The shelf
+already answers this way when every source it asked is down, so the app has one error to handle
+rather than two.
+
+**Verified** on a Pixel_9a emulator (Android 17, x86_64), signed in as the admin account against the
+live local API:
+
+- The "+" is gone from the header and draws as the bottom-centre circle; 62 archived Notes load
+  behind it and **none shows a bin**, which is `canRemove: false` for the archive doing its job.
+- The profile switch, both ways, with the count correctly withheld while unknown.
+- `GET /library/uploads/mine` reached and answering - the screen shows "Something broke / Your uploads
+  are unreachable right now. Try again shortly." with a working **Try again**, which is the new 503.
+- `gradlew assembleDebug` **BUILD SUCCESSFUL** (incremental, 1m 4s - nothing native changed), zero
+  fatal exceptions. `tsc --noEmit` clean in both projects, `npm run build` clean in Backend, 78/78 app
+  tests, eslint still 34 problems.
+
+**NOT verified, and why:** the **uploads Mongo cluster is refusing TLS** (`tlsv1 alert internal error`,
+SSL alert 80 - it appears paused, as phase 30 also noted). So there are no member uploads in existence
+right now, and neither **"Your uploads" with actual rows** nor **an admin removing somebody else's
+upload** could be exercised end to end. Both paths type-check, the server rule they rely on is phase
+29's and unchanged, and the archive half of `canRemove` was confirmed on screen - but the happy path
+needs that cluster back. `npm run smoke:library` needs it too and was not run for the same reason;
+`smoke:library-rating` only needs Exclutch and Postgres.
+
+**Also seen, unrelated:** an **error toast with no text** sits over the floating tab bar and swallows
+taps on it until dismissed (reproducible with the admin server on :4100 down - the app logs
+`fetch failed` and raises an empty toast). It made every navigation during this session harder than it
+should have been. Worth a look in `lib/toast.ts`.
 
 ## 5. Backend file inventory
 
