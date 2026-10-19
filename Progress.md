@@ -3410,10 +3410,49 @@ and both admin configs; `npm run build` clean in Backend; **78/78** app tests; `
 one that went was inside a deleted file - no new findings). Admin tests **45/46**, the same single
 pre-existing failure as before (`the public endpoints need no session, and health is open`).
 
-**NOT verified:** the backend smoke suites were not run. They write accounts into the live Supabase
+**Verified on a native Android build (20 October 2026).** The web bundle cannot prove a dependency
+removal, because autolinking and the native compile are what actually consume those packages. So
+`android/` was regenerated from scratch (`expo prebuild -p android --clean`, which is safe -
+`android/` is gitignored and prebuild-generated) and compiled:
+
+- `./gradlew assembleDebug` - **BUILD SUCCESSFUL in 11m 22s**, 523 tasks, all four ABIs, CMake and
+  the JNI layer included. This is the real test of `d7a043c`.
+- Installed and launched on a `Pixel_9a` emulator, **Android 17 / x86_64 / 16 KB pages**. Metro over
+  `adb reverse`, `Running "main"` with `fabric: true` (New Architecture).
+- **Zero fatal exceptions in the whole session** (`logcat | grep -c "FATAL EXCEPTION|Fatal signal"`
+  = 0). No unresolved module, no `Invariant Violation`, no missing TurboModule.
+- Walked the surfaces the removals touched, signed in against the live API: Home / UniLearn with
+  the phase 28-30 shelf cards; the **filter Sheet** opens and dims (the test that mattered for
+  dropping `ui/dialog` + `ui/alert-dialog` - the app's sheets are `Sheet` + `lib/confirm.ts`);
+  **Profile** with a Cloudinary photo, admin badge and connection count (the test for dropping
+  `ui/avatar` - the app uses `components/Avatar.tsx`); **Settings -> Appearance -> Dark** swapping
+  every token with no error (the test for deleting `constants/Colors.ts` and `constants/theme.ts`);
+  the **Notes** shelf with its skeletons in dark. Deep links `uniconnect://settings` and
+  `uniconnect://library/notes` both resolved.
+
+So phases 724bf56-d7a043c are now verified natively, not just by `tsc` and a web bundle.
+
+**Still NOT verified:** the backend smoke suites. They write accounts into the live Supabase
 database, and phase 25's `20261018000000_avatar_preset` is still unapplied, so a failure could not
 be told apart from that. `npm run db:doctor` is OK on both URLs. The only backend change is one
-unused function and a redundant `@types` package, and `npm run build` is clean.
+unused function and a redundant `@types` package, and `npm run build` is clean. iOS is untouched
+and unbuildable here, as section 3 already says.
+
+**Two findings the native build turned up** (both pre-existing, neither caused by the audit):
+
+- **`expo-system-ui` and `expo-updates` are not installed at all.** Not merely absent from
+  `package.json` - absent from `node_modules`. Prebuild says so out loud: *"android:
+  userInterfaceStyle: Install expo-system-ui in your project to enable this feature."* So
+  `app.json`'s `userInterfaceStyle: "automatic"` and its `expo-updates` block are **inert**, and
+  have been. This is worse than item 3 below suggested and worth fixing on its own.
+- **`expo-blur` is compiled into every build.** `expo-modules-autolinking search -p android` lists
+  it among the linked Expo modules even though no source file imports it - so it costs native
+  binary size for nothing. That makes item 2 below concrete rather than theoretical, and the
+  emulator and the build pipeline are now set up to clear it in one rebuild.
+
+Also seen, unrelated to the audit: an **error toast with no text** sits over the floating tab bar
+and **swallows taps on it** until dismissed (reproduced with the admin server on :4100 down - the
+app logs `fetch failed` and shows an empty toast). Worth a look in `lib/toast.ts`.
 
 **Left alone deliberately - these look dead and are not:**
 
@@ -3443,9 +3482,10 @@ unused function and a redundant `@types` package, and `npm run build` is clean.
    `expo-status-bar`, `@expo/vector-icons`, `postcss`. Not removed because three are autolinked
    native modules and `postcss` is a Tailwind peer, so the web bundle cannot prove them safe; that
    needs a native rebuild, which has not happened since phase 27 anyway.
-3. **Two dependencies are used but unlisted** - `app.json` configures `expo-updates` and
-   `expo-system-ui`, neither of which is in `package.json`. They resolve transitively today, which
-   is luck rather than design.
+3. **Two dependencies are configured but not installed** - `app.json` configures `expo-updates` and
+   `expo-system-ui`; neither is in `package.json` **or `node_modules`**, so both features are inert
+   and prebuild warns about one of them. Installing them changes behaviour (dark mode would start
+   following the system at the native layer), so it is a decision, not a cleanup.
 4. **`ADMIN_EMAILS` is hardcoded in two places** - `Backend/src/config/admin.ts:9` and
    `SRM_SocialNetwork/constants/admin.ts:6`, the same address in both. Intentional per phase 13,
    but the duplication means client and server can drift. Not made an env var, because the mobile
