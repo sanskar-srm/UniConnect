@@ -18,6 +18,11 @@
 >    `npm run smoke:features`, `npm run smoke`, `npm run smoke:chat`, `npm run smoke:profile` and
 >    `npx tsc --noEmit` are cheap and will tell you the truth.
 >
+> **The admin dashboard is no longer in this repository.** It moved to
+> https://github.com/sanskar-srm/UniConnect_Admin on 20 October 2026 and is checked out beside
+> this one at `C:\Projects\AppDev\UniConnect_Admin\`. Nothing about how it works changed - see
+> section 2.
+>
 > Last updated: 19 October 2026 (phase 31: **a dead-code and hardcoded-value audit** - 22 files,
 > ~880 lines and 573 KB of unreachable scaffolding removed on branch `dead-code-audit`, one category
 > per commit; no behaviour change, and five items left for the owner's decision incl. a required-but-
@@ -178,17 +183,33 @@ commit: UniConnect full stack"). The two per-folder repositories described in ea
 of this file no longer exist; the commit hashes quoted in section 4 refer to that old history.
 
 ```
-C:\Projects\AppDev\oxiq\
-├─ Progress.md          <- this file
-├─ Working.pdf          <- deep technical documentation
-├─ UniConnect_PRD.md    <- original product requirements
-├─ Backend\             <- the API server
-├─ SRM_SocialNetwork\   <- the Expo mobile app
-└─ UniConnect_Admin\    <- the admin dashboard (phase 19): a SEPARATE service, with its
-                          own `admin_*` tables in the same database, its own README and
-                          Admin_Progress.md. The mobile app reads its public API for
-                          banners, promotions, admin announcements and clubs.
+C:\Projects\AppDev\
+├─ oxiq\                      <- THIS repository
+│  ├─ Progress.md             <- this file
+│  ├─ Working.pdf             <- deep technical documentation
+│  ├─ UniConnect_PRD.md       <- original product requirements
+│  ├─ Backend\                <- the API server
+│  └─ SRM_SocialNetwork\      <- the Expo mobile app
+└─ UniConnect_Admin\          <- the admin dashboard: its OWN repository, no longer here
 ```
+
+**The admin dashboard moved out on 20 October 2026.** Phase 19 built it, but it had never been
+committed anywhere - 19,520 lines living on one disk. It now has its own repository,
+**https://github.com/sanskar-srm/UniConnect_Admin**, checked out beside this one at
+`C:\Projects\AppDev\UniConnect_Admin\`.
+
+Nothing about how it works changed, because nothing ever coupled the two in code: it shares no
+modules with the app (every mention of `Backend/` inside it is a comment, not an import), and the
+app reaches it over HTTP through `EXPO_PUBLIC_ADMIN_URL`, which is an origin and not a path. What
+it *does* still share is the **database** - it creates and owns only its own `admin_*` tables in
+the same Supabase Postgres, so its connections still count against the same pooler budget as the
+API. Its `.env` is gitignored and did not travel with the push; copy it or rebuild it from
+`.env.example`.
+
+> **Reading the older entries.** Phases 19-26 below were written while it lived here, so they
+> quote paths like `UniConnect_Admin/server/routes/notices.routes.ts`. Those are now paths
+> **inside that repository**, not inside this one. They have been left as written rather than
+> rewritten, so the log still says what was true on the day.
 
 ---
 
@@ -4139,8 +4160,10 @@ Phase 19 - the admin dashboard is optional and runs separately:
 
 ```bash
 # terminal 3 - admin dashboard (only for banners / promotions / announcements / clubs)
-cd C:\Projects\AppDev\oxiq\UniConnect_Admin
-npm install
+# Its own repository since 20 Oct 2026 - clone it if that folder is not there:
+#   git clone https://github.com/sanskar-srm/UniConnect_Admin.git
+cd C:\Projects\AppDev\UniConnect_Admin
+npm install                  # .env is gitignored - copy it over, or fill in from .env.example
 npm run dev                  # API on :4100
 npm run dev:client           # dashboard on :5174
 ```
