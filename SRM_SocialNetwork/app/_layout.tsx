@@ -4,6 +4,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PortalHost } from '@rn-primitives/portal';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, usePathname, useSegments, type Href } from 'expo-router';
+import Head from 'expo-router/head';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../lib/toast';
 import { StatusBar, StyleSheet, View } from 'react-native';
@@ -67,8 +68,6 @@ function RootNavigator() {
     const inAuthGroup = segments[0] === '(auth)';
     const inSetup = segments[0] === 'profile-setup';
     const inConsent = segments[0] === 'consent';
-    // The legal documents are readable in every state (from sign-in, consent and setup).
-    if (segments[0] === 'legal') return;
 
     if (status === 'signedOut') {
       if (!inAuthGroup) {
@@ -76,7 +75,7 @@ function RootNavigator() {
         router.replace('/(auth)/welcome');
       }
     } else if (consentRequired) {
-      // Terms / Privacy not accepted in their current version: nothing else until they are.
+      // Consent not accepted in its current version: nothing else until it is.
       if (!inConsent) router.replace('/consent');
     } else if (!profileComplete) {
       // Signed in but not registered (new, half-finished, or missing a field its role now
@@ -127,7 +126,6 @@ function RootNavigator() {
             />
             <Stack.Screen name="settings" options={{ animation: 'slide_from_left' }} />
             <Stack.Screen name="about" options={{ animation: 'slide_from_left' }} />
-            <Stack.Screen name="legal/[doc]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="consent" options={{ animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="delete-account" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="notification-settings" options={{ animation: 'slide_from_right' }} />
@@ -179,6 +177,12 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
+      {/* Expo Router's static renderer emits an empty Helmet <title> unless a route sets one,
+          which left the document title blank (bad for screen readers, tabs and search results).
+          This is the app-wide default; individual routes can override it with their own Head. */}
+      <Head>
+        <title>UniConnect</title>
+      </Head>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RealtimeProvider>
