@@ -9,7 +9,6 @@ import { Text } from '@/components/ui/text';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { BrandMark } from '../components/BrandMark';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { LEGAL_ENTITY } from '../content/legal';
 import { useTheme } from '../theme';
 
 function Feature({ title, children }: { title: string; children: React.ReactNode }) {
@@ -93,14 +92,7 @@ export default function AboutScreen() {
           <View className="items-center py-5">
             <Text className="text-muted-foreground text-xs">Designed & Built for SRM University Network</Text>
             <Text className="text-muted-foreground mt-1 text-[11px]">
-              © 2026 {LEGAL_ENTITY.companyLegalName}. All rights reserved.
-            </Text>
-            <Text
-              className="text-brand mt-2 text-[11.5px] font-semibold"
-              accessibilityRole="link"
-              onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'legal-notice' } })}
-            >
-              Legal notice & open-source licences
+              © 2026 UniConnect. All rights reserved.
             </Text>
           </View>
         </ScrollView>

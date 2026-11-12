@@ -14,7 +14,7 @@ import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
 import { KeyboardAwareScrollView } from '../components/KeyboardAwareScrollView';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ErrorState } from '../components/StateViews';
-import { DELETION_PROCESSING_DAYS, LEGAL_ENTITY } from '../content/legal';
+import { DELETION_PROCESSING_DAYS } from '../constants/app';
 import { useAuth } from '../context/AuthContext';
 import { useAuthConfig } from '../hooks/useMeta';
 import { ApiError, api } from '../lib/api';
@@ -135,7 +135,7 @@ function RequestStatus({ request, onCancelled }: { request: DeletionRequest; onC
         </View>
         <Text className="mt-2 text-[13px] leading-[19px] text-subtle">
           Your request from {formatDate(request.requestedAt)} has been approved and is being carried out. It can no
-          longer be cancelled in the app. If this is a mistake, contact {LEGAL_ENTITY.contactEmail} straight away.
+          longer be cancelled in the app.
         </Text>
       </Card>
     );
@@ -275,14 +275,6 @@ export default function DeleteAccountScreen() {
                 </Bullet>
               ))}
             </View>
-
-            <Pressable
-              onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })}
-              accessibilityRole="link"
-              className="mt-3 min-h-[36px] justify-center"
-            >
-              <Text className="text-brand text-[12.5px] font-semibold">Read the Privacy Policy</Text>
-            </Pressable>
 
             <Text className="text-muted-foreground mt-2 text-[12px] leading-[17px]">
               Want to keep your posts? Save anything you need before you continue - we cannot recover deleted content.

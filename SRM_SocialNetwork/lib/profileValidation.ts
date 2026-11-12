@@ -1,4 +1,4 @@
-import { MINIMUM_AGE_YEARS } from '../content/legal/entity';
+import { MINIMUM_AGE_YEARS } from '../constants/app';
 import type { FacultyDesignation, Gender, NamePrefix, ProfileRole } from '../types';
 import type { FieldIssue } from './formErrors';
 
@@ -16,7 +16,7 @@ import type { FieldIssue } from './formErrors';
  * exactly which ones still need attention (lib/formErrors.ts).
  */
 
-/** UniConnect is 18+ (content/legal/entity.ts, Backend/src/config/legal.ts). */
+/** UniConnect is 18+ (constants/app.ts, Backend/src/config/legal.ts). */
 export const MIN_PROFILE_AGE_YEARS = MINIMUM_AGE_YEARS;
 export const EARLIEST_BIRTH_YEAR = 1900;
 /** Same limit as the server (and the database CHECK). */

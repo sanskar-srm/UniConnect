@@ -32,7 +32,7 @@ export default function VerifyScreen() {
     purpose?: string;
     resendAfter?: string;
     devCode?: string;
-    /** '1' when the Terms / Privacy box was ticked on the previous screen. */
+    /** '1' when the age box was ticked on the previous screen. */
     consent?: string;
   }>();
 

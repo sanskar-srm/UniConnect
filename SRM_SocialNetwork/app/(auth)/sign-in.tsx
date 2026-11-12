@@ -66,7 +66,7 @@ export default function SignInScreen() {
     }
     if (!agreed) {
       setConsentMissing(true);
-      setError('Tick the box to confirm your age and accept the Terms and Privacy Policy.');
+      setError('Tick the box to confirm you are 18 or older.');
       return;
     }
 
@@ -83,7 +83,7 @@ export default function SignInScreen() {
           purpose: result.purpose,
           resendAfter: String(result.resendAfterSeconds),
           devCode: result.devCode ?? '',
-          // The verify step sends the accepted versions with the code (recorded server-side).
+          // The verify step sends the consent versions with the code (recorded server-side).
           consent: '1',
         },
       });

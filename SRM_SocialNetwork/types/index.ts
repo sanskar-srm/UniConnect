@@ -124,7 +124,7 @@ export interface CurrentUser {
    */
   needsDateOfBirth?: boolean;
   /**
-   * The account's Terms / Privacy consent against the versions in force. `required` sends the app
+   * The account's consent against the versions in force. `required` sends the app
    * to the consent screen. Absent from servers older than 13 Oct 2026 (treated as not required).
    */
   consent?: ConsentStatus;

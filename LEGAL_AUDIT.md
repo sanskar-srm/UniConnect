@@ -184,7 +184,6 @@ All defined once in `SRM_SocialNetwork/content/legal/entity.ts` and highlighted 
 
 | Placeholder | Used for |
 |---|---|
-| `[COMPANY_LEGAL_NAME]` | Operator / data fiduciary in every document, About screen copyright |
 | `[REGISTERED_ADDRESS]` | Operator address |
 | `[CONTACT_EMAIL]` | Privacy requests, IP notices, deletion questions |
 | `[GRIEVANCE_OFFICER]` | Name + contact of the Grievance Officer (IT Rules 2021 r.3(2), DPDP) |

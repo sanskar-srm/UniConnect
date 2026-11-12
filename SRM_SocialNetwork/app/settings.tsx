@@ -3,13 +3,9 @@ import { useRouter, type Href } from 'expo-router';
 import {
   Bell,
   ChevronRight,
-  Database,
-  FileText,
   GraduationCap,
   LogOut,
   Moon,
-  Scale,
-  Shield,
   Smartphone,
   Sun,
   Trash2,
@@ -19,14 +15,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { Avatar } from '../components/Avatar';
 import { FacultyBadge } from '../components/FacultyBadge';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { KeyboardAvoidingWrapper } from '../components/KeyboardAvoidingWrapper';
-import { LEGAL_DOCUMENT_ORDER, LEGAL_DOCUMENTS, type LegalDocumentId } from '../content/legal';
 import { useAuth } from '../context/AuthContext';
 import { usePush } from '../context/PushContext';
 import { api } from '../lib/api';
@@ -100,13 +94,6 @@ const PERMISSION_LABEL: Record<PushPermission, string> = {
   denied: 'Off',
   blocked: 'Off',
   unsupported: 'Unavailable',
-};
-
-const LEGAL_ICON: Record<LegalDocumentId, typeof FileText> = {
-  privacy: Shield,
-  terms: FileText,
-  data: Database,
-  'legal-notice': Scale,
 };
 
 const APPEARANCE_OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
@@ -222,23 +209,6 @@ export default function SettingsScreen() {
               value={PERMISSION_LABEL[permission]}
               href="/notification-settings"
             />
-          </Card>
-
-          <SectionTitle>LEGAL & PRIVACY</SectionTitle>
-          <Card className="gap-0 rounded-2xl p-3.5">
-            {LEGAL_DOCUMENT_ORDER.map((id, index) => {
-              const Icon = LEGAL_ICON[id];
-              return (
-                <View key={id}>
-                  {index > 0 ? <Separator className="my-1.5" /> : null}
-                  <LinkRow
-                    icon={<Icon size={16} color={colors.secondaryForeground} />}
-                    label={LEGAL_DOCUMENTS[id].title}
-                    href={{ pathname: '/legal/[doc]', params: { doc: id } }}
-                  />
-                </View>
-              );
-            })}
           </Card>
 
           <SectionTitle>ACCOUNT</SectionTitle>
