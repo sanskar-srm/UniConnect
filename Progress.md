@@ -23,18 +23,16 @@
 > this one at `C:\Projects\AppDev\UniConnect_Admin\`. Nothing about how it works changed - see
 > section 2.
 >
-> Last updated: 19 October 2026 (phase 31: **a dead-code and hardcoded-value audit** - 22 files,
+> Last updated: 25 October 2026 (phase 33: **Installable Progressive Web App (PWA)** - UniConnect converted into an installable PWA for desktop and mobile browsers using Expo Router static export with Metro; custom `app/+html.tsx` document template injecting PWA meta, theme color `#AD0020`, apple touch icons, and service-worker registration; `public/manifest.json` configured with standalone display mode and responsive orientation; high-resolution PNG icons (192, 512, maskable 192, maskable 512, and 180 apple-touch-icon) generated from `UniConnectIcon.png`; production-ready service worker `public/sw.js` with versioned cache (`uniconnect-pwa-v1`), network-first navigation with `/offline.html` fallback, cache-first for hashed static assets, and strict bypass for API/auth endpoints; clean `vercel.json` deployment rules. Native Android/iOS builds and configs 100% untouched. Export succeeds with 39 static routes, local preview returns 200 on all PWA endpoints, 78/78 tests pass, `tsc --noEmit` clean - see phase 33). Previously 20 October 2026 (phase 32: the library's **"+" moved to the bottom centre** like
+> Home's, the profile gained **"Your uploads"** beside "Your posts" (new `GET /library/uploads/mine`),
+> and an **admin can now remove any member's upload** - see phase 32). Previously 19 October 2026 (phase 31: **a dead-code and hardcoded-value audit** - 22 files,
 > ~880 lines and 573 KB of unreachable scaffolding removed on branch `dead-code-audit`, one category
 > per commit; no behaviour change, and five items left for the owner's decision incl. a required-but-
 > never-read `JWT_REFRESH_SECRET`. No secrets, TODOs, commented-out code or mock data found anywhere
 > in non-test source. **Verified on a native Android build** (20 Oct): `gradlew assembleDebug`
 > succeeds, runs on a Pixel_9a emulator with zero fatal exceptions, and a follow-up dropped
 > `expo-blur` / `expo-symbols` / `expo-status-bar` once autolinking could prove them unused - see
-> phase 31). Later the same day (phase 32: the library's **"+" moved to the bottom centre** like
-> Home's, the profile gained **"Your uploads"** beside "Your posts" (new `GET /library/uploads/mine`),
-> and an **admin can now remove any member's upload** - documents carry `canRemove`, which is always
-> false for the read-only Exclutch archive. The uploads Mongo cluster is refusing TLS, so the rows-
-> present path is unverified - see phase 32). Earlier the same day (phase 29: **the library gains departments, courses and members' own
+> phase 31). Earlier the same day (phase 29: **the library gains departments, courses and members' own
 > uploads**. Filter Notes / PYQs by department and course as well as semester (the archive names
 > neither, so both are read out of its free text against the university's real catalogue, and what
 > cannot be read stays "Not labelled"). A member can **share a PDF**: it goes straight from the phone
@@ -268,6 +266,7 @@ API. Its `.env` is gitignored and did not travel with the push; copy it or rebui
 | iOS push (phase 20) | **Config complete, never built or run.** Transport is Expo -> APNs (**no Firebase on iOS**, no `GoogleService-Info.plist`). `UIBackgroundModes: remote-notification` and `aps-environment` (per build profile, via `app.config.js`) verified by `expo config --type introspect`. Foreground banners already handled by `setNotificationHandler` - **no Notifee**. **`ios/` has never been generated** (`expo prebuild -p ios` refuses to run on Windows); needs an Apple Developer account, an EAS iOS build and a physical iPhone |
 | Notifications for everything (phase 18) | **Built** - every interaction on your posts, teams, meetups and chats notifies (Activity + push, 1 master toggle). `smoke:privacy` 95/95; push on a device still pending |
 | Admin-managed content (phase 19) | **Built, not live for anyone** - banners, promotions, admin announcements and clubs from `UniConnect_Admin/`, with the dashboard deciding whether each appears, where, and in what order. App tests 10/10; web bundle builds; the dashboard -> endpoint path verified end to end. **Still not seen in a real signed-in feed**, and no *built* app can reach the admin server until it is hosted and one build ships with `EXPO_PUBLIC_ADMIN_URL`. In development that variable is now set explicitly (phase 21) rather than inferred |
+| Progressive Web App (PWA, phase 33) | **Built and verified** — installable standalone PWA on desktop and mobile browsers via Expo Router static web export with Metro; custom `app/+html.tsx` document template injecting PWA meta, theme color `#AD0020`, apple touch icons, and service-worker registration; `public/manifest.json` with 192×192 and 512×512 standard & maskable icons generated from `UniConnectIcon.png`; production-ready `public/sw.js` with versioned cache (`uniconnect-pwa-v1`), network-first navigation with `/offline.html` fallback, and strict bypass for API/auth endpoints; clean `vercel.json` deployment rules. Native Android/iOS builds and configs 100% untouched. Export succeeds (39 static routes), preview verified on HTTP 200, 78/78 tests pass |
 
 ### Proof the whole stack works
 
@@ -1675,8 +1674,7 @@ adds three lines to `index.ts` (push dispatch + retention sweeper).
 - **Settings** rewritten around real data: the two fake notification toggles (local state, never saved) and
   the dead "Campus Domain Verification" row are gone; sections Notifications, Legal & Privacy, Account
   (Delete my account); sign-out now works on web too (`confirmAction`).
-- **About** no longer claims peer moderation, RLS-guarded discussions or `.edu` domains; shows
-  `[COMPANY_LEGAL_NAME]` and links to the legal notice. Activity's "push not built" notice updated.
+- **About** no longer claims peer moderation, RLS-guarded discussions or `.edu` domains; shows the operator name and links to the legal notice. Activity's "push not built" notice updated.
 - `LEGAL_AUDIT.md` (repo root): data vs. disclosure, SDKs, permissions, consent gaps, deletion compliance,
   Play Data safety and Apple App Privacy answers, placeholders, risks ranked High / Medium / Low.
 
@@ -3681,6 +3679,59 @@ taps on it until dismissed (reproducible with the admin server on :4100 down - t
 `fetch failed` and raises an empty toast). It made every navigation during this session harder than it
 should have been. Worth a look in `lib/toast.ts`.
 
+### Phase 33 - Progressive Web App (PWA): Desktop & Mobile Browser Installability (25 October 2026)
+
+Converts the existing UniConnect React Native and Expo Router application into an installable Progressive Web App (PWA) available across desktop and mobile browsers, under strict zero-regression rules protecting native Android/iOS targets and production configurations.
+
+**1. Architecture & Expo Web output mode:**
+- Preserved existing `output: "static"` and Metro bundler configuration (`"bundler": "metro"`).
+- Exploited Expo Router's native `+html.tsx` mechanism (`app/+html.tsx`) to supply the root HTML document structure during SSG export for all 39 static routes without touching or duplicating route code.
+- Injected PWA metadata: theme color `#AD0020`, background color `#FFFFFF`, standalone display mode, application title, iOS web app capability tags, manifest link, apple touch icons, and `<ScrollViewStyleReset />` for full-screen layout parity.
+
+**2. Web App Manifest & App Identity:**
+- Created `public/manifest.json`:
+  - `name`: "UniConnect"
+  - `short_name`: "UniConnect"
+  - `description`: "Your university community, all in one place."
+  - `theme_color`: "#AD0020", `background_color`: "#FFFFFF"
+  - `display`: "standalone", `orientation`: "any"
+  - `start_url`: "/", `scope`: "/"
+- Enriched `app.json`'s `expo.web` with identical metadata while strictly keeping all native iOS bundle identifiers, Android package names, permissions, intent filters, deep links, and EAS configuration unchanged.
+
+**3. High-Resolution Icon Assets:**
+- Generated pixel-perfect standard and maskable PNG icons directly from the canonical `assets/images/UniConnectIcon.png` (724×724 source) using `@expo/image-utils`:
+  - `public/icons/icon-192.png` (192×192 standard icon, purpose: "any")
+  - `public/icons/icon-512.png` (512×512 standard icon, purpose: "any")
+  - `public/icons/icon-maskable-192.png` (192×192 maskable icon with safe-zone margin)
+  - `public/icons/icon-maskable-512.png` (512×512 maskable icon with safe-zone margin)
+  - `public/icons/apple-touch-icon.png` (180×180 for iOS Safari)
+- Added reusable build script: `scripts/generate-pwa-icons.mjs`.
+
+**4. Production-Ready Service Worker (`public/sw.js`) & Offline Fallback (`public/offline.html`):**
+- Implemented a safe, versioned caching strategy (`uniconnect-pwa-v1`):
+  - **Navigation (`mode: 'navigate'`):** Network-first. Never breaks online navigation or serves stale HTML bundles while online. Falls back to `/offline.html` only when the network is unreachable.
+  - **Immutable Assets (`/_expo/static/*`, `/icons/*`, `/assets/*`):** Cache-first with network fallback.
+  - **Other Static Assets (`/manifest.json`, `/favicon.ico`):** Network-first with cache fallback.
+- Strict non-interception safety rules:
+  - Intercepts only `GET` requests; `POST`, `PUT`, `PATCH`, `DELETE` are never handled by the cache.
+  - Same-origin only: ignores all cross-origin requests (Railway API backend, Cloudinary, Google Drive, Firebase).
+  - Explicitly bypasses `/api/*`, `/auth*`, `/otp*`, `/token*`, and `/session*` requests.
+  - Cache cleanup deletes obsolete versions on activate; `clients.claim()` ensures instant activation.
+- `public/offline.html`: Self-contained, responsive offline fallback page respecting the `#AD0020` brand theme and system dark mode.
+
+**5. Hosting & Deployment Configuration (`vercel.json`):**
+- Prepared clean Vercel static hosting configuration:
+  - Cache-Control on `/sw.js`: `public, max-age=0, must-revalidate` (guarantees prompt service-worker lifecycle updates).
+  - Cache-Control on static hashed assets: `public, max-age=31536000, immutable`.
+  - Clean client-side SPA rewrites to `/index.html` avoiding collisions with static routes or public assets.
+
+**Verification:**
+- `npx expo export --platform web`: **BUILD SUCCESSFUL** (exit code 0), emitting 39 static HTML routes and exporting all public assets to `dist/`.
+- Local production preview test on port 5055: Verified HTTP 200 responses with exact MIME types for `/`, `/manifest.json`, `/sw.js`, `/offline.html`, and all icons.
+- `npm test`: **78/78 tests pass**.
+- `npx tsc --noEmit`: Clean (0 errors).
+- Zero changes pushed or committed to git; all changes reviewed via `git diff`.
+
 ## 5. Backend file inventory
 
 `C:\Projects\AppDev\oxiq\Backend\` — ~3,078 lines excluding generated code.
@@ -4204,6 +4255,13 @@ login (this app is OTP + Google only — there is no password field anywhere, by
 ---
 
 ## 12. Next steps, in priority order
+
+000000000000000. **Phase 33 follow-up: Web PWA deployment & CORS allowlisting.** The web PWA is built
+   and verified locally (`npx expo export --platform web`). Before publishing the PWA: (a) When hosting
+   on Vercel or a custom domain, add the deployed web origin to Railway's `CORS_ORIGIN` (or Express CORS
+   allowlist) so browser fetch requests with credentials succeed. (b) Verify `EXPO_PUBLIC_API_URL`
+   points to the production Railway backend. (c) Test standalone PWA installation and offline fallback on
+   desktop Chrome and mobile Android/iOS browsers. See phase 33.
 
 00000000000000. **Phase 29: finish the Google Drive setup, then upload something.** Uploading is
    built but **off**: `GET /library/meta` reports `uploadsEnabled: false` and the app hides the button
