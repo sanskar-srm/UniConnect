@@ -33,7 +33,7 @@ const MISSING_ID_ENV_VAR = Platform.select({
   default: 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID',
 });
 
-/** `consent` is null until the sign-in screen's Terms / Privacy box is ticked. */
+/** `consent` is null until the sign-in screen's age box is ticked. */
 function GoogleAuthButton({ consent }: { consent: ConsentInput | null }) {
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -86,7 +86,7 @@ function GoogleAuthButton({ consent }: { consent: ConsentInput | null }) {
         loading={busy}
         onPress={() => {
           if (!consent) {
-            setError('Tick the box above to confirm your age and accept the Terms and Privacy Policy.');
+            setError('Tick the box above to confirm you are 18 or older.');
             return;
           }
           setError(null);

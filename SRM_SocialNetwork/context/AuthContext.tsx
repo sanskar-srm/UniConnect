@@ -21,7 +21,7 @@ interface AuthContextValue {
   /** Set when the session ended on its own (expired/revoked) rather than by signing out. */
   sessionExpired: boolean;
   requestOtp: (input: { email: string; fullName?: string }) => Promise<OtpRequestResult>;
-  /** `consent`: the Terms / Privacy box ticked on the sign-in screen (recorded by the server). */
+  /** `consent`: the age box ticked on the sign-in screen (recorded by the server). */
   verifyOtp: (email: string, code: string, consent?: ConsentInput) => Promise<CurrentUser>;
   signInWithGoogle: (idToken: string, consent?: ConsentInput) => Promise<CurrentUser>;
   signOut: () => Promise<void>;

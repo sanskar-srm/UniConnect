@@ -15,19 +15,21 @@ export function BrandMark({ size = 40, elevated = false }: { size?: number; elev
   const { colors } = useTheme();
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="UniConnect"
       style={[
         { width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: colors.border },
         elevated && elevation.md,
       ]}
     >
+      {/* The label lives on the image itself: expo-image only forwards `accessibilityLabel`
+          to the rendered <img alt>, so labelling the wrapping View left the <img> without one. */}
       <Image
         source={LOGO}
         style={{ width: '100%', height: '100%', borderRadius: size / 2 }}
         contentFit="cover"
-        accessible={false}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="UniConnect"
+        alt="UniConnect"
       />
     </View>
   );

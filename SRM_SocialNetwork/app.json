@@ -50,7 +50,16 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "UniConnect",
+      "shortName": "UniConnect",
+      "description": "Your university community, all in one place.",
+      "themeColor": "#AD0020",
+      "backgroundColor": "#FFFFFF",
+      "display": "standalone",
+      "orientation": "any",
+      "scope": "/",
+      "startUrl": "/"
     },
     "plugins": [
       "expo-router",
