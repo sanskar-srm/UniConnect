@@ -5,12 +5,12 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import * as Crypto from 'expo-crypto';
 import { useCallback, useMemo } from 'react';
 import { useRealtimeConnected } from '../context/RealtimeContext';
 import { api } from '../lib/api';
 import { outbox, removeMessage, upsertMessage, type MessagePages } from '../lib/chatCache';
 import { LIVE_REFRESH_INTERVAL_MS } from '../lib/config';
+import { randomUUID } from '../lib/uuid';
 import { queryKeys } from '../lib/queryClient';
 import type { ChatMessage, ConversationSummary, Paginated } from '../types';
 
@@ -108,7 +108,7 @@ export function useSendMessage(conversationId: string) {
 
   const send = useCallback(
     (content: string) => {
-      const clientId = Crypto.randomUUID();
+      const clientId = randomUUID();
       outbox.add({
         clientId,
         conversationId,
