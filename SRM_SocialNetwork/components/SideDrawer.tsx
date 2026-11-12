@@ -39,14 +39,14 @@ import { useDrawer } from '../context/DrawerContext';
 import { Avatar } from './Avatar';
 import { BrandMark } from './BrandMark';
 import { FacultyBadge } from './FacultyBadge';
-import { useTheme } from '../theme';
+import { schemeVariables, useTheme } from '../theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.78, 310);
 const ANIM_DURATION = 250;
 
 export const SideDrawer: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   // What the admin dashboard says this drawer should offer. Switching Clubs off there removes
   // this entry on every phone at its next refresh - no app release.
@@ -145,7 +145,10 @@ export const SideDrawer: React.FC = () => {
       onRequestClose={closeDrawer}
       statusBarTranslucent
     >
-      <View style={styles.overlay} {...panResponder.panHandlers}>
+      {/* A Modal on web is portalled to <body>, outside the themed root view, so the
+          colour variables have to be set again here or every Tailwind text-* class
+          renders as default black on the dark background. */}
+      <View style={[styles.overlay, schemeVariables[scheme]]} {...panResponder.panHandlers}>
         {/* Dimmed Scrim */}
         <Animated.View style={[styles.scrim, { backgroundColor: colors.scrim }, scrimAnimatedStyle]}>
           <Pressable

@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { formatDateOnly } from '../lib/format';
 import { toDateOnly } from '../lib/profileValidation';
-import { useTheme } from '../theme';
+import { schemeVariables, useTheme } from '../theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ROW_HEIGHT = 42;
@@ -45,7 +45,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   initialDate,
   className = 'mb-3.5',
 }) => {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
@@ -104,11 +104,18 @@ export const DateField: React.FC<DateFieldProps> = ({
       </Pressable>
       {error ? <Text className="text-destructive mt-1 text-[11.5px]">{error}</Text> : null}
 
+      {/* The Modal is portalled outside the themed root view on web; without these the
+          Tailwind colour classes fall back to black/transparent in dark mode. */}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable className="bg-scrim/45 flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close date picker" />
+        <Pressable
+          className="bg-scrim/45 flex-1"
+          style={schemeVariables[scheme]}
+          onPress={() => setOpen(false)}
+          accessibilityLabel="Close date picker"
+        />
         <View
           className="bg-background rounded-t-[28px] px-4 pt-2"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          style={[schemeVariables[scheme], { paddingBottom: Math.max(insets.bottom, 16) }]}
         >
           <View className="bg-border mb-1 h-1 w-10 self-center rounded-full" />
           <View className="flex-row items-center justify-between py-1">
